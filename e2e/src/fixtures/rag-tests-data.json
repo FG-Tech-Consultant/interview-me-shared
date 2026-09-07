@@ -1,0 +1,111 @@
+{
+  "description": "Data-driven RAG chat quality test cases. Each test specifies a question and expected keywords that MUST appear in the response.",
+  "profileFixture": "fernando-gomes-test-data.json",
+  "tests": [
+    {
+      "id": "career-duration",
+      "question": "Quantos anos o Fernando tem de carreira? Quantos anos de experiência profissional ele tem?",
+      "expectedKeywords": ["15", "anos"],
+      "minMatchCount": 1,
+      "description": "Should mention 15+ years of career based on profile summary and work history (2009-present)"
+    },
+    {
+      "id": "java-experience",
+      "question": "How many years of experience does Fernando have with Java? Is he a senior Java developer?",
+      "expectedKeywords": ["java", "15", "senior", "years"],
+      "minMatchCount": 2,
+      "description": "Should confirm 15 years Java experience and senior level from skills data"
+    },
+    {
+      "id": "education",
+      "question": "What is Fernando's educational background? Where did he study? What university?",
+      "expectedKeywords": ["Federal University", "Parana", "Technologist", "Analysis", "university"],
+      "minMatchCount": 1,
+      "description": "Should mention Federal University of Technology - Parana and degree"
+    },
+    {
+      "id": "senior-java",
+      "question": "Is Fernando a senior Java developer? What level of expertise does he have?",
+      "expectedKeywords": ["senior", "java", "expert", "proficien", "15", "5/5", "extensive"],
+      "minMatchCount": 2,
+      "description": "Should confirm senior-level Java expertise with concrete evidence"
+    },
+    {
+      "id": "tech-lead-cto",
+      "question": "Does Fernando have experience as a tech lead or CTO? Tell me about his leadership roles.",
+      "expectedKeywords": ["CTO", "tech lead", "leader", "architect", "PlayMatch", "DB1", "PagSeguro", "team"],
+      "minMatchCount": 2,
+      "description": "Should mention CTO at PlayMatch and Tech Lead at DB1/PagSeguro"
+    },
+    {
+      "id": "microservices",
+      "question": "Has Fernando worked with microservices? Tell me about his experience with distributed systems.",
+      "expectedKeywords": ["microservice", "distributed", "Kafka", "Kubernetes", "Spring", "BaaS", "strangler"],
+      "minMatchCount": 2,
+      "description": "Should mention microservices experience across multiple projects"
+    },
+    {
+      "id": "fintech-banking",
+      "question": "Has Fernando worked in fintech or banking? Which financial companies has he worked for?",
+      "expectedKeywords": ["PagSeguro", "Rocket", "InComm", "fintech", "payment", "banking", "financial", "Wire"],
+      "minMatchCount": 2,
+      "description": "Should mention PagSeguro, Rocket Financial, InComm Payments"
+    },
+    {
+      "id": "career-summary",
+      "question": "Give me a complete summary of Fernando's professional experience and career highlights.",
+      "expectedKeywords": ["InComm", "Rocket", "PlayMatch", "PagSeguro", "DB1", "Java", "Spring"],
+      "minMatchCount": 3,
+      "description": "Comprehensive answer mentioning multiple companies and key technologies"
+    },
+    {
+      "id": "achievements-metrics",
+      "question": "What are Fernando's most impressive achievements? Any concrete metrics or results?",
+      "expectedKeywords": ["30", "5", "incidents", "tickets", "3 months", "10Bi", "134%", "zero", "ANYMARKET", "KONCILI", "moderniz"],
+      "minMatchCount": 2,
+      "description": "Should mention concrete metrics like ticket reduction, platform delivery timelines"
+    },
+    {
+      "id": "tech-stack",
+      "question": "What technologies and frameworks does Fernando use? List his main tech stack.",
+      "expectedKeywords": ["Java", "Spring", "Kubernetes", "AWS", "Kafka", "PostgreSQL", "Docker", "Microservice"],
+      "minMatchCount": 3,
+      "description": "Should list core technologies from skills and project tech stacks"
+    },
+    {
+      "id": "portuguese-leadership",
+      "question": "Me fale sobre a experiência do Fernando com liderança de equipes e projetos grandes.",
+      "expectedKeywords": ["líder", "lead", "CTO", "equipe", "team", "arquiteto", "architect", "projeto", "project"],
+      "minMatchCount": 2,
+      "description": "Portuguese language test - should discuss leadership in Portuguese"
+    },
+    {
+      "id": "cloud-experience",
+      "question": "What cloud platforms has Fernando worked with? Does he have AWS experience?",
+      "expectedKeywords": ["AWS", "cloud", "Kubernetes", "Azure", "Lambda", "infrastructure"],
+      "minMatchCount": 2,
+      "description": "Should mention AWS and other cloud platforms from skills and projects"
+    },
+    {
+      "id": "remote-work",
+      "question": "Does Fernando have experience working remotely?",
+      "expectedKeywords": ["remote", "2018", "remoto"],
+      "minMatchCount": 1,
+      "description": "Should mention remote work experience since 2018 from profile summary"
+    },
+    {
+      "id": "team-size",
+      "question": "What size teams has Fernando managed or worked with?",
+      "expectedKeywords": ["8", "10", "15", "team", "equipe", "engineer", "developer"],
+      "minMatchCount": 2,
+      "description": "Should mention team sizes from various roles (5-15 people)"
+    },
+    {
+      "id": "legacy-modernization",
+      "question": "Has Fernando worked on legacy system modernization? Tell me about migration projects.",
+      "expectedKeywords": ["moderniz", "legacy", "migration", "strangler", "JDK", "Spring 2", "Spring 3", "monolith"],
+      "minMatchCount": 2,
+      "description": "Should mention InComm legacy modernization and PagSeguro strangler pattern"
+    }
+  ]
+}

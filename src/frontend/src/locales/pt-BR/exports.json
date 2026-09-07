@@ -1,0 +1,59 @@
+{
+  "title": "Exportacoes",
+  "newExport": "Nova Exportacao de Curriculo",
+  "failedToCreate": "Falha ao criar exportacao",
+  "exportHistory": "Historico de Exportacoes",
+  "noExports": "Nenhuma exportacao ainda. Gere seu primeiro curriculo para comecar.",
+  "tableHeaders": {
+    "date": "Data",
+    "template": "Modelo",
+    "targetRole": "Cargo Alvo",
+    "status": "Status",
+    "credits": "Creditos",
+    "actions": "Acoes"
+  },
+  "hoverForDetails": "passe o mouse para detalhes",
+  "refunded": "(reembolsado)",
+  "form": {
+    "title": "Nova Exportacao de Curriculo",
+    "template": "Modelo",
+    "targetRole": "Cargo Alvo",
+    "targetRolePlaceholder": "ex: Engenheiro Backend Senior",
+    "location": "Localizacao",
+    "locationPlaceholder": "ex: Sao Paulo, Brasil",
+    "seniorityLevel": "Nivel de Senioridade",
+    "language": "Idioma",
+    "costMessage": "Isso custara {{cost}} creditos.",
+    "currentBalance": "Saldo atual: {{balance}} creditos",
+    "insufficientCredits": "Creditos insuficientes. Voce precisa de mais {{amount}} creditos.",
+    "generating": "Gerando...",
+    "confirmGenerate": "Confirmar e Gerar"
+  },
+  "progress": {
+    "generating": "Gerando seu curriculo...",
+    "queued": "Na fila para processamento",
+    "processing": "Processando...",
+    "attempt": "(tentativa {{count}})",
+    "success": "Curriculo gerado com sucesso!",
+    "downloadPdf": "Baixar PDF",
+    "failed": "A exportacao do curriculo falhou. Seus creditos foram reembolsados."
+  },
+  "status": {
+    "pending": "Pendente",
+    "inProgress": "Em Progresso",
+    "completed": "Concluido",
+    "failed": "Falhou"
+  },
+  "coverLetter": {
+    "title": "Nova Carta de Apresentacao",
+    "template": "Modelo",
+    "targetCompany": "Empresa Alvo",
+    "targetCompanyPlaceholder": "ex: Google, Stripe, Spotify",
+    "targetRole": "Cargo Alvo",
+    "targetRolePlaceholder": "ex: Engenheiro Backend Senior",
+    "jobDescription": "Descricao da Vaga (opcional)",
+    "jobDescriptionPlaceholder": "Cole a descricao da vaga aqui para personalizar a carta...",
+    "market": "Mercado"
+  },
+  "newCoverLetter": "Nova Carta de Apresentacao"
+}

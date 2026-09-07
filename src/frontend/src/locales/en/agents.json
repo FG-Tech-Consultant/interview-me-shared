@@ -1,0 +1,50 @@
+{
+  "seo": {
+    "title": "Interview Me — Agent-Native Talent Layer | OAuth2 + MCP API",
+    "description": "The first agent-native talent layer. OAuth2 + Public API + MCP server. 10 tools shipped. Built for AI agents from day 1."
+  },
+  "hero": {
+    "eyebrow": "For agent builders, agencies & dev-tools teams",
+    "title": "The first agent-native talent layer.",
+    "subtitle": "OAuth2 + Public API + MCP server. Story-grounded talent data, agent-ready from day one — no scraping, no LinkedIn brittleness.",
+    "ctaPrimary": "See the tools",
+    "ctaSecondary": "Become a design partner"
+  },
+  "whyUs": {
+    "title": "Why agents pick Interview Me",
+    "card1": {
+      "title": "Agent-native by design",
+      "body": "OAuth2 client_credentials, RFC-7807 errors, snake_case payloads, MCP server shipped — not bolted on. Every endpoint exists because an agent needed it."
+    },
+    "card2": {
+      "title": "Story-grounded data",
+      "body": "Profiles are STAR-format stories indexed via RAG, not LLM-hallucinated bios. Your agent gets answers grounded in real career artifacts."
+    },
+    "card3": {
+      "title": "Bilateral two-sided liquidity",
+      "body": "Both candidate-side (search, reveal, interview) and company-side (jobs, pipeline, applications) — your agent can act on either side of the marketplace."
+    }
+  },
+  "tools": {
+    "title": "MCP tool catalog",
+    "subtitle": "Ten first-class tools shipped as @interview-me/mcp. Point Claude Code, CrewAI, or any MCP-aware agent at this server.",
+    "comingSoon": "Coming soon",
+    "available": "Available",
+    "free": "Free",
+    "coinDebited": "Coins: {{cost}}",
+    "phaseLabel": "Phase {{phase}}",
+    "scopeLabel": "Scope",
+    "outputLabel": "Returns",
+    "connectCta": "Connect with Claude",
+    "mailto": {
+      "subject": "[Interview Me MCP] Connect with Claude — {{tool}}",
+      "body": "Hi Fernando,%0D%0A%0D%0AI'd like to connect Claude to Interview Me's MCP server and use the {{tool}} tool ({{description}}).%0D%0A%0D%0AHere's my use case: ...%0D%0A%0D%0AThanks!"
+    }
+  },
+  "footer": {
+    "back": "Back to Interview Me",
+    "github": "GitHub",
+    "docs": "API docs",
+    "smitheryComingSoon": "Coming soon on Smithery"
+  }
+}

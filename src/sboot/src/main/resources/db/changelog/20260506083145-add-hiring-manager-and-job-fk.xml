@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 33 / Spec 030 — Hiring Manager profile.
+      Creates the `hiring_manager` table (admin-curated, tenant-scoped,
+      soft-deletable) and links it from `job_posting` via a nullable FK.
+
+      Design notes (see specs/030-hiring-manager-profile/spec.md):
+      * `slug` is unique per tenant for active rows only — partial unique
+        index `WHERE deleted_at IS NULL` so soft-deleted rows don't block
+        re-use.
+      * `accepts_direct_messages` defaults FALSE (privacy by default).
+      * `tech_stack` and `links` stored as jsonb to mirror the existing
+        JobPosting.required_skills pattern.
+      * `JobPosting.hiring_manager_id` is ON DELETE SET NULL so an admin
+        deleting a HM doesn't orphan the job; service-layer also bulk-clears
+        the FK on soft delete to keep public surfaces clean.
+    -->
+    <changeSet id="20260506083145-1" author="wave-33">
+        <createTable tableName="hiring_manager">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="company_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT"/>
+            <column name="name" type="VARCHAR(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="slug" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="photo_url" type="VARCHAR(500)"/>
+            <column name="bio_md" type="TEXT"/>
+            <column name="role" type="VARCHAR(150)"/>
+            <column name="years_in_company" type="SMALLINT"/>
+            <column name="tech_stack" type="jsonb"/>
+            <column name="links" type="jsonb"/>
+            <column name="accepts_direct_messages" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMPTZ"/>
+        </createTable>
+
+        <addForeignKeyConstraint
+            baseTableName="hiring_manager"
+            baseColumnNames="tenant_id"
+            constraintName="fk_hiring_manager_tenant"
+            referencedTableName="tenant"
+            referencedColumnNames="id"/>
+
+        <addForeignKeyConstraint
+            baseTableName="hiring_manager"
+            baseColumnNames="company_id"
+            constraintName="fk_hiring_manager_company"
+            referencedTableName="company"
+            referencedColumnNames="id"
+            onDelete="CASCADE"/>
+
+        <addForeignKeyConstraint
+            baseTableName="hiring_manager"
+            baseColumnNames="user_id"
+            constraintName="fk_hiring_manager_user"
+            referencedTableName="users"
+            referencedColumnNames="id"
+            onDelete="SET NULL"/>
+
+        <createIndex tableName="hiring_manager" indexName="idx_hiring_manager_tenant_id">
+            <column name="tenant_id"/>
+        </createIndex>
+
+        <createIndex tableName="hiring_manager" indexName="idx_hiring_manager_company_id">
+            <column name="company_id"/>
+        </createIndex>
+
+        <!--
+          Partial unique index on (tenant_id, slug) WHERE deleted_at IS NULL.
+          Liquibase's declarative <createIndex> doesn't support partial
+          predicates, so use raw <sql> with a matching <rollback>.
+        -->
+        <sql>
+            CREATE UNIQUE INDEX uq_hiring_manager_tenant_slug_active
+              ON hiring_manager (tenant_id, slug)
+              WHERE deleted_at IS NULL;
+        </sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS uq_hiring_manager_tenant_slug_active;</sql>
+            <dropTable tableName="hiring_manager"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506083145-2" author="wave-33">
+        <addColumn tableName="job_posting">
+            <column name="hiring_manager_id" type="BIGINT"/>
+        </addColumn>
+
+        <addForeignKeyConstraint
+            baseTableName="job_posting"
+            baseColumnNames="hiring_manager_id"
+            constraintName="fk_job_posting_hiring_manager"
+            referencedTableName="hiring_manager"
+            referencedColumnNames="id"
+            onDelete="SET NULL"/>
+
+        <createIndex tableName="job_posting" indexName="idx_job_posting_hiring_manager_id">
+            <column name="hiring_manager_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropForeignKeyConstraint
+                baseTableName="job_posting"
+                constraintName="fk_job_posting_hiring_manager"/>
+            <dropIndex tableName="job_posting" indexName="idx_job_posting_hiring_manager_id"/>
+            <dropColumn tableName="job_posting" columnName="hiring_manager_id"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

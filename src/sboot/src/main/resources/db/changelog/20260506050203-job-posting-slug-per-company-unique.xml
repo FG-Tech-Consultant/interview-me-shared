@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 30 / Spec 022 — Scenario A migration (Wave 29 already shipped).
+
+        Wave 29's migration (20260506042548) created
+            uq_job_posting_slug_active ON job_posting (slug)
+            WHERE deleted_at IS NULL
+        which enforces global slug uniqueness. Wave 30 introduces the
+        URL hierarchy /jobs/{companySlug}/{jobSlug}, where slug uniqueness
+        is per-company. Two companies can both ship a job slugged
+        "senior-engineer" without collision.
+
+        This migration drops Wave 29's index and creates the new partial
+        unique index keyed on (company_id, slug). CONCURRENTLY chosen to
+        avoid blocking PROD writes — each changeset uses
+        runInTransaction="false" because CONCURRENTLY cannot run inside
+        a transaction block.
+
+        Rollback inverts: drops the per-company index, then recreates
+        Wave 29's global slug index.
+    -->
+
+    <changeSet id="20260506050203-1" author="im-dev" runInTransaction="false">
+        <sql>DROP INDEX CONCURRENTLY IF EXISTS uq_job_posting_slug_active</sql>
+        <rollback>
+            <sql>
+                CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS uq_job_posting_slug_active
+                ON job_posting (slug)
+                WHERE deleted_at IS NULL
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050203-2" author="im-dev" runInTransaction="false">
+        <sql>
+            CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS uq_job_posting_company_slug_active
+            ON job_posting (company_id, slug)
+            WHERE deleted_at IS NULL
+        </sql>
+        <rollback>
+            <sql>DROP INDEX CONCURRENTLY IF EXISTS uq_job_posting_company_slug_active</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

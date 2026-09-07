@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 39 — Per-request LLM token tracking + BYOK monthly budget cap (MVP).
+
+        Every successful LLM call writes one row into llm_usage_event, regardless of
+        whether the platform key paid for the call (PLATFORM_PROXY) or the user's
+        own BYOK key did (BYOK). Used for two things:
+
+          1. Platform-wide consumption metrics (admin endpoint).
+          2. BYOK monthly budget enforcement so users don't accidentally burn their
+             own provider budgets — enforced before the call via a SUM query against
+             this table scoped to (user_id, source=BYOK, current month).
+
+        This MVP is data-only — no frontend dashboards, no alerting. The two GET
+        endpoints (/api/me/usage, /api/admin/usage) read from this table directly.
+
+        Partial-applied schema safety: per Constitution Principle 15 the createTable
+        is wrapped with `<not><tableExists/></not>`; re-runs against a DB that
+        already has the table are recorded as MARK_RAN (no DDL emitted). Indexes
+        wrapped similarly with `<not><indexExists/></not>`.
+    -->
+    <changeSet id="20260507060000-1" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="llm_usage_event already exists; skipping createTable">
+            <not><tableExists tableName="llm_usage_event"/></not>
+        </preConditions>
+        <createTable tableName="llm_usage_event">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT"/>
+            <!-- PLATFORM_PROXY | BYOK_USER — matches existing LlmSource enum name() values. -->
+            <column name="source" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="provider" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="model" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Caller-supplied audit tag: JOB_FIT_CHAT, JOB_FIT_FROM_PROFILE, APPLICATION_CHAT,
+                 LINKEDIN_DRAFT, JOB_POSTING_AI, SALARY_SUGGESTION, CHAT, VISITOR_CHAT, etc. -->
+            <column name="request_kind" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="input_tokens" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="output_tokens" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Denormalized so SUM queries skip column math. Maintained by service code, not a trigger. -->
+            <column name="total_tokens" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="latency_ms" type="INT"/>
+            <column name="created_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint
+            baseTableName="llm_usage_event"
+            baseColumnNames="tenant_id"
+            referencedTableName="tenant"
+            referencedColumnNames="id"
+            constraintName="fk_llm_usage_event_tenant"/>
+
+        <addForeignKeyConstraint
+            baseTableName="llm_usage_event"
+            baseColumnNames="user_id"
+            referencedTableName="users"
+            referencedColumnNames="id"
+            constraintName="fk_llm_usage_event_user"/>
+
+        <rollback>
+            <dropTable tableName="llm_usage_event"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260507060000-2" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_user_created already exists; skipping">
+            <not><indexExists indexName="idx_llm_usage_event_user_created"/></not>
+        </preConditions>
+        <createIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_user_created">
+            <column name="user_id"/>
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_user_created"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260507060000-3" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_tenant_created already exists; skipping">
+            <not><indexExists indexName="idx_llm_usage_event_tenant_created"/></not>
+        </preConditions>
+        <createIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_tenant_created">
+            <column name="tenant_id"/>
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_tenant_created"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260507060000-4" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_source_created already exists; skipping">
+            <not><indexExists indexName="idx_llm_usage_event_source_created"/></not>
+        </preConditions>
+        <createIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_source_created">
+            <column name="source"/>
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_source_created"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,31 @@
+{
+  "title": "Interview Me",
+  "tagline": "Your career. Live and AI-powered.",
+  "subtitle": "Build a smart resume that talks to recruiters — or post jobs that interview candidates for you.",
+  "professional": {
+    "label": "I'm a professional",
+    "headline": "Build a Live Resume that interviews itself",
+    "bullets": [
+      "Public profile with built-in AI Career Assistant",
+      "Recruiters can chat with your resume 24/7",
+      "Track who visited and what they asked"
+    ],
+    "primaryCta": "Start your profile",
+    "secondaryCta": "I already have an account"
+  },
+  "company": {
+    "label": "I'm a company",
+    "headline": "Post jobs that interview candidates for you",
+    "bullets": [
+      "Generate job descriptions with AI",
+      "Candidates chat with the role and self-score their fit",
+      "Reach professionals through their public profiles"
+    ],
+    "primaryCta": "Register your company",
+    "secondaryCta": "I already have an account"
+  },
+  "footer": {
+    "learnMore": "Want to know more?",
+    "aboutLink": "Learn how it works"
+  }
+}

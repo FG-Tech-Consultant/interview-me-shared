@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 039 — legal & consent compliance (LGPD / GDPR-style).
+
+        Append-only audit of consent events:
+          REGISTRATION - explicit checkbox acceptance at account creation
+          ANON_CHAT    - implied consent recorded once per anonymous chat session
+          FORGET_ME    - anonymized proof that a deletion request was honored
+
+        No FK to users/tenant on purpose: the audit row must survive account
+        deletion (it is the legal proof that consent existed). Forget-me
+        ANONYMIZES subject columns (ip_address/user_agent/anon_session_id/
+        user_id) instead of deleting rows.
+
+        Not under the Hibernate tenantFilter — rows are written in anonymous
+        contexts where no authenticated tenant exists (same rationale as
+        llm_usage_event / oauth2_audit_log).
+    -->
+    <changeSet id="20260702120000-1" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="consent_record already exists; skipping createTable">
+            <not><tableExists tableName="consent_record"/></not>
+        </preConditions>
+        <createTable tableName="consent_record">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- REGISTRATION | ANON_CHAT | FORGET_ME -->
+            <column name="consent_type" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Server-side constant (interviewme.legal.terms-version); client never supplies it. -->
+            <column name="terms_version" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <!-- XFF first hop (nginx in front); 'ANONYMIZED' after forget-me. IPv6 max 45 chars. -->
+            <column name="ip_address" type="VARCHAR(45)"/>
+            <column name="user_agent" type="VARCHAR(500)"/>
+            <column name="locale" type="VARCHAR(10)"/>
+            <column name="user_id" type="BIGINT"/>
+            <!-- chat_session.session_token as text for anonymous consent -->
+            <column name="anon_session_id" type="VARCHAR(64)"/>
+            <column name="tenant_id" type="BIGINT"/>
+            <column name="metadata" type="JSONB"/>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="consent_record"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260702120000-2" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_consent_record_user_id already exists; skipping">
+            <not><indexExists indexName="idx_consent_record_user_id"/></not>
+        </preConditions>
+        <createIndex tableName="consent_record" indexName="idx_consent_record_user_id">
+            <column name="user_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="consent_record" indexName="idx_consent_record_user_id"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260702120000-3" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_consent_record_anon_session already exists; skipping">
+            <not><indexExists indexName="idx_consent_record_anon_session"/></not>
+        </preConditions>
+        <createIndex tableName="consent_record" indexName="idx_consent_record_anon_session">
+            <column name="anon_session_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="consent_record" indexName="idx_consent_record_anon_session"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260702120000-4" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_consent_record_type_created already exists; skipping">
+            <not><indexExists indexName="idx_consent_record_type_created"/></not>
+        </preConditions>
+        <createIndex tableName="consent_record" indexName="idx_consent_record_type_created">
+            <column name="consent_type"/>
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="consent_record" indexName="idx_consent_record_type_created"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

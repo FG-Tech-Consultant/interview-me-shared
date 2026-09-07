@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="20260506083103-1" author="wave-32-impl">
+        <comment>
+            Spec 029 (Reverse Fit Score) — additive nullable structured
+            transparency fields on job_posting. All columns NULLABLE; this
+            is a non-breaking add. No data backfill required: legacy rows
+            simply read back with all-null new columns and score 0% on
+            the future computed badge. Score is computed-on-read; no
+            persisted score column.
+
+            Fields covered (per spec FR-DATA-1):
+              Compensation: equity_pct_min/max, signing_bonus_disclosed,
+                            signing_bonus_amount.
+              Regime:       work_regime, timezone_overlap_hours,
+                            travel_percent.
+              Culture:      team_size, async_sync, oncall_expectation,
+                            eng_pm_ratio, eng_product_ratio.
+              Stack:        primary_stack JSONB, secondary_stack JSONB.
+              Process:      interview_stages_count,
+                            interview_total_hours_estimate, takehome,
+                            takehome_hours.
+
+            JSONB stack arrays mirror the existing required_skills /
+            nice_to_have_skills convention used by Wave 23+. Enum-style
+            string columns use VARCHAR(N) (not native enum) to mirror
+            the work_model precedent and keep validation in the service
+            layer. Salary already covered by Wave 31; not re-added.
+        </comment>
+        <addColumn tableName="job_posting">
+            <column name="equity_pct_min" type="DECIMAL(5,2)"/>
+            <column name="equity_pct_max" type="DECIMAL(5,2)"/>
+            <column name="signing_bonus_disclosed" type="BOOLEAN"/>
+            <column name="signing_bonus_amount" type="INTEGER"/>
+            <column name="work_regime" type="VARCHAR(16)"/>
+            <column name="timezone_overlap_hours" type="SMALLINT"/>
+            <column name="travel_percent" type="SMALLINT"/>
+            <column name="team_size" type="INTEGER"/>
+            <column name="async_sync" type="VARCHAR(16)"/>
+            <column name="oncall_expectation" type="VARCHAR(20)"/>
+            <column name="eng_pm_ratio" type="VARCHAR(10)"/>
+            <column name="eng_product_ratio" type="VARCHAR(10)"/>
+            <column name="primary_stack" type="JSONB"/>
+            <column name="secondary_stack" type="JSONB"/>
+            <column name="interview_stages_count" type="SMALLINT"/>
+            <column name="interview_total_hours_estimate" type="DECIMAL(4,1)"/>
+            <column name="takehome" type="BOOLEAN"/>
+            <column name="takehome_hours" type="SMALLINT"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="job_posting" columnName="equity_pct_min"/>
+            <dropColumn tableName="job_posting" columnName="equity_pct_max"/>
+            <dropColumn tableName="job_posting" columnName="signing_bonus_disclosed"/>
+            <dropColumn tableName="job_posting" columnName="signing_bonus_amount"/>
+            <dropColumn tableName="job_posting" columnName="work_regime"/>
+            <dropColumn tableName="job_posting" columnName="timezone_overlap_hours"/>
+            <dropColumn tableName="job_posting" columnName="travel_percent"/>
+            <dropColumn tableName="job_posting" columnName="team_size"/>
+            <dropColumn tableName="job_posting" columnName="async_sync"/>
+            <dropColumn tableName="job_posting" columnName="oncall_expectation"/>
+            <dropColumn tableName="job_posting" columnName="eng_pm_ratio"/>
+            <dropColumn tableName="job_posting" columnName="eng_product_ratio"/>
+            <dropColumn tableName="job_posting" columnName="primary_stack"/>
+            <dropColumn tableName="job_posting" columnName="secondary_stack"/>
+            <dropColumn tableName="job_posting" columnName="interview_stages_count"/>
+            <dropColumn tableName="job_posting" columnName="interview_total_hours_estimate"/>
+            <dropColumn tableName="job_posting" columnName="takehome"/>
+            <dropColumn tableName="job_posting" columnName="takehome_hours"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

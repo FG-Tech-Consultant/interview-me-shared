@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      v1.45.1 hotfix — JobPostingController.create was passing companyId=null
+      until this version. Wave 21 reviewer's Crítico #3 fix only covered the
+      Public API path; first-party flow stayed broken. As a result, every job
+      created via the company admin UI between Wave 21 (v1.40.0) and v1.45.0
+      has company_id IS NULL, making PublicJobFitController.toDto unable to
+      denormalize companySlug, companyName, companyBrandColor, companyAgentName
+      onto the /jobs/:slug response. Wave 27 branding therefore appeared
+      "broken" — actually the data was orphaned.
+
+      This migration backfills company_id from the JobPosting's tenant_id
+      (since each tenant in COMPANY mode has exactly one company in v1).
+    -->
+    <changeSet id="20260506060000-1" author="im-implementer">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="t">SELECT EXISTS (SELECT 1 FROM job_posting WHERE company_id IS NULL LIMIT 1)::text</sqlCheck>
+        </preConditions>
+        <sql>
+            UPDATE job_posting jp
+            SET company_id = c.id
+            FROM company c
+            WHERE jp.tenant_id = c.tenant_id
+              AND jp.company_id IS NULL;
+        </sql>
+        <rollback>
+            <!-- Cannot reliably reverse a backfill (we don't know which rows had
+                 NULL before). Best-effort no-op rollback; the column accepts NULLs
+                 again only via a separate schema change. -->
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

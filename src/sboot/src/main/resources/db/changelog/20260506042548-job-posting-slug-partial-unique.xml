@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 29 / Spec 021 — partial unique on job_posting.slug.
+
+        The original migration (20260429213000) ships slug with
+        constraints unique="true" — Liquibase emits this as a global
+        unique constraint named job_posting_slug_key. Soft-deleted rows
+        keep their slug "occupied", which breaks JobPostingService's
+        existsBySlugAndDeletedAtIsNull(...) loop and surfaces as 500
+        when a recruiter recreates a same-titled job.
+
+        This migration drops the global constraint + redundant non-unique
+        index, then creates a partial unique index that scopes uniqueness
+        to live (deleted_at IS NULL) rows. CONCURRENTLY chosen so PROD's
+        rebuild does not lock the table for writes.
+
+        CONCURRENTLY caveat: if a concurrent INSERT violates the predicate
+        during the build the index ends up INVALID; recovery is
+        DROP INDEX CONCURRENTLY + retry.
+
+        Each changeset uses runInTransaction="false" because CONCURRENTLY
+        cannot run inside a transaction block.
+
+        Note: the @Column(unique=true) on JobPosting.slug is left intact;
+        Hibernate treats it as a DDL hint only, and we run with
+        ddl-auto=validate in non-test environments — no runtime impact.
+    -->
+
+    <changeSet id="20260506042548-1" author="im-dev" runInTransaction="false">
+        <sql>ALTER TABLE job_posting DROP CONSTRAINT IF EXISTS job_posting_slug_key</sql>
+        <sql>DROP INDEX IF EXISTS job_posting_slug_key</sql>
+        <rollback>
+            <sql>
+                ALTER TABLE job_posting
+                ADD CONSTRAINT job_posting_slug_key UNIQUE (slug)
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506042548-2" author="im-dev" runInTransaction="false">
+        <sql>DROP INDEX IF EXISTS idx_job_posting_slug</sql>
+        <rollback>
+            <sql>CREATE INDEX idx_job_posting_slug ON job_posting (slug)</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506042548-3" author="im-dev" runInTransaction="false">
+        <sql>
+            CREATE UNIQUE INDEX CONCURRENTLY uq_job_posting_slug_active
+            ON job_posting (slug)
+            WHERE deleted_at IS NULL
+        </sql>
+        <rollback>
+            <sql>DROP INDEX CONCURRENTLY IF EXISTS uq_job_posting_slug_active</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

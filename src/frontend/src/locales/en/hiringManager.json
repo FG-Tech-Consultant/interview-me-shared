@@ -1,0 +1,107 @@
+{
+  "list": {
+    "title": "Hiring managers",
+    "subtitle": "Curate public profiles for the people who run your hiring. Cross-link them to your job postings to humanize the apply experience.",
+    "addCta": "Add hiring manager",
+    "empty": "No hiring managers yet — add the first one to humanize your job listings.",
+    "columns": {
+      "name": "Name",
+      "role": "Role",
+      "acceptsDm": "Accepts DMs",
+      "actions": "Actions"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "viewPublic": "View public profile"
+    }
+  },
+  "form": {
+    "title": {
+      "create": "Add hiring manager",
+      "edit": "Edit hiring manager"
+    },
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "Maria Santos",
+      "slug": "URL slug",
+      "slugHelper": "Auto-generated from name. Lowercase letters, numbers, and hyphens.",
+      "photoUrl": "Photo URL (https only)",
+      "photoUrlHelper": "Paste a public https:// URL. LinkedIn profile photos work well.",
+      "bioMd": "Bio (Markdown)",
+      "bioMdHelper": "Short paragraph or two. Markdown formatting allowed (links, bold, lists). HTML and javascript: links are rejected.",
+      "role": "Role",
+      "rolePlaceholder": "Engineering Manager — Platform",
+      "yearsInCompany": "Years in company",
+      "techStack": "Tech focus",
+      "techStackHelper": "Tags rendered as chips on the public profile. Up to 20.",
+      "links": {
+        "section": "Public links",
+        "linkedin": "LinkedIn URL",
+        "github": "GitHub URL",
+        "twitter": "Twitter URL",
+        "mastodon": "Mastodon URL",
+        "website": "Website URL"
+      },
+      "acceptsDirectMessages": "Accept direct messages",
+      "acceptsDirectMessagesHelper": "Lets candidates with high fit score send you direct messages. Off by default — the messaging plumbing ships in Wave 33."
+    },
+    "validation": {
+      "slugUnique": "This slug is already in use by another hiring manager. Try a different one.",
+      "bioHtml": "HTML tags are not allowed in the bio. Use Markdown formatting instead.",
+      "urlHttps": "URLs must start with https://"
+    },
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Hiring manager saved.",
+    "deleteConfirm": "Delete this hiring manager? Linked jobs will keep working — only the HM card will disappear.",
+    "deleted": "Hiring manager deleted."
+  },
+  "card": {
+    "heading": "Hiring manager",
+    "readMore": "Read profile"
+  },
+  "jobForm": {
+    "fieldLabel": "Hiring manager",
+    "fieldHelper": "Optional. Pick a profile to surface on the public job page.",
+    "noneOption": "No hiring manager",
+    "addNew": "+ Add hiring manager",
+    "addTyped": "+ Add: \"{{name}}\"",
+    "emptyHint": "No hiring managers yet.",
+    "emptyAddNow": "+ Add now"
+  },
+  "quickAdd": {
+    "dialogTitle": "Add a hiring manager",
+    "fieldName": "Name",
+    "fieldNameHelper": "Required. Shown on the public job page.",
+    "fieldRole": "Role",
+    "fieldRoleHelper": "Optional.",
+    "fieldRolePlaceholder": "Engineering Manager",
+    "fieldEmail": "Contact email",
+    "fieldEmailHelper": "Optional. Used for internal contact.",
+    "save": "Add",
+    "saving": "Adding...",
+    "cancel": "Cancel",
+    "saved": "Hiring manager added.",
+    "errorGeneric": "Could not add hiring manager. Please try again.",
+    "validation": {
+      "nameRequired": "Name is required."
+    }
+  },
+  "publicPage": {
+    "openJobs": "Currently hiring for",
+    "openJobsEmpty": "No open positions managed by this hiring manager right now.",
+    "yearsAtCompany": "{{count}} years at the company",
+    "yearsAtCompany_one": "{{count}} year at the company",
+    "directMessage": {
+      "cta": "Chat with {{name}}",
+      "modalTitle": "Direct messages — coming soon",
+      "modalBody": "Direct messages are launching in Wave 33. We'll notify {{name}} when they're available.",
+      "close": "Close"
+    },
+    "notFound": {
+      "title": "Hiring manager not found",
+      "body": "This hiring manager profile doesn't exist or has been removed."
+    }
+  }
+}

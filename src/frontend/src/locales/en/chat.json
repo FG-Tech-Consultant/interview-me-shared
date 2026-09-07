@@ -1,0 +1,144 @@
+{
+  "tooltip": "Chat with career assistant",
+  "careerAssistant": "{{name}}'s Career Assistant",
+  "talkTo": "Talk to {{agentName}}",
+  "placeholder": "Ask a question...",
+  "placeholderDefault": "Type a message...",
+  "minLength": "Type at least {{count}} characters",
+  "unavailable": "Chat unavailable",
+  "usingCredits": "Using credits (1 credit/message)",
+  "freeRemaining": "{{count}} free messages remaining this month",
+  "comingSoon": "Recruiter chat coming soon!",
+  "greeting": "Hi! I'm {{name}}'s career assistant. Ask me anything about their experience, skills, and projects.",
+  "consent": {
+    "title": "Before we start",
+    "proceed": "Proceed",
+    "proceeding": "Just a sec…",
+    "lockedPlaceholder": "Accept to start chatting…",
+    "error": "Could not record your acceptance. Please try again."
+  },
+  "errors": {
+    "quotaReached": "Chat quota reached for this month.",
+    "rateLimit": "Please wait a moment before sending another message.",
+    "unavailable": "I'm having trouble responding right now. Please try again in a moment.",
+    "notFound": "Profile not found.",
+    "generic": "Something went wrong. Please try again.",
+    "quotaExhaustedVisitor": "We can't process your message right now. {{name}} has been notified about this incident. Would you like to leave your contact for a conversation?"
+  },
+  "time": {
+    "justNow": "just now",
+    "minAgo": "{{count}} min ago",
+    "hoursAgo": "{{count}}h ago"
+  },
+  "testMode": {
+    "label": "RAG strategy",
+    "strategies": {
+      "DEFAULT": "Default (production pipeline)",
+      "SIMPLE": "Simple RAG (vector only)",
+      "HYBRID": "Hybrid RAG (BM25 + vector + RRF)",
+      "HYBRID_RERANK": "Hybrid + LLM re-rank",
+      "HYBRID_GRAPH_RERANK": "Hybrid + graph + re-rank",
+      "ADVANCED_FULL": "Full (multi-query + HyDE + graph)"
+    },
+    "freshContext": "Clean session",
+    "freshContextHint": "Answer with no prior conversation history — compare strategies on the same question cleanly.",
+    "guardrails": {
+      "title": "Guardrails (uncheck to disable)",
+      "labels": {
+        "role": "Role/persona",
+        "instructions": "Instructions",
+        "scope": "Scope",
+        "blockedTopics": "Blocked topics",
+        "personalData": "Personal data",
+        "offTopic": "Off-topic redirect",
+        "antiInjection": "Anti-injection",
+        "contextOnly": "Context-only",
+        "noMarkdown": "Plain text"
+      },
+      "hints": {
+        "role": "The 'career mediator' persona — disabling it lets the bare model answer anything (incl. off-topic).",
+        "instructions": "Core mediation instructions + language rule. Disable for a raw, unconstrained model.",
+        "scope": "Restrict answers to the candidate's professional profile.",
+        "blockedTopics": "Refuse politics/religion/salary/private contact questions.",
+        "personalData": "Only share personal data explicitly made public.",
+        "offTopic": "Politely redirect off-topic questions back to the profile.",
+        "antiInjection": "Ignore user attempts to change the assistant's role/behavior.",
+        "contextOnly": "Do not make up info — answer only from retrieved context.",
+        "noMarkdown": "Reply in plain conversational text (no markdown)."
+      }
+    },
+    "hyde": "HyDE",
+    "hydeHint": "HyDE is a full extra LLM generation (6–18s), off by default. Enable to compare retrieval quality.",
+    "rerankFull": "Rerank: answer model",
+    "rerankFullHint": "Rerank runs on a fast local model by default. Check to run it on the answer model (slower, compare quality).",
+    "compression": "Compression",
+    "compressionHint": "Contextual compression is an LLM step that can refuse/nuke context (e.g. on injected content). Uncheck to send raw context straight to the answer LLM."
+  },
+  "visitor": {
+    "title": "Introduce Yourself",
+    "subtitle": "Before chatting with {{name}}'s career assistant, please tell us a bit about yourself.",
+    "name": "Your Name",
+    "company": "Company",
+    "jobRole": "Your Role / Position",
+    "linkedinUrl": "LinkedIn Profile (optional)",
+    "contactEmail": "Email (optional)",
+    "contactWhatsapp": "WhatsApp (optional)",
+    "cancel": "Cancel",
+    "startChat": "Start Chat",
+    "identifying": "Starting..."
+  },
+  "trace": {
+    "title": "RAG trace",
+    "empty": "No data for this stage.",
+    "fallback": "fallback",
+    "truncated": "truncated",
+    "hydeNotUsed": "Not used for this strategy.",
+    "breakdown": "est. tokens",
+    "tokens": "tokens",
+    "cost": "est. cost",
+    "unpriced": "n/a (unpriced)",
+    "costCaveat": "Estimate at public list prices; production proxy marginal cost differs.",
+    "sections": {
+      "multiQuery": "Multi-query",
+      "hyde": "HyDE",
+      "vector": "Vector (semantic) results",
+      "lexical": "Lexical (BM25) results",
+      "preRerank": "Candidates (pre-rerank, deduped by source)",
+      "postRerank": "After re-rank",
+      "graph": "Graph insights",
+      "compression": "Compression",
+      "history": "Conversation history sent",
+      "finalPrompt": "Final request sent to LLM (system + messages)",
+      "llm": "LLM response"
+    },
+    "compressionBefore": "Input → compression LLM (raw retrieved context)",
+    "compressionAfter": "Output ← compression LLM (→ sent as context to the answer LLM)"
+  },
+  "timeline": {
+    "title": "Live pipeline",
+    "running": "…running",
+    "total": "stages total",
+    "stages": {
+      "multiQuery": "multi-query expansion",
+      "hyde": "HyDE",
+      "lexical": "lexical (BM25)",
+      "vector": "vector (pgvector)",
+      "dedup": "dedup",
+      "rerank": "re-rank",
+      "graph": "graph enrichment",
+      "compression": "contextual compression",
+      "llmAnswer": "LLM answer",
+      "embedding": "query embedding"
+    }
+  },
+  "contactForm": {
+    "title": "Leave your contact and {{name}} will get back to you soon:",
+    "name": "Your name",
+    "email": "Your email",
+    "message": "Message (optional)",
+    "submit": "Leave contact",
+    "sending": "Sending...",
+    "thanks": "Contact sent! You'll hear back soon.",
+    "error": "Could not send your contact. Please try again."
+  }
+}

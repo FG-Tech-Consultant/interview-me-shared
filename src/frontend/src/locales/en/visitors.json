@@ -1,0 +1,43 @@
+{
+  "title": "Visitors",
+  "subtitle": "People who visited your public profile",
+  "stats": {
+    "profileViews": "Profile Views",
+    "totalVisitors": "Total Visitors",
+    "chatVisitors": "Interviewed You"
+  },
+  "table": {
+    "name": "Name",
+    "company": "Company",
+    "role": "Role",
+    "date": "Date",
+    "sessions": "Sessions",
+    "messages": "Messages",
+    "contact": "Contact",
+    "actions": "Actions"
+  },
+  "reveal": {
+    "button": "Reveal Info",
+    "cost": "Costs {{cost}} credits",
+    "revealed": "Info Revealed",
+    "expiresIn": "Expires in {{hours}}h {{minutes}}m",
+    "expired": "Reveal expired",
+    "confirmTitle": "Reveal Visitor Info?",
+    "confirmMessage": "This will cost {{cost}} credits. Full visitor info will be visible for 12 hours.",
+    "noCredits": "Not enough credits"
+  },
+  "session": {
+    "title": "Chat Sessions",
+    "startedAt": "Started",
+    "messageCount": "Messages",
+    "viewChat": "View Chat"
+  },
+  "chatLog": {
+    "title": "Chat Transcript",
+    "visitor": "Visitor",
+    "assistant": "Assistant",
+    "llmRequest": "LLM Request (Full Prompt Sent)"
+  },
+  "empty": "No visitors yet. Share your public profile to start getting visitors!",
+  "hidden": "Hidden"
+}

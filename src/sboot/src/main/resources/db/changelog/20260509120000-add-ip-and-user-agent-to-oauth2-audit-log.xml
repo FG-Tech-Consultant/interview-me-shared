@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Idempotent backfill: Oauth2AuditLog entity gained query_string,
+        latency_ms, ip, user_agent, request_at columns after the initial
+        20260506160610 changeset was applied to DEV. The original changeset
+        was later mutated (forbidden by Constitution Principle 15) — Liquibase
+        will not re-run it, so DEV boots with schema-validation errors. PROD
+        survived because its DB was populated in a different order.
+
+        Each addColumn / renameColumn is wrapped with preConditions
+        onFail=MARK_RAN so the change skips cleanly on environments
+        already in the target state. Safe to re-run anywhere.
+    -->
+
+    <changeSet id="20260509120000-1" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <columnExists tableName="oauth2_audit_log" columnName="created_at"/>
+                <not>
+                    <columnExists tableName="oauth2_audit_log" columnName="request_at"/>
+                </not>
+            </and>
+        </preConditions>
+        <renameColumn tableName="oauth2_audit_log" oldColumnName="created_at" newColumnName="request_at"/>
+        <rollback>
+            <renameColumn tableName="oauth2_audit_log" oldColumnName="request_at" newColumnName="created_at"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260509120000-2" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="oauth2_audit_log" columnName="request_at"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="oauth2_audit_log">
+            <column name="request_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="oauth2_audit_log" columnName="request_at"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260509120000-3" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="oauth2_audit_log" columnName="query_string"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="oauth2_audit_log">
+            <column name="query_string" type="TEXT"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="oauth2_audit_log" columnName="query_string"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260509120000-4" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="oauth2_audit_log" columnName="latency_ms"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="oauth2_audit_log">
+            <column name="latency_ms" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="oauth2_audit_log" columnName="latency_ms"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260509120000-5" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="oauth2_audit_log" columnName="ip"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="oauth2_audit_log">
+            <column name="ip" type="VARCHAR(45)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="oauth2_audit_log" columnName="ip"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260509120000-6" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="oauth2_audit_log" columnName="user_agent"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="oauth2_audit_log">
+            <column name="user_agent" type="VARCHAR(255)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="oauth2_audit_log" columnName="user_agent"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

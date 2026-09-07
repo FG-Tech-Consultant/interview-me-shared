@@ -1,0 +1,104 @@
+{
+  "header": "Create Job Posting",
+  "stepper": {
+    "0": "Seed",
+    "1": "Role",
+    "2": "Location",
+    "3": "Salary",
+    "4": "Review"
+  },
+  "step1": {
+    "title": "Tell us about the role",
+    "helper": "Paste your old listing, list benefits, or describe what you're looking for. The AI will polish whatever you give it.",
+    "titleLabel": "Job Title",
+    "titlePlaceholder": "e.g. Senior Backend Engineer",
+    "seedLabel": "Context (optional)",
+    "placeholder": "Paste an old listing, describe what you're looking for, list benefits — anything.",
+    "charCount": "{{count}} / {{max}}",
+    "warnAtLimit": "Approaching limit",
+    "atLimit": "At limit",
+    "outputLocaleLabel": "Output language for AI-generated description",
+    "outputLocaleHelp": "Which language should the AI write the posting in? (affects title, description, requirements, benefits)",
+    "outputLocale": {
+      "ptBR": "Portuguese (Brazil)",
+      "en": "English"
+    }
+  },
+  "step2": {
+    "title": "Role family + seniority",
+    "roleFamilyLabel": "Role family",
+    "seniorityLabel": "Seniority",
+    "roleFamily": {
+      "Backend": "Backend",
+      "Frontend": "Frontend",
+      "Full-stack": "Full-stack",
+      "DevOps": "DevOps",
+      "Data": "Data",
+      "ML": "ML / AI",
+      "PM": "Product Manager",
+      "Design": "Design",
+      "QA": "QA / Testing",
+      "Mobile": "Mobile",
+      "Other": "Other"
+    },
+    "seniority": {
+      "Junior": "Junior",
+      "Mid": "Mid",
+      "Senior": "Senior",
+      "Lead": "Lead",
+      "Principal": "Principal",
+      "Staff": "Staff",
+      "Architect": "Architect"
+    }
+  },
+  "step3": {
+    "title": "Location + work model",
+    "locationLabel": "Location",
+    "workModelLabel": "Work model",
+    "workModel": {
+      "Remote": "Remote",
+      "Hybrid": "Hybrid",
+      "On-site": "On-site"
+    },
+    "relocationLabel": "Open to relocation"
+  },
+  "step4": {
+    "title": "Salary range",
+    "missingPrereqs": "Set role family, seniority, location and work model in the previous steps to see a suggestion.",
+    "loading": "Suggesting a range…",
+    "currencyLabel": "Currency",
+    "minLabel": "Min / month",
+    "maxLabel": "Max / month",
+    "publishLabel": "Display publicly on job",
+    "whyThisRange": "Why this range?",
+    "fromCache": "Suggestion from cache",
+    "fromLLM": "Suggestion from AI",
+    "fallbackAlert": "Suggestion unavailable — please enter manually."
+  },
+  "step5": {
+    "title": "Review & publish",
+    "generating": "Generating description…",
+    "descriptionLabel": "Description",
+    "requirementsLabel": "Requirements",
+    "benefitsLabel": "Benefits"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "skipAll": "Skip All & Generate",
+    "publish": "Publish",
+    "publishing": "Publishing…"
+  },
+  "errors": {
+    "contextTooLong": "Context exceeds the 2000-character limit.",
+    "aiFailed": "AI generation failed. You can fill in the description manually.",
+    "publishFailed": "Failed to publish job posting.",
+    "titleDescriptionRequired": "Title and description are required."
+  },
+  "success": {
+    "created": "Job published successfully.",
+    "viewJob": "View job"
+  }
+}

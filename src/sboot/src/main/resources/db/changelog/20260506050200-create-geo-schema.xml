@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 30 / Spec 022 — geo schema for local location autocomplete.
+
+        Tables:
+          geo_country  — ~250 rows from GeoNames countryInfo.txt
+          geo_admin1   — ~4k regions/states from admin1CodesASCII.txt
+          geo_city     — ~25k populated places from cities15000.zip
+
+        Source: https://download.geonames.org/export/dump/  (CC BY 4.0)
+        Importer: tooling/geonames-import.py emits CSVs to db/data/geo/.
+        License: tooling/GEONAMES-LICENSE.txt + runtime footer attribution.
+
+        FKs are intentionally NOT defined as DB constraints — reseed cycles
+        could re-key rows; service layer validates relationships instead.
+
+        pg_trgm: enables fuzzy similarity matching for typo-tolerant
+        autocomplete ("Sao Pualo" → São Paulo). Bundled with PostgreSQL 18,
+        but `CREATE EXTENSION` requires DB superuser permissions on first
+        deploy. If the migration fails because the role lacks rights,
+        operator workaround:
+            psql -U postgres -d interviewme -c 'CREATE EXTENSION pg_trgm;'
+        then re-run the migration. Subsequent runs are idempotent.
+    -->
+
+    <changeSet id="20260506050200-1" author="im-dev" runInTransaction="false">
+        <sql>CREATE EXTENSION IF NOT EXISTS pg_trgm</sql>
+        <rollback>
+            <sql>DROP EXTENSION IF EXISTS pg_trgm</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050200-2" author="im-dev">
+        <createTable tableName="geo_country">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="iso2" type="VARCHAR(2)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="iso3" type="VARCHAR(3)"/>
+            <column name="name" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="continent" type="VARCHAR(2)"/>
+            <column name="currency_code" type="VARCHAR(3)"/>
+            <column name="phone_prefix" type="VARCHAR(32)"/>
+        </createTable>
+        <rollback>
+            <dropTable tableName="geo_country"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050200-3" author="im-dev">
+        <createTable tableName="geo_admin1">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="country_iso2" type="VARCHAR(2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ascii_name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="geonames_id" type="BIGINT"/>
+        </createTable>
+        <createIndex tableName="geo_admin1" indexName="idx_geo_admin1_country">
+            <column name="country_iso2"/>
+        </createIndex>
+        <createIndex tableName="geo_admin1" indexName="idx_geo_admin1_country_code" unique="true">
+            <column name="country_iso2"/>
+            <column name="code"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="geo_admin1"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050200-4" author="im-dev">
+        <createTable tableName="geo_city">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="geonames_id" type="BIGINT">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="country_iso2" type="VARCHAR(2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="admin1_code" type="VARCHAR(20)"/>
+            <column name="name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ascii_name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="population" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="latitude" type="NUMERIC(9,6)"/>
+            <column name="longitude" type="NUMERIC(9,6)"/>
+        </createTable>
+        <createIndex tableName="geo_city" indexName="idx_geo_city_country_admin1">
+            <column name="country_iso2"/>
+            <column name="admin1_code"/>
+        </createIndex>
+        <createIndex tableName="geo_city" indexName="idx_geo_city_population">
+            <column name="population" descending="true"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="geo_city"/>
+        </rollback>
+    </changeSet>
+
+    <!--
+        Postgres-specific: prefix BTREE on lower(ascii_name) + trigram GIN on
+        ascii_name. Liquibase's createIndex doesn't support functional or GIN
+        operator class indexes, so raw SQL with matching rollback.
+    -->
+    <changeSet id="20260506050200-5" author="im-dev">
+        <sql>CREATE INDEX idx_geo_city_ascii_name_lower ON geo_city (LOWER(ascii_name) text_pattern_ops)</sql>
+        <rollback>
+            <sql>DROP INDEX IF EXISTS idx_geo_city_ascii_name_lower</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050200-6" author="im-dev">
+        <sql>CREATE INDEX idx_geo_city_ascii_name_trgm ON geo_city USING GIN (ascii_name gin_trgm_ops)</sql>
+        <rollback>
+            <sql>DROP INDEX IF EXISTS idx_geo_city_ascii_name_trgm</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

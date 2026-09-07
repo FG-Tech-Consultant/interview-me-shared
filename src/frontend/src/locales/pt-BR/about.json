@@ -1,0 +1,63 @@
+{
+  "title": "Sobre o Interview Me",
+  "subtitle": "A plataforma com IA que conecta profissionais e empresas — de forma mais inteligente, rapida e 24/7.",
+  "what": {
+    "title": "O que e o Interview Me?",
+    "description": "O Interview Me e uma plataforma que usa IA para transformar o processo de contratacao — dos dois lados. Profissionais criam perfis inteligentes com um chat de IA que responde perguntas de recrutadores automaticamente. Empresas publicam vagas, descobrem talentos e fazem triagem de candidatos por conversas com IA — tudo antes de agendar uma unica call."
+  },
+  "audienceToggle": {
+    "professionals": "Sou Profissional",
+    "companies": "Sou Empresa"
+  },
+  "how": {
+    "title": "Como Funciona",
+    "step1Title": "Monte Seu Perfil",
+    "step1Desc": "Adicione experiencia, formacao, projetos, skills e historias. Quanto mais detalhes, melhor a IA te representa.",
+    "step2Title": "Compartilhe Seu Link",
+    "step2Desc": "Receba uma URL publica como /p/seu-nome. Compartilhe com recrutadores, no LinkedIn ou em candidaturas.",
+    "step3Title": "Deixe a IA Falar Por Voce",
+    "step3Desc": "Recrutadores visitam seu perfil e conversam com a IA para conhecer seu background — antes mesmo de agendar uma call."
+  },
+  "howCompany": {
+    "title": "Como Funciona para Empresas",
+    "step1Title": "Cadastre Sua Empresa",
+    "step1Desc": "Crie uma conta empresarial com perfil, setor e descricao. Monte sua presenca de contratacao em minutos.",
+    "step2Title": "Publique Vagas e Descubra Talentos",
+    "step2Desc": "Publique posicoes abertas e navegue pelos perfis de profissionais. Use o chat com IA para triagem instantanea.",
+    "step3Title": "Contrate Melhor",
+    "step3Desc": "Analise insights das conversas com IA, faca shortlist e agende entrevistas so com os melhores candidatos."
+  },
+  "forRecruiters": {
+    "title": "Para Recrutadores",
+    "description": "Imagine poder fazer uma triagem previa de candidatos conversando com uma IA que conhece todo o historico deles. Sem precisar ler curriculos extensos — basta perguntar o que precisa saber.",
+    "bullet1": "Faca triagem em minutos, nao em horas",
+    "bullet2": "Pergunte sobre skills e experiencias especificas",
+    "bullet3": "Respostas baseadas nos dados reais do candidato"
+  },
+  "forProfessionals": {
+    "title": "Para Profissionais",
+    "description": "Destaque-se. Em vez de enviar um curriculo estatico, compartilhe um perfil vivo que responde perguntas sobre sua carreira 24/7.",
+    "bullet1": "Um link substitui multiplos documentos",
+    "bullet2": "A IA cuida das entrevistas preliminares por voce",
+    "bullet3": "Acompanhe quem visita e o que perguntam"
+  },
+  "forCompanies": {
+    "title": "Para Empresas",
+    "description": "Simplifique seu pipeline de contratacao. Publique vagas, descubra profissionais e deixe a IA fazer a primeira rodada de triagem — economizando horas de trabalho manual.",
+    "bullet1": "Publique vagas e atraia candidatos qualificados",
+    "bullet2": "Triagem via chat com IA nos perfis dos candidatos",
+    "bullet3": "Dashboard com metricas: vagas, candidatos, visualizacoes",
+    "bullet4": "Construa sua marca empregadora com perfil da empresa"
+  },
+  "cta": {
+    "title": "Pronto pra testar?",
+    "description": "Crie seu perfil em minutos e comece a compartilhar seu link inteligente de carreira.",
+    "button": "Comecar como Profissional",
+    "companyButton": "Cadastrar Empresa",
+    "loginLink": "Ja tem uma conta? Entrar"
+  },
+  "backToLogin": "Voltar ao login",
+  "contact": "Parcerias / Contato",
+  "contactClickHere": "clique aqui",
+  "contactEmail": "fernando@fhgomes.com"
+}

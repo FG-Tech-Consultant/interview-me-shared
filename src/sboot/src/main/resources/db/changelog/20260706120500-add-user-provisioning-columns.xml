@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 041 — Partner Provisioning API.
+        Adds claimable-account state columns to users. A partner system may
+        provision an account on a professional's behalf; the account stays
+        claimable until the professional confirms via a one-time claim token.
+        All columns nullable — only populated on partner-provisioned accounts.
+
+        Each addColumn is guarded with a not/columnExists precondition
+        (constitution Principle 15) so the changeset re-runs safely on
+        partially-applied schemas.
+    -->
+
+    <changeSet id="20260706120500-1" author="im-dev">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="users" columnName="provisioned_by_client_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="users">
+            <column name="provisioned_by_client_id" type="VARCHAR(64)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="provisioned_by_client_id"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260706120500-2" author="im-dev">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="users" columnName="claim_token_hash"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="users">
+            <column name="claim_token_hash" type="VARCHAR(255)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="claim_token_hash"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260706120500-3" author="im-dev">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="users" columnName="claim_token_expires_at"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="users">
+            <column name="claim_token_expires_at" type="TIMESTAMPTZ">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="claim_token_expires_at"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260706120500-4" author="im-dev">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="users" columnName="claimed_at"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="users">
+            <column name="claimed_at" type="TIMESTAMPTZ">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="claimed_at"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260706120500-5" author="im-dev">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="idx_users_provisioned_by_client_id"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="users" indexName="idx_users_provisioned_by_client_id">
+            <column name="provisioned_by_client_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="users" indexName="idx_users_provisioned_by_client_id"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

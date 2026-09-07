@@ -1,0 +1,29 @@
+{
+  "notFound": {
+    "title": "Profile not found",
+    "message": "The profile you are looking for does not exist or may have been removed. Please check the URL and try again.",
+    "goHome": "Go to Homepage"
+  },
+  "sections": {
+    "about": "About",
+    "skills": "Skills",
+    "experience": "Experience",
+    "education": "Education"
+  },
+  "showAll": "Show all {{count}} skills",
+  "showLess": "Show less",
+  "current": "Current",
+  "noPublicContent": "This profile has no public content yet.",
+  "chatComingSoon": "Recruiter chat coming soon!",
+  "present": "Present",
+  "team": "Team: {{size}}",
+  "aboutAssistant": {
+    "description": "This page features an AI Career Assistant that understands {{name}}'s professional background. Ask about experience, skills, projects, and achievements.",
+    "learnMore": "Learn more"
+  },
+  "cta": {
+    "title": "Interview {{name}} with Career Assistant",
+    "subtitle": "Ask about experience, skills, projects, and more",
+    "button": "Start Chat"
+  }
+}

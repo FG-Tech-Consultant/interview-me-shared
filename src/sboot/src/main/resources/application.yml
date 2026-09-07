@@ -1,0 +1,373 @@
+spring:
+  application:
+    name: interview-me-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+  # Wave 26 (spec 018-google-oauth-signin) — InterviewMe as RP/Client to Google's IdP.
+  # Distinct from Wave 21's resource-server (we are the IdP for our own API).
+  # CLIENT_ID / CLIENT_SECRET come from the per-environment .env file.
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_OAUTH_CLIENT_ID:placeholder-client-id}
+            client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:placeholder-client-secret}
+            scope: openid,email,profile
+            # NOTE: app is deployed under /interviewme-app/ subpath via nginx;
+            # Spring's app inside the container thinks it's at /. Hardcode the
+            # subpath in the redirect-uri so Google sends the user back to the
+            # right URL; nginx strips /interviewme-app/ and forwards to Spring
+            # which matches the /login/oauth2/code/** filter chain.
+            redirect-uri: "{baseScheme}://{baseHost}{basePort}/interviewme-app/login/oauth2/code/{registrationId}"
+            client-authentication-method: client_secret_post
+
+server:
+  port: 8080
+  # Required for the Google OAuth2 redirect URI to be built from
+  # X-Forwarded-* headers (nginx subpath /interviewme-app/). Without this,
+  # Spring would build redirect_uri=http://app:8080/... which Google rejects.
+  forward-headers-strategy: framework
+
+jwt:
+  # No fallback on purpose: a default here silently becomes the production
+  # signing key when the env var is missing (which is exactly what happened —
+  # PROD and DEV both ran on the committed placeholder). Both composes now use
+  # ${JWT_SECRET:?...} so the stack refuses to start without a real value.
+  secret: ${JWT_SECRET:}
+  expiration: ${JWT_EXPIRATION_MS:86400000}
+
+interviewme:
+  oauth2:
+    issuer: ${INTERVIEWME_OAUTH2_ISSUER:https://dev-apps.fhgomes.com/interviewme-app}
+  # PM feedback 2026-05-06 #6 — Cloudflare Turnstile bot gate on /api/auth/register.
+  # Default is disabled so dev profile, smoke tests, and integration tests don't
+  # need a real Turnstile token. Prod profile (application-prod.yml) flips it on
+  # and requires TURNSTILE_SECRET in the environment.
+  security:
+    captcha:
+      enabled: ${INTERVIEWME_CAPTCHA_ENABLED:false}
+      provider: turnstile
+      secret: ${TURNSTILE_SECRET:}
+      verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+  # Wave 28 / spec 020 Phase 1 — public-API audit log retention.
+  # Scheduler purges rows older than retention-days at 04:00 UTC daily.
+  # Phase 2 will introduce per-tenant overrides via api_rate_limit_config.
+  audit:
+    retention-days: ${INTERVIEWME_AUDIT_RETENTION_DAYS:180}
+  # Spec 039 — versioned legal documents. terms-version is stamped on every
+  # consent_record row (server-side source of truth; client never sends it).
+  # Bump the version together with new legal text in the frontend i18n bundle.
+  legal:
+    terms-version: ${INTERVIEWME_LEGAL_TERMS_VERSION:1.3}
+    effective-date: ${INTERVIEWME_LEGAL_EFFECTIVE_DATE:2026-07-03}
+    contact-email: ${INTERVIEWME_LEGAL_CONTACT_EMAIL:tech.fernando.gomes@gmail.com}
+    controller-name: ${INTERVIEWME_LEGAL_CONTROLLER_NAME:FHSG Software & Entertainment}
+    controller-cnpj: ${INTERVIEWME_LEGAL_CONTROLLER_CNPJ:24.630.201/0001-30}
+    controller-location: ${INTERVIEWME_LEGAL_CONTROLLER_LOCATION:Maringá/PR, Brazil}
+  # Wave 28 / spec 020 Phase 2 (PM #7 Layer 2) — Bucket4j 8.x in-memory
+  # IP rate-limit on token-burning public chat endpoints + OAuth2
+  # public API. Per-tenant overrides land in api_rate_limit_config rows
+  # (NULL columns fall through to these defaults). Redis-backed
+  # proxy-manager swap is the documented cutover trigger when 2nd app
+  # replica deploys OR a single tenant sustains > 50 RPS for 10 min.
+  rate-limit:
+    enabled: ${INTERVIEWME_RATE_LIMIT_ENABLED:true}
+    chat-tokens-per-minute: ${INTERVIEWME_RATE_LIMIT_CHAT_RPM:30}
+    chat-tokens-per-minute-authed: ${INTERVIEWME_RATE_LIMIT_CHAT_RPM_AUTHED:120}
+    redis-fallback: ${INTERVIEWME_RATE_LIMIT_REDIS_FALLBACK:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+    build:
+      enabled: true
+    java:
+      enabled: true
+    os:
+      enabled: true
+
+billing:
+  costs:
+    EXPORT: 5
+    CHAT_MESSAGE: 1
+    LINKEDIN_DRAFT: 3
+    LINKEDIN_SUGGESTION: 2
+    RESUME_EXPORT: 10
+    COVER_LETTER_EXPORT: 10
+    BACKGROUND_DECK_EXPORT: 15
+    SLUG_CHANGE: 5
+    # Wave 36 / Spec 034 — LinkedIn post draft (recruiter broadcasts a job).
+    LINKEDIN_POST_DRAFT: 2
+    # Wave 38 / Spec 036 — 1:1 cold-outreach message.
+    COLD_OUTREACH_DRAFT: 2
+  free-tier:
+    chat-messages-per-month: ${BILLING_FREE_CHAT_PER_MONTH:50}
+    linkedin-drafts-per-month: ${BILLING_FREE_LINKEDIN_DRAFTS_PER_MONTH:10}
+  # Spec 048 — CSV of tenant ids exempt from credit limits (unlimited plan).
+  unlimited-tenants: ${BILLING_UNLIMITED_TENANTS:}
+  retry:
+    max-attempts: 3
+    backoff-ms: 100
+
+test:
+  cleanup:
+    api-key: ${TEST_CLEANUP_API_KEY:}
+
+exports:
+  storage-path: ./exports
+  retry:
+    max-attempts: 3
+    initial-delay-ms: 1000
+    multiplier: 2
+
+ai:
+  default-provider: ${AI_DEFAULT_PROVIDER:openai}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    chat-model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+    embedding-model: text-embedding-3-small
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    chat-model: ${GEMINI_CHAT_MODEL:gemini-2.0-flash}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+  claude:
+    api-key: ${CLAUDE_API_KEY:}
+    chat-model: ${CLAUDE_CHAT_MODEL:claude-sonnet-4-6}
+    base-url: https://api.anthropic.com/v1
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:}
+    chat-model: ${OLLAMA_CHAT_MODEL:qwen2.5:3b}
+    embedding-model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+  # Spec 048 — extra OpenAI-compatible providers, registered when base-url is
+  # set. "codex" wraps the codex CLI proxy (OAuth) on the host. Direct-API
+  # fallbacks (Claude/Gemini) activate via their api-key blocks above instead.
+  extra-providers:
+    codex:
+      base-url: ${CODEX_BASE_URL:}
+      api-key: ${CODEX_API_KEY:not-needed}
+      chat-model: ${CODEX_CHAT_MODEL:gpt-5.1-codex-mini}
+  # Spec 048 — provider routing: optional weighted load balancing + single-pass
+  # cross-provider failover (each candidate tried at most once per request).
+  routing:
+    enabled: ${AI_ROUTING_ENABLED:false}
+    providers: ${AI_ROUTING_PROVIDERS:openai}
+    load-balancing-enabled: ${AI_LB_ENABLED:false}
+    weights: ${AI_LB_WEIGHTS:}
+    failover-enabled: ${AI_FAILOVER_ENABLED:true}
+  chat:
+    max-tokens: 800
+    temperature: 0.3
+    max-context-messages: 10
+    rate-limit-per-minute: 5
+    session-expiry-hours: 24
+    # Wave 28 / spec 020 Phase 2 (PM #7 Layer 3) — per-session token
+    # cap to defend public chat endpoints against token-burn attacks.
+    session-token-cap: ${AI_CHAT_SESSION_TOKEN_CAP:10000}
+    session-token-window-hours: ${AI_CHAT_SESSION_TOKEN_WINDOW_HOURS:24}
+  embedding:
+    provider: ${AI_EMBEDDING_PROVIDER:}
+    dimension: 768
+    similarity-threshold: 0.15
+    top-k: 20
+  # Spec 046 — HyDE OFF by default (full extra LLM gen, 6–18s); test mode can force it on.
+  # Spec 047 — rerank ran on a local ollama model by default.
+  # v1.88.1 — rerank moved to the default provider (claude proxy). On the 3-vCPU
+  # host, qwen2.5:3b reranks on CPU and measured 101s for a single visitor chat,
+  # which pushed total latency past 120s and produced nginx 499s (client gave up).
+  # The same rerank prompt through the proxy measured ~10s. Set
+  # AI_RAG_RERANK_PROVIDER=ollama to restore the local re-ranker.
+  # v1.86.0 — multi-query + compression OFF by default too: each is a full LLM
+  # call, so the default visitor path is hybrid+graph+rerank with ONE generation.
+  rag:
+    hyde-enabled: ${AI_RAG_HYDE_ENABLED:false}
+    multi-query-enabled: ${AI_RAG_MULTI_QUERY_ENABLED:false}
+    compression-enabled: ${AI_RAG_COMPRESSION_ENABLED:false}
+    rerank-provider: ${AI_RAG_RERANK_PROVIDER:openai}
+    # v1.88.2 — rerank OFF on the default visitor path: local qwen2.5:3b took
+    # 101s on the 3-vCPU host and proxy rerank is a full extra LLM call per
+    # message. Default flow = hybrid RRF fusion + graph, single LLM generation.
+    # Test-mode strategies HYBRID_RERANK / HYBRID_GRAPH_RERANK still rerank.
+    rerank-enabled: ${AI_RAG_RERANK_ENABLED:false}
+  # Spec 043 — always-on RAG audit + test-mode observability console.
+  audit:
+    enabled: ${AI_AUDIT_ENABLED:true}
+    ragas-enabled: ${AI_AUDIT_RAGAS_ENABLED:true}
+  # Spec 043 — per-model list prices (USD per 1,000,000 tokens) for cost
+  # ESTIMATION only. Prod runs through a Max-subscription proxy (real marginal
+  # cost ~0); these let us reason about cost-at-scale and compare strategies.
+  # Lenient lookup: a configured key that is a prefix of the reported model
+  # matches (so 'claude-sonnet-4' covers 'claude-sonnet-4-6'). NOTE the prefix
+  # rule does NOT bridge generations — 'claude-sonnet-4' does not cover
+  # 'claude-sonnet-5', so every generation we point OPENAI_CHAT_MODEL at needs
+  # its own entry here or the row lands with unpriced=true.
+  pricing:
+    # v1.88.1 — current generation. Sonnet 5 list price is 3.00/15.00; an
+    # introductory 2.00/10.00 rate runs through 2026-08-31. We record the list
+    # price because this table exists to reason about steady-state cost.
+    claude-sonnet-5:
+      input-per-million: 3.00
+      output-per-million: 15.00
+      context-window: 1000000
+    claude-opus-5:
+      input-per-million: 5.00
+      output-per-million: 25.00
+      context-window: 1000000
+    claude-haiku-4-5:
+      input-per-million: 1.00
+      output-per-million: 5.00
+      context-window: 200000
+    claude-sonnet-4:
+      input-per-million: 3.00
+      output-per-million: 15.00
+      context-window: 200000
+    claude-haiku-4:
+      input-per-million: 1.00
+      output-per-million: 5.00
+      context-window: 200000
+    # Spec 049 — self-hosted Ollama models have no per-token vendor cost. Pricing
+    # them explicitly at 0 marks their events PRICED (known to be free) instead of
+    # UNPRICED (cost unknown), which is what keeps the dashboard's "totals
+    # understate real cost" warning meaningful instead of always-on.
+    #
+    # NOTE the "[...]" quoting on every key containing a dot. Spring's relaxed
+    # binding treats '.' as a nesting separator for Map keys, so a bare
+    # `qwen2.5:` binds as qwen -> 5 and the model is never found. This also fixes
+    # the pre-existing gemini-2.0-flash entry, which had the same latent bug.
+    "[qwen2.5]":
+      input-per-million: 0.00
+      output-per-million: 0.00
+      context-window: 32768
+    nomic-embed-text:
+      input-per-million: 0.00
+      output-per-million: 0.00
+      context-window: 8192
+    gpt-4o-mini:
+      input-per-million: 0.15
+      output-per-million: 0.60
+      context-window: 128000
+    "[gemini-2.0-flash]":
+      input-per-million: 0.10
+      output-per-million: 0.40
+      context-window: 1000000
+
+# Wave 39 — BYOK per-user monthly token cap. Resets implicitly on the
+# 1st of each month (UTC) via date_trunc semantics — no scheduler needed.
+# Override via env IM_BYOK_MONTHLY_CAP. Default 1,000,000 tokens / user / month.
+app:
+  # Spec 049 — admin LLM telemetry & cost analytics.
+  telemetry:
+    # Admins of this tenant may switch the dashboard to platform-wide scope
+    # (all tenants) and run the historical cost backfill. Everyone else is
+    # pinned to their own tenant.
+    # 999999 = the seeded "Admin" (platform-owner) tenant. NOT 1 — tenant 1 is a
+    # real customer, and giving it platform scope would leak cross-tenant usage.
+    platform-tenant-id: ${IM_TELEMETRY_PLATFORM_TENANT_ID:999999}
+    default-days: 30
+    max-days: 365
+    backfill-batch-size: 500
+    backfill-max-rows: 200000
+  byok:
+    monthly-token-cap: ${IM_BYOK_MONTHLY_CAP:1000000}
+  # Spec 037 — LLM Failure Test Harness. Default OFF in PROD; flipped ON in
+  # application-dev.yml only. When true, FakeLlmBehaviorFilter activates and
+  # X-Test-Llm-Behavior header routes the request to a synthesized response.
+  # Boot guardrail (FakeLlmConfiguration#guardrailAgainstProd) hard-fails the
+  # JVM if this flag is true AND profile=prod is active. PROD-bleed gate.
+  test:
+    llm-fake:
+      enabled: ${APP_TEST_LLM_FAKE_ENABLED:false}
+  # Spec 038 Phase 1 — LLM resilience contract.
+  # `retry-after-seconds`: default Retry-After header value emitted on 503
+  #   responses for BUBBLE_503 endpoints. Per-endpoint override via
+  #   @LlmResilience(retryAfterSeconds=...).
+  # `validator.fail-on-unmarked`: WARN-only (false) for Phase 1; Phase 2
+  #   flips to true once every existing AI endpoint carries the marker.
+  # `validator.max-depth`: bean dependency walk depth from controller to
+  #   any LLM router type. Default 4 covers Controller -> Service -> Router
+  #   chains plus the BYOK decorator. Raise if you wire a new layer.
+  llm-resilience:
+    retry-after-seconds: ${IM_LLM_RETRY_AFTER_SECONDS:30}
+    validator:
+      fail-on-unmarked: ${IM_LLM_RESILIENCE_FAIL_ON_UNMARKED:false}
+      max-depth: ${IM_LLM_RESILIENCE_VALIDATOR_MAX_DEPTH:4}
+
+spring.mail:
+  host: smtp.gmail.com
+  port: 587
+  username: ${MAIL_USERNAME:}
+  password: ${MAIL_PASSWORD:}
+  properties:
+    mail:
+      smtp:
+        auth: true
+        starttls:
+          enable: true
+          required: true
+        connectiontimeout: 5000
+        timeout: 5000
+        writetimeout: 5000
+
+ladybugdb:
+  path: ${LADYBUGDB_PATH:./data/graph.lbug}
+
+# Wave 31 — per-country sanity ceilings for monthly salary suggestions.
+# Defends /suggest-salary against LLM hallucinations. Currency-agnostic;
+# value is interpreted in the LLM's returned currency. Tunable per env.
+salary:
+  sanity-ceiling:
+    BR: 200000      # BRL/month
+    US: 80000       # USD/month
+    GB: 60000       # GBP/month
+    CA: 80000       # CAD/month
+    DE: 50000       # EUR/month
+    PT: 25000       # EUR/month
+    IN: 1000000     # INR/month
+    default: 50000  # USD-equivalent fallback
+
+notification:
+  email:
+    enabled: ${NOTIFICATION_EMAIL_ENABLED:false}
+    from: ${MAIL_USERNAME:noreply@interviewme.com}
+    delay-minutes: ${NOTIFICATION_DELAY_MINUTES:60}
+    base-url: ${NOTIFICATION_BASE_URL:http://localhost:8080}
+    # Spec 048 — operational alert recipient (LLM provider failures, credits
+    # exhausted). Blank → falls back to `from`.
+    admin-to: ${ALERT_ADMIN_EMAIL:}
+
+# Spec 048 — alerting knobs for LLM provider failures + credit exhaustion.
+alerts:
+  llm:
+    failure-threshold: ${AI_ALERT_FAILURE_THRESHOLD:3}
+    window-minutes: ${AI_ALERT_WINDOW_MINUTES:5}
+    cooldown-minutes: ${AI_ALERT_COOLDOWN_MINUTES:30}
+  credits:
+    cooldown-minutes: ${CREDITS_ALERT_COOLDOWN_MINUTES:60}

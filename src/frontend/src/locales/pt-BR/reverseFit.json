@@ -1,0 +1,152 @@
+{
+  "section": {
+    "title": "Detalhes de Transparência (Reverse Fit)",
+    "subtitle": "Divulgue informações suficientes sobre a vaga para ganhar o selo Transparente. Todos os campos são opcionais — os que você pular aparecem como \"Não divulgado\" na página pública. Atingir ≥80% de preenchimento exibe um selo Transparente no topo da vaga."
+  },
+  "category": {
+    "compensation": "Remuneração",
+    "regime": "Regime de Trabalho",
+    "culture": "Cultura e Time",
+    "stack": "Stack (honesto)",
+    "process": "Processo Seletivo"
+  },
+  "fields": {
+    "equityPctMin": {
+      "label": "Equity % — mínimo",
+      "helper": "Percentual mínimo de equity concedido. Deixe em branco se não houver."
+    },
+    "equityPctMax": {
+      "label": "Equity % — máximo",
+      "helper": "Percentual máximo de equity concedido."
+    },
+    "signingBonusDisclosed": {
+      "label": "Bônus de assinatura oferecido",
+      "helper": "Marque se houver bônus de assinatura. \"Sem bônus\" também conta como uma divulgação."
+    },
+    "signingBonusAmount": {
+      "label": "Valor do bônus de assinatura",
+      "helper": "Valor na mesma moeda da faixa salarial."
+    },
+    "workRegime": {
+      "label": "Regime de trabalho",
+      "helper": "Onde o trabalho acontece fisicamente."
+    },
+    "timezoneOverlapHours": {
+      "label": "Sobreposição de fuso horário (horas)",
+      "helper": "Quantas horas por dia a pessoa precisa coincidir com o horário central do time."
+    },
+    "travelPercent": {
+      "label": "% de viagens",
+      "helper": "Percentual do tempo esperado em viagens."
+    },
+    "teamSize": {
+      "label": "Tamanho do time",
+      "helper": "Quantidade de pessoas no time que esta vaga integra."
+    },
+    "asyncSync": {
+      "label": "Estilo de trabalho assíncrono vs síncrono",
+      "helper": "Como o time se comunica no dia a dia."
+    },
+    "oncallExpectation": {
+      "label": "Expectativa de plantão (on-call)",
+      "helper": "Se a vaga participa de escala de plantão."
+    },
+    "engPmRatio": {
+      "label": "Proporção Eng : PM",
+      "helper": "Formato \"engs:pms\" — ex.: \"5:1\"."
+    },
+    "engProductRatio": {
+      "label": "Proporção Eng : Designer de Produto",
+      "helper": "Formato \"engs:designers\" — ex.: \"8:1\"."
+    },
+    "primaryStack": {
+      "label": "Stack principal",
+      "helper": "Até 8 itens que o time realmente usa diariamente. ≥3 itens são necessários para pontuar."
+    },
+    "secondaryStack": {
+      "label": "Stack secundária (informativa)",
+      "helper": "Até 8 itens usados eventualmente. Não afeta a pontuação de transparência."
+    },
+    "interviewStagesCount": {
+      "label": "Etapas de entrevista",
+      "helper": "Número total de etapas (1–10)."
+    },
+    "interviewTotalHoursEstimate": {
+      "label": "Horas totais estimadas de entrevista",
+      "helper": "Estimativa do tempo total que a pessoa candidata deve dedicar somando todas as etapas."
+    },
+    "takehome": {
+      "label": "Desafio em casa (take-home)",
+      "helper": "Marque se houver um desafio em casa no processo. \"Sem desafio\" também conta como divulgação."
+    },
+    "takehomeHours": {
+      "label": "Tempo estimado do desafio (horas)",
+      "helper": "Esforço estimado que a pessoa candidata deve planejar."
+    }
+  },
+  "enums": {
+    "workRegime": {
+      "REMOTE": "Remoto",
+      "HYBRID": "Híbrido",
+      "ONSITE": "Presencial"
+    },
+    "asyncSync": {
+      "ASYNC_FIRST": "Predominantemente assíncrono",
+      "SYNC_FIRST": "Predominantemente síncrono",
+      "MIXED": "Misto"
+    },
+    "oncall": {
+      "NONE": "Sem plantão",
+      "BUSINESS_HOURS": "Apenas horário comercial",
+      "ROTATION_24_7": "Escala 24/7"
+    }
+  },
+  "stack": {
+    "addPlaceholder": "Adicione uma tecnologia e tecle Enter",
+    "addButton": "Adicionar"
+  },
+  "meter": {
+    "title": "Pontuação Reverse Fit",
+    "tooltip": "Pontuação de divulgação ponderada (0–100). Os mesmos campos que você preenche abaixo — a pontuação atualiza conforme você digita. Alcance 80% para ganhar o selo Transparente.",
+    "loading": "Calculando pontuação de transparência…",
+    "transparentBadge": "Transparente",
+    "fillToReach": "Preencha estes para subir mais rápido:",
+    "hints": {
+      "salary": "Salário",
+      "equity": "Faixa de equity",
+      "signingBonusDisclosed": "Bônus de assinatura",
+      "workRegime": "Regime de trabalho",
+      "timezoneOverlapHours": "Sobreposição de fuso",
+      "travelPercent": "% de viagens",
+      "teamSize": "Tamanho do time",
+      "asyncSync": "Estilo assíncrono/síncrono",
+      "oncallExpectation": "Plantão (on-call)",
+      "engPmRatio": "Proporção Eng:PM",
+      "engProductRatio": "Proporção Eng:Designer",
+      "primaryStack": "Stack principal",
+      "interviewStagesCount": "Etapas de entrevista",
+      "interviewTotalHoursEstimate": "Horas de entrevista",
+      "takehome": "Desafio em casa",
+      "takehomeHours": "Horas de desafio"
+    }
+  },
+  "panel": {
+    "title": "Transparência",
+    "tooltip": "Pontuação = campos divulgados ponderados / total ponderado. Salário ocultado explicitamente pela empresa é excluído do denominador.",
+    "transparentBadge": "Transparente",
+    "notDisclosed": "Não divulgado",
+    "hiddenByEmployer": "Ocultado pela empresa",
+    "disclosedNoAmount": "Sim (valor não divulgado)",
+    "yes": "Sim",
+    "no": "Não",
+    "notApplicable": "N/A",
+    "footer": "Auto-declarado pela empresa. Interview Me promove transparência radical em todas as vagas.",
+    "categories": {
+      "compensation": "Remuneração",
+      "regime": "Regime de Trabalho",
+      "culture": "Cultura e Time",
+      "stack": "Stack",
+      "process": "Processo Seletivo"
+    }
+  }
+}

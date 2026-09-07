@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 30 / Spec 022 — slug_history alias table.
+
+        When a COMPANY_ADMIN renames a job slug via PATCH /api/v1/jobs/{id}/slug,
+        we insert a row here with redirected_until = NOW() + 30 days. Public
+        URL hits to the old slug 301 to the canonical URL until that TTL
+        expires; SlugHistoryService runs a daily @Scheduled purge.
+
+        Tenant-scoping is implicit via job_posting_id FK (job_posting carries
+        tenant_id). FK has ON DELETE CASCADE so soft/hard deletion of a job
+        cleans up its aliases.
+    -->
+
+    <changeSet id="20260506050202-1" author="im-dev">
+        <createTable tableName="slug_history">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="job_posting_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_slug_history_job"
+                             references="job_posting(id)"
+                             deleteCascade="true"/>
+            </column>
+            <column name="old_slug" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="redirected_until" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="slug_history" indexName="idx_slug_history_lookup">
+            <column name="old_slug"/>
+            <column name="redirected_until"/>
+        </createIndex>
+        <createIndex tableName="slug_history" indexName="idx_slug_history_job">
+            <column name="job_posting_id"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="slug_history"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

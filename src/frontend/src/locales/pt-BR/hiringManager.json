@@ -1,0 +1,107 @@
+{
+  "list": {
+    "title": "Gestores de contratação",
+    "subtitle": "Crie perfis públicos para quem conduz suas contratações. Vincule-os às suas vagas para humanizar a experiência de candidatura.",
+    "addCta": "Adicionar gestor",
+    "empty": "Nenhum gestor cadastrado — adicione o primeiro para humanizar suas vagas.",
+    "columns": {
+      "name": "Nome",
+      "role": "Cargo",
+      "acceptsDm": "Aceita DMs",
+      "actions": "Ações"
+    },
+    "actions": {
+      "edit": "Editar",
+      "delete": "Excluir",
+      "viewPublic": "Ver perfil público"
+    }
+  },
+  "form": {
+    "title": {
+      "create": "Adicionar gestor",
+      "edit": "Editar gestor"
+    },
+    "fields": {
+      "name": "Nome",
+      "namePlaceholder": "Maria Santos",
+      "slug": "Slug da URL",
+      "slugHelper": "Gerado automaticamente a partir do nome. Letras minúsculas, números e hifens.",
+      "photoUrl": "URL da foto (apenas https)",
+      "photoUrlHelper": "Cole uma URL pública https://. Fotos do LinkedIn funcionam bem.",
+      "bioMd": "Bio (Markdown)",
+      "bioMdHelper": "Um ou dois parágrafos curtos. Markdown permitido (links, negrito, listas). HTML e links javascript: são rejeitados.",
+      "role": "Cargo",
+      "rolePlaceholder": "Engineering Manager — Platform",
+      "yearsInCompany": "Anos na empresa",
+      "techStack": "Foco técnico",
+      "techStackHelper": "Tags exibidas como chips no perfil público. Até 20.",
+      "links": {
+        "section": "Links públicos",
+        "linkedin": "URL do LinkedIn",
+        "github": "URL do GitHub",
+        "twitter": "URL do Twitter",
+        "mastodon": "URL do Mastodon",
+        "website": "URL do site"
+      },
+      "acceptsDirectMessages": "Aceitar mensagens diretas",
+      "acceptsDirectMessagesHelper": "Permite que candidatos com alta aderência enviem mensagens diretas. Desligado por padrão — a plumbing de mensagens chega na Wave 33."
+    },
+    "validation": {
+      "slugUnique": "Este slug já está em uso por outro gestor. Escolha outro.",
+      "bioHtml": "Tags HTML não são permitidas na bio. Use formatação Markdown.",
+      "urlHttps": "URLs devem começar com https://"
+    },
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "saved": "Gestor salvo.",
+    "deleteConfirm": "Excluir este gestor? Vagas vinculadas continuam funcionando — apenas o cartão do gestor desaparece.",
+    "deleted": "Gestor excluído."
+  },
+  "card": {
+    "heading": "Gestor de contratação",
+    "readMore": "Ver perfil"
+  },
+  "jobForm": {
+    "fieldLabel": "Gestor de contratação",
+    "fieldHelper": "Opcional. Escolha um perfil para exibir na página pública da vaga.",
+    "noneOption": "Sem gestor",
+    "addNew": "+ Adicionar gestor",
+    "addTyped": "+ Adicionar: \"{{name}}\"",
+    "emptyHint": "Nenhum gestor cadastrado ainda.",
+    "emptyAddNow": "+ Adicionar agora"
+  },
+  "quickAdd": {
+    "dialogTitle": "Adicionar gestor",
+    "fieldName": "Nome",
+    "fieldNameHelper": "Obrigatório. Aparece na página pública da vaga.",
+    "fieldRole": "Cargo",
+    "fieldRoleHelper": "Opcional.",
+    "fieldRolePlaceholder": "Engineering Manager",
+    "fieldEmail": "Email de contato",
+    "fieldEmailHelper": "Opcional. Para contato interno.",
+    "save": "Adicionar",
+    "saving": "Adicionando...",
+    "cancel": "Cancelar",
+    "saved": "Gestor adicionado.",
+    "errorGeneric": "Não foi possível adicionar o gestor. Tente novamente.",
+    "validation": {
+      "nameRequired": "Nome é obrigatório."
+    }
+  },
+  "publicPage": {
+    "openJobs": "Vagas abertas",
+    "openJobsEmpty": "Nenhuma vaga aberta sob este gestor no momento.",
+    "yearsAtCompany": "{{count}} anos na empresa",
+    "yearsAtCompany_one": "{{count}} ano na empresa",
+    "directMessage": {
+      "cta": "Conversar com {{name}}",
+      "modalTitle": "Mensagens diretas — em breve",
+      "modalBody": "Mensagens diretas chegam na Wave 33. Vamos notificar {{name}} quando estiverem disponíveis.",
+      "close": "Fechar"
+    },
+    "notFound": {
+      "title": "Gestor não encontrado",
+      "body": "Este perfil de gestor não existe ou foi removido."
+    }
+  }
+}

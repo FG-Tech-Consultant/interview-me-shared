@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 35 / Spec 033 — per-tenant overrides of the platform's hardcoded
+      AI system prompts. One row per (tenant_id, slot_id). When absent, the
+      platform default is used (see AiPromptResolverService).
+    -->
+    <changeSet id="20260506163218-1" author="wave-35">
+        <createTable tableName="ai_prompt_override">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="slot_id" type="VARCHAR(40)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="prompt_text" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint
+            tableName="ai_prompt_override"
+            columnNames="tenant_id, slot_id"
+            constraintName="ux_ai_prompt_override_tenant_slot"/>
+
+        <createIndex tableName="ai_prompt_override" indexName="idx_ai_prompt_override_tenant_id">
+            <column name="tenant_id"/>
+        </createIndex>
+
+        <addForeignKeyConstraint
+            baseTableName="ai_prompt_override"
+            baseColumnNames="tenant_id"
+            constraintName="fk_ai_prompt_override_tenant"
+            referencedTableName="tenant"
+            referencedColumnNames="id"
+            onDelete="CASCADE"/>
+
+        <addForeignKeyConstraint
+            baseTableName="ai_prompt_override"
+            baseColumnNames="updated_by"
+            constraintName="fk_ai_prompt_override_user"
+            referencedTableName="users"
+            referencedColumnNames="id"/>
+
+        <rollback>
+            <dropTable tableName="ai_prompt_override"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

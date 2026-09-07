@@ -1,0 +1,104 @@
+{
+  "title": "Configuracoes",
+  "tabs": {
+    "account": "Conta",
+    "preferences": "Preferencias",
+    "ai": "Config. IA"
+  },
+  "agentName": {
+    "title": "Nome do assistente de IA",
+    "description": "O que os visitantes veem na sua pagina /p/{slug} ao conversar com sua IA.",
+    "save": "Salvar",
+    "saved": "Salvo"
+  },
+  "errors": {
+    "profanity": "O texto digitado contem palavras consideradas ofensivas. Escolha outro.",
+    "generic": "Falha ao salvar"
+  },
+  "account": {
+    "title": "Informacoes da Conta",
+    "email": "E-mail",
+    "memberSince": "Membro desde",
+    "logout": "Sair",
+    "logoutDescription": "Encerrar sessao da sua conta neste dispositivo.",
+    "linkedIdentities": {
+      "title": "Identidades vinculadas",
+      "description": "Gerencie provedores de login federado da sua conta.",
+      "google": {
+        "label": "Google",
+        "notLinked": "Nao vinculado",
+        "linkedAs": "Vinculado como {{email}}",
+        "linkedOn": "Vinculado em {{date}}",
+        "linkButton": "Vincular Google",
+        "unlinkButton": "Desvincular",
+        "unlinkBlockedNoPassword": "Defina uma senha antes para evitar bloqueio.",
+        "unlinkSuccess": "Google foi desvinculado da sua conta.",
+        "unlinkError": "Nao foi possivel desvincular o Google. Tente novamente."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Preferencias",
+    "language": "Idioma",
+    "languageDescription": "Escolha seu idioma preferido para a interface."
+  },
+  "dangerZone": {
+    "title": "Zona de Perigo",
+    "description": "Exclua permanentemente sua conta e todos os dados associados. Esta acao nao pode ser desfeita.",
+    "deleteAccount": "Excluir Conta",
+    "confirmTitle": "Excluir Conta Permanentemente",
+    "confirmDescription": "Isso excluira permanentemente toda a sua conta, incluindo perfil, habilidades, historias, projetos, experiencias profissionais, formacao, historico de chat, exportacoes, analises do LinkedIn, carteira de creditos e todos os outros dados. Esta acao e irreversivel.",
+    "confirmInstruction": "Digite DELETE MY ACCOUNT para confirmar:",
+    "confirmPlaceholder": "DELETE MY ACCOUNT",
+    "confirmButton": "Excluir Minha Conta Permanentemente",
+    "cancelButton": "Cancelar",
+    "deleting": "Excluindo conta...",
+    "mismatch": "O texto de confirmacao nao corresponde. Digite exatamente: DELETE MY ACCOUNT"
+  },
+  "ai": {
+    "title": "Configuracoes do Provedor de IA",
+    "description": "Configure qual modelo de IA alimenta o assistente do seu perfil publico.",
+    "provider": "Provedor de IA",
+    "providerHelp": "Selecione qual provedor de IA usar para o chat do assistente.",
+    "systemDefault": "Padrao do Sistema",
+    "chatModel": "Modelo",
+    "chatModelHelp": "Sobrescreva o modelo padrao do provedor selecionado. Deixe vazio para usar o padrao.",
+    "defaultModel": "Padrao: {{model}}",
+    "save": "Salvar Configuracoes",
+    "saveSuccess": "Configuracoes de IA salvas com sucesso.",
+    "saveError": "Falha ao salvar configuracoes de IA.",
+    "resetToDefault": "Restaurar Padrao",
+    "byok": {
+      "title": "Use Sua Propria Chave (BYOK)",
+      "description": "Use sua conta no provedor de LLM para uso ilimitado. A plataforma nao cobra moedas e sua chave de API e armazenada criptografada.",
+      "usePlatform": "Usar padrao da plataforma (carteira de moedas aplica)",
+      "useOwn": "Usar meu proprio provedor (sem cobranca de moedas)",
+      "provider": "Provedor",
+      "model": "Modelo",
+      "apiKey": "Chave de API",
+      "apiKeyPlaceholder": "Cole a chave de API do seu provedor",
+      "apiKeyStored": "•••• armazenada — deixe em branco para manter a chave atual",
+      "apiKeyRequired": "Informe a chave de API primeiro.",
+      "customUrl": "URL Base Personalizada",
+      "customUrlPlaceholder": "https://seu-host/v1",
+      "testConnection": "Testar conexao",
+      "testSuccess": "Conexao bem-sucedida — o provedor respondeu corretamente.",
+      "testFailed": {
+        "INVALID_API_KEY": "Chave de API invalida — o provedor rejeitou as credenciais.",
+        "PROVIDER_UNREACHABLE": "Nao foi possivel acessar o provedor. Verifique a URL base e a rede.",
+        "MODEL_NOT_FOUND": "Modelo nao encontrado no provedor. Verifique o nome do modelo.",
+        "RATE_LIMITED": "O provedor limitou a frequencia das requisicoes. Tente novamente em um minuto.",
+        "INVALID_REQUEST": "Requisicao invalida. Verifique a combinacao provedor/modelo/URL.",
+        "SOFT_LIMIT": "Muitas tentativas de teste na ultima hora. Tente novamente mais tarde.",
+        "HARD_LIMIT": "Limite diario de testes atingido. Tente novamente amanha.",
+        "unknown": "Teste falhou por motivo desconhecido. Verifique os logs e a configuracao."
+      },
+      "save": "Salvar configuracao BYOK",
+      "saved": "Configuracao BYOK salva.",
+      "saveError": "Falha ao salvar configuracao BYOK.",
+      "reset": "Voltar para padrao da plataforma",
+      "resetConfirmed": "Configuracao BYOK removida. Voce voltou para o padrao da plataforma.",
+      "lastTestFailedBanner": "Seu provedor BYOK rejeitou a ultima chamada. Refaca o teste ou rotacione a chave."
+    }
+  }
+}

@@ -1,0 +1,55 @@
+GeoNames Geographical Data License
+====================================
+
+The geographical data used by Interview Me's location autocomplete feature
+(tables `geo_country`, `geo_admin1`, `geo_city`) is sourced from GeoNames.org
+and licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0).
+
+  Source:  https://www.geonames.org/
+  Dump:    https://download.geonames.org/export/dump/
+  License: https://creativecommons.org/licenses/by/4.0/
+
+Attribution
+-----------
+
+Per CC BY 4.0, attribution must be visible to end users where the data is
+shown. Interview Me satisfies this requirement via:
+
+  1. Footer note "Location data © GeoNames" with hyperlink to
+     https://www.geonames.org/ on every public page that exposes location
+     fields (job postings, candidate profiles, company HQ).
+  2. This file (`tooling/GEONAMES-LICENSE.txt`) committed to the repository.
+
+Files used
+----------
+
+  cities15000.zip      — ~25k populated places with population ≥ 15,000
+  countryInfo.txt      — ~250 countries with ISO codes, currency, phone prefix
+  admin1CodesASCII.txt — ~4k administrative regions / states
+
+Refresh cadence
+---------------
+
+Manual annual rebuild via `tooling/geonames-import.py`. GeoNames updates
+their dumps daily but cities almost never appear; the bulk of changes are
+admin1 code re-keys (rare regional reorganizations).
+
+CC BY 4.0 — short summary (read full text at the URL above)
+-----------------------------------------------------------
+
+You are free to:
+
+  * Share — copy and redistribute the material in any medium or format
+  * Adapt — remix, transform, and build upon the material
+                for any purpose, even commercially.
+
+Under the following terms:
+
+  * Attribution — You must give appropriate credit, provide a link to the
+    license, and indicate if changes were made. You may do so in any
+    reasonable manner, but not in any way that suggests the licensor
+    endorses you or your use.
+  * No additional restrictions — You may not apply legal terms or
+    technological measures that legally restrict others from doing
+    anything the license permits.

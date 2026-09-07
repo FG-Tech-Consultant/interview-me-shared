@@ -1,0 +1,43 @@
+# Workspace-level — these are session/environment scratch and stay outside the monorepo
+
+# Claude Code — track shared agents/commands/config/settings; ignore only per-machine local overrides
+.claude/settings.local.json
+
+# Agent worktrees are full repo copies — a `git add -A` at the root would commit
+# their contents (including any .env that lands there). Branches survive removal.
+.claude/worktrees/
+
+# /remember session logs and scratch
+.remember/
+
+# Parked legacy repos from monorepo migration (kept ~30d for rollback)
+_legacy_*/
+
+# Editor / OS noise
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# MCP build output + deps
+mcp/dist/
+mcp/node_modules/
+.secrets
+
+# Local graphify runtime and generated graph artifacts
+.venv-graphify/
+graphify-out/
+src/docker-compose.yml.bak-*
+
+# Credential material — belt-and-braces so a stray key/dump never gets staged
+*.pem
+*.p12
+*.jks
+*.pfx
+id_rsa*
+*.dump
+*.sql.gz
+
+# Full LinkedIn exports carry third-party PII (private DMs, 2.4k contacts) — never commit.
+# Use e2e/src/fixtures/linkedin-export-sanitized.zip instead. See data-exposure-review skill.
+*LinkedInDataExport*

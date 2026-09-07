@@ -1,0 +1,151 @@
+Interview Me — Proprietary Source-Available License
+Copyright (c) 2026 Fernando Gomes / FG-Tech-Consultant. All rights reserved.
+
+===============================================================================
+IN ONE LINE
+===============================================================================
+
+You may READ this code to learn from it. You may not copy it, reuse it, run it
+as a service, or use it commercially. This is NOT open source.
+
+===============================================================================
+1. DEFINITIONS
+===============================================================================
+
+"Software" means this repository and all of its contents: source code,
+configuration, database migrations, specifications, documentation, prompts,
+test suites, and assets.
+
+"Licensor" means Fernando Gomes / FG-Tech-Consultant, the sole copyright owner
+of the Software.
+
+"You" means any individual or entity that has been granted access to the
+Software by the Licensor, whether through a repository invitation, a shared
+link, a conference or talk, a screen share, or any other means.
+
+===============================================================================
+2. GRANT — WHAT YOU MAY DO
+===============================================================================
+
+The Licensor grants You a personal, non-exclusive, non-transferable,
+non-sublicensable, revocable license to:
+
+  (a) VIEW and READ the Software;
+  (b) STUDY it for the purpose of personal learning and education;
+  (c) DISCUSS it, ask questions about it, and give the Licensor feedback;
+  (d) APPLY the general knowledge, concepts, patterns, and architectural ideas
+      You learn from it in Your own independent work — provided You write Your
+      own code and do not copy from the Software.
+
+Reading this repository to learn is expressly encouraged. That is why You were
+given access.
+
+===============================================================================
+3. RESTRICTIONS — WHAT YOU MAY NOT DO
+===============================================================================
+
+Except as expressly permitted in Section 2, You may NOT:
+
+  (a) COPY the Software or any part of it — including copying, pasting, or
+      transcribing source files, functions, classes, configuration, prompts,
+      or migration scripts into any other project, repository, or document;
+  (b) USE the Software, in whole or in part, in any commercial context, in any
+      product or service, or in any internal or client-facing system;
+  (c) MODIFY the Software or create derivative works based on it;
+  (d) REDISTRIBUTE, publish, mirror, upload, fork outside the Licensor's own
+      GitHub organization, or otherwise make the Software available to any
+      third party who has not been granted access directly by the Licensor;
+  (e) DEPLOY, host, or operate the Software or any derivative of it, whether
+      publicly or privately, whether for a fee or for free;
+  (f) SUBLICENSE, sell, rent, lease, or transfer Your access or any rights in
+      the Software;
+  (g) SHARE Your repository access, credentials, or tokens with anyone else;
+  (h) USE the Software or any part of it as training data, fine-tuning data,
+      or as material for building or improving any machine learning model,
+      dataset, or AI system, whether by You or by any tool You operate;
+  (i) REMOVE, obscure, or alter this license, any copyright notice, or any
+      attribution contained in the Software.
+
+===============================================================================
+4. NOT OPEN SOURCE
+===============================================================================
+
+The Software is source-available, NOT open source. It does not carry an OSI-
+approved license. The presence of dependency manifests, build files, container
+definitions, or third-party open source dependencies does not place the
+Software itself under any open source license.
+
+Where any file, package manifest, or metadata within this repository states or
+implies a different license (for example an "MIT" or "ISC" value inherited from
+a project template or scaffolding tool), that statement is an error and has no
+legal effect. THIS FILE IS THE CONTROLLING LICENSE FOR THE ENTIRE REPOSITORY.
+
+Third-party dependencies retain their own respective licenses. This license
+governs only the Software authored by the Licensor.
+
+===============================================================================
+5. CONFIDENTIALITY AND OPERATIONAL DATA
+===============================================================================
+
+The repository may reference infrastructure hostnames, environment variable
+names, deployment topology, demo accounts, or other operational detail. You
+must not use any such information to access, probe, test, scan, or interfere
+with any system operated by the Licensor. Access to the source code is not
+authorization to access any running system.
+
+Any credentials, keys, or tokens You encounter in this repository or its
+history must be treated as confidential and reported to the Licensor rather
+than used.
+
+===============================================================================
+6. TERM AND TERMINATION
+===============================================================================
+
+This license takes effect when You are granted access and continues until
+terminated. It terminates automatically and immediately if You breach any term
+of Section 3, and the Licensor may revoke it at any time, for any reason,
+without notice. On termination You must stop using the Software and destroy
+any local copies, clones, checkouts, and caches in Your possession.
+
+Sections 3(h), 4, 5, 7, and 8 survive termination.
+
+===============================================================================
+7. NO WARRANTY
+===============================================================================
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+===============================================================================
+8. GRANTS BEYOND THIS LICENSE
+===============================================================================
+
+Any use not expressly granted in Section 2 requires prior written permission
+from the Licensor. Commercial licensing, evaluation, and partnership inquiries:
+
+  Fernando Gomes — tech.fernando.gomes@gmail.com
+
+===============================================================================
+RESUMO EM PORTUGUÊS (não-vinculante — o texto em inglês acima é o que vale)
+===============================================================================
+
+Este projeto NÃO é open source. Você recebeu acesso de leitura para aprender.
+
+PODE:
+  - Ler, estudar e entender o código.
+  - Fazer perguntas e comentar sobre ele.
+  - Aplicar os conceitos e padrões que aprendeu escrevendo o SEU próprio código.
+
+NÃO PODE:
+  - Copiar código (nem trechos) para outro projeto.
+  - Usar comercialmente, em produto, serviço ou trabalho de cliente.
+  - Modificar, redistribuir, republicar, hospedar ou rodar o sistema.
+  - Compartilhar seu acesso com terceiros.
+  - Usar o código como dado de treino para modelos de IA.
+
+Qualquer outro uso precisa de autorização por escrito:
+tech.fernando.gomes@gmail.com

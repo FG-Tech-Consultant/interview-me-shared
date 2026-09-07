@@ -1,0 +1,50 @@
+{
+  "title": "Clientes de API",
+  "subtitle": "Crie credenciais OAuth2 para MCP, scripts e integracoes diretas com a API.",
+  "create": "Criar cliente",
+  "dialogTitle": "Criar cliente de API",
+  "name": "Nome",
+  "clientId": "Client ID",
+  "scopes": "Escopos",
+  "status": "Status",
+  "actions": "Acoes",
+  "active": "Ativo",
+  "revoked": "Revogado",
+  "revoke": "Revogar",
+  "empty": "Nenhum cliente de API ainda.",
+  "secretTitle": "Copie este segredo agora. Ele nao sera exibido novamente.",
+  "createError": "Nao foi possivel criar o cliente de API.",
+  "cancel": "Cancelar",
+  "userScopesNote": "Contas pessoais so podem emitir clientes com escopos de perfil. Solicite escopos do tenant a um administrador da empresa.",
+  "consent": {
+    "title": "Autorizar acesso",
+    "subtitle": "{{clientName}} esta solicitando acesso a sua conta do Interview Me.",
+    "scopesHeading": "Este app podera:",
+    "remember": "Lembrar desta decisao por 30 dias",
+    "approve": "Aprovar",
+    "deny": "Negar",
+    "loading": "Carregando solicitacao de consentimento…",
+    "error": "Nao foi possivel carregar a solicitacao. O link pode ter expirado.",
+    "scope": {
+      "profile:read": "Ler seu perfil, experiencias, habilidades e historias",
+      "profile:write": "Atualizar seu perfil, experiencias, habilidades e historias",
+      "jobs:read": "Ver vagas da sua empresa",
+      "jobs:write": "Criar, atualizar e encerrar vagas da sua empresa",
+      "applications:read": "Ver candidaturas enviadas as vagas da sua empresa",
+      "applications:write": "Mover candidaturas pelas etapas (triagem, entrevista, oferta)",
+      "candidates:search": "Buscar candidatos com dados de perfil mascarados",
+      "candidates:read": "Revelar perfis completos de candidatos (usa creditos da plataforma)"
+    }
+  },
+  "grantedClients": {
+    "title": "Apps e integracoes vinculados",
+    "subtitle": "Apps que voce autorizou a acessar sua conta.",
+    "empty": "Voce ainda nao autorizou nenhum app.",
+    "scopesLabel": "Escopos",
+    "grantedAt": "Autorizado em {{date}}",
+    "expiresAt": "Expira em {{date}}",
+    "revoke": "Revogar",
+    "revoked": "Acesso revogado",
+    "revokeError": "Nao foi possivel revogar o acesso. Tente novamente."
+  }
+}

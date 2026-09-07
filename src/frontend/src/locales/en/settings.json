@@ -1,0 +1,104 @@
+{
+  "title": "Settings",
+  "tabs": {
+    "account": "Account",
+    "preferences": "Preferences",
+    "ai": "AI Settings"
+  },
+  "agentName": {
+    "title": "AI Assistant Name",
+    "description": "What visitors see on your /p/{slug} page when chatting with your AI.",
+    "save": "Save",
+    "saved": "Saved"
+  },
+  "errors": {
+    "profanity": "Your input contains words flagged as offensive. Please choose another.",
+    "generic": "Failed to save"
+  },
+  "account": {
+    "title": "Account Information",
+    "email": "Email",
+    "memberSince": "Member since",
+    "logout": "Log Out",
+    "logoutDescription": "Sign out of your account on this device.",
+    "linkedIdentities": {
+      "title": "Linked Identities",
+      "description": "Manage federated sign-in providers for your account.",
+      "google": {
+        "label": "Google",
+        "notLinked": "Not linked",
+        "linkedAs": "Linked as {{email}}",
+        "linkedOn": "Linked on {{date}}",
+        "linkButton": "Link Google",
+        "unlinkButton": "Unlink",
+        "unlinkBlockedNoPassword": "Set a password first to avoid lockout.",
+        "unlinkSuccess": "Google has been unlinked from your account.",
+        "unlinkError": "Could not unlink Google. Please try again."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Preferences",
+    "language": "Language",
+    "languageDescription": "Choose your preferred language for the interface."
+  },
+  "dangerZone": {
+    "title": "Danger Zone",
+    "description": "Permanently delete your account and all associated data. This action cannot be undone.",
+    "deleteAccount": "Delete Account",
+    "confirmTitle": "Delete Account Permanently",
+    "confirmDescription": "This will permanently delete your entire account including your profile, skills, stories, projects, job experiences, education, chat history, exports, LinkedIn analyses, credit wallet, and all other data. This action is irreversible.",
+    "confirmInstruction": "Type DELETE MY ACCOUNT to confirm:",
+    "confirmPlaceholder": "DELETE MY ACCOUNT",
+    "confirmButton": "Delete My Account Forever",
+    "cancelButton": "Cancel",
+    "deleting": "Deleting account...",
+    "mismatch": "Confirmation text does not match. Please type exactly: DELETE MY ACCOUNT"
+  },
+  "ai": {
+    "title": "AI Provider Settings",
+    "description": "Configure which AI model powers your public profile assistant.",
+    "provider": "AI Provider",
+    "providerHelp": "Select which AI provider to use for your assistant chat.",
+    "systemDefault": "System Default",
+    "chatModel": "Model",
+    "chatModelHelp": "Override the default model for the selected provider. Leave empty to use the provider's default.",
+    "defaultModel": "Default: {{model}}",
+    "save": "Save Settings",
+    "saveSuccess": "AI settings saved successfully.",
+    "saveError": "Failed to save AI settings.",
+    "resetToDefault": "Reset to Default",
+    "byok": {
+      "title": "Bring Your Own Key (BYOK)",
+      "description": "Use your own LLM provider account for unlimited usage. The platform won't charge you coins, and your API key is stored encrypted at rest.",
+      "usePlatform": "Use platform default (coin wallet applies)",
+      "useOwn": "Use my own provider (no coin charges)",
+      "provider": "Provider",
+      "model": "Model",
+      "apiKey": "API Key",
+      "apiKeyPlaceholder": "Paste your provider API key",
+      "apiKeyStored": "•••• stored — leave blank to keep current key",
+      "apiKeyRequired": "Please enter the API key first.",
+      "customUrl": "Custom Base URL",
+      "customUrlPlaceholder": "https://your-host/v1",
+      "testConnection": "Test connection",
+      "testSuccess": "Connection successful — your provider responded correctly.",
+      "testFailed": {
+        "INVALID_API_KEY": "Invalid API key — the provider rejected the credentials.",
+        "PROVIDER_UNREACHABLE": "Could not reach the provider. Check the base URL and your network.",
+        "MODEL_NOT_FOUND": "Model not found at the provider. Check the model name.",
+        "RATE_LIMITED": "Provider rate-limited the request. Try again in a minute.",
+        "INVALID_REQUEST": "Request was invalid. Check provider/model/baseUrl combination.",
+        "SOFT_LIMIT": "Too many test attempts in the last hour. Try again later.",
+        "HARD_LIMIT": "Daily test limit reached. Try again tomorrow.",
+        "unknown": "Test failed for an unknown reason. Check the logs and your config."
+      },
+      "save": "Save BYOK config",
+      "saved": "BYOK configuration saved.",
+      "saveError": "Failed to save BYOK configuration.",
+      "reset": "Reset to platform default",
+      "resetConfirmed": "BYOK configuration removed. You're back on the platform default.",
+      "lastTestFailedBanner": "Your BYOK provider rejected the last call. Re-test or rotate your key."
+    }
+  }
+}

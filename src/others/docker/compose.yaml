@@ -1,0 +1,119 @@
+services:
+
+  interview-me-db:
+    image: pgvector/pgvector:pg18
+    container_name: interview-me-dev-db
+    restart: always
+    environment:
+      - POSTGRES_USER=${IM_PG_USER:-postgres}
+      - POSTGRES_PASSWORD=${IM_PG_PASSWORD:-postgres}
+      - POSTGRES_DB=${IM_PG_DB:-interview_me}
+    ports:
+      - "127.0.0.1:${IM_PG_PORT:-5432}:5432"
+    volumes:
+      - ./postgresql/init-database.sh:/docker-entrypoint-initdb.d/init-database.sh
+      - interview-me-dev-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dev-network
+
+  interview-me-app:
+    image: interview-me:${IM_APP_VERSION:-latest}
+    container_name: interview-me-dev-app
+    restart: always
+    # 2026-05-01: bumped 512m→1500m + Xmx 384m→1024m. Spring Boot 3.4.2 +
+    # Hibernate + 37 JPA repos + Tomcat exits SIGKILL após 18s no boot com
+    # 384m heap. 279 restart loop antes do fix.
+    mem_limit: 1500m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      interview-me-db:
+        condition: service_healthy
+    environment:
+      - SPRING_PROFILES_ACTIVE=${IM_PROFILE:-prod}
+      - JAVA_TOOL_OPTIONS=-Xms256m -Xmx1024m
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://interview-me-db:5432/${IM_PG_DB:-interview_me}
+      - SPRING_DATASOURCE_USERNAME=${IM_PG_USER:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${IM_PG_PASSWORD:-postgres}
+      - "JWT_SECRET=${IM_JWT_SECRET:?IM_JWT_SECRET is required - generate one with openssl rand -base64 48}"
+      - JWT_EXPIRATION_MS=${IM_JWT_EXPIRATION_MS:-86400000}
+      - AI_DEFAULT_PROVIDER=${IM_AI_PROVIDER:-openai}
+      - OPENAI_API_KEY=${IM_OPENAI_API_KEY:-not-needed}
+      - OPENAI_BASE_URL=${IM_OPENAI_BASE_URL:-http://host.docker.internal:3457/v1}
+      - OPENAI_CHAT_MODEL=${IM_OPENAI_CHAT_MODEL:-claude-sonnet-5}
+      - GEMINI_API_KEY=${IM_GEMINI_API_KEY:-}
+      - CLAUDE_API_KEY=${IM_CLAUDE_API_KEY:-}
+      - OLLAMA_BASE_URL=${IM_OLLAMA_BASE_URL:-http://interview-me-ollama:11434}
+      - OLLAMA_CHAT_MODEL=${IM_OLLAMA_CHAT_MODEL:-qwen2.5:7b}
+      - AI_EMBEDDING_PROVIDER=${IM_EMBEDDING_PROVIDER:-ollama}
+      # v1.86.0 — extra-LLM RAG stages OFF by default (default path = hybrid +
+      # graph + rerank, single LLM generation). Flip to true to re-enable.
+      - AI_RAG_HYDE_ENABLED=${IM_AI_RAG_HYDE_ENABLED:-false}
+      - AI_RAG_MULTI_QUERY_ENABLED=${IM_AI_RAG_MULTI_QUERY_ENABLED:-false}
+      - AI_RAG_COMPRESSION_ENABLED=${IM_AI_RAG_COMPRESSION_ENABLED:-false}
+      - AI_RAG_RERANK_ENABLED=${IM_AI_RAG_RERANK_ENABLED:-false}
+      # v1.88.1 — rerank no proxy, nao no ollama local (CPU-bound).
+      - AI_RAG_RERANK_PROVIDER=${IM_AI_RAG_RERANK_PROVIDER:-openai}
+      - TEST_CLEANUP_API_KEY=${IM_TEST_CLEANUP_API_KEY:-test-cleanup-secret-key-dev}
+      - MAIL_USERNAME=${IM_MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${IM_MAIL_PASSWORD:-}
+      - NOTIFICATION_EMAIL_ENABLED=${IM_NOTIFICATION_EMAIL_ENABLED:-false}
+      - NOTIFICATION_BASE_URL=${IM_NOTIFICATION_BASE_URL:-http://localhost:8081}
+      # Spec 048 — provider routing + failover + alerting.
+      - AI_ROUTING_ENABLED=${IM_AI_ROUTING_ENABLED:-true}
+      - AI_ROUTING_PROVIDERS=${IM_AI_ROUTING_PROVIDERS:-openai}
+      - AI_LB_ENABLED=${IM_AI_LB_ENABLED:-false}
+      - AI_LB_WEIGHTS=${IM_AI_LB_WEIGHTS:-}
+      - AI_FAILOVER_ENABLED=${IM_AI_FAILOVER_ENABLED:-true}
+      - CODEX_BASE_URL=${IM_CODEX_BASE_URL:-http://host.docker.internal:3458/v1}
+      - CODEX_CHAT_MODEL=${IM_CODEX_CHAT_MODEL:-gpt-5.1-codex-mini}
+      - AI_CLIENT_CONNECT_TIMEOUT_MS=${IM_AI_CLIENT_CONNECT_TIMEOUT_MS:-5000}
+      - AI_CLIENT_READ_TIMEOUT_MS=${IM_AI_CLIENT_READ_TIMEOUT_MS:-120000}
+      - ALERT_ADMIN_EMAIL=${IM_ALERT_ADMIN_EMAIL:-}
+      - BILLING_UNLIMITED_TENANTS=${IM_BILLING_UNLIMITED_TENANTS:-}
+      - INTERVIEWME_OAUTH2_ISSUER=${INTERVIEWME_OAUTH2_ISSUER:-https://dev-apps.fhgomes.com/interviewme-app}
+      - OAUTH2_JWK_MASTER_KEY_B64=${OAUTH2_JWK_MASTER_KEY_B64}
+      - LLM_BYOK_MASTER_KEY_B64=${LLM_BYOK_MASTER_KEY_B64}
+      # Wave 26 (spec 018): Google OAuth2 sign-in (RP/Client).
+      # Provision the OAuth2 Client ID + Secret in Google Cloud Console
+      # with redirect URI https://dev-apps.fhgomes.com/interviewme-app/login/oauth2/code/google
+      - GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-placeholder-client-id}
+      - GOOGLE_OAUTH_CLIENT_SECRET=${GOOGLE_OAUTH_CLIENT_SECRET:-placeholder-client-secret}
+      - LADYBUGDB_PATH=/app/data/graph.lbug
+      # Wave 39 (Turnstile / spec 037 partial leak): captcha disabled in DEV
+      # so smoke + e2e don't need real Turnstile tokens. Enable in PROD only
+      # after spec 037 ships fully.
+      - INTERVIEWME_SECURITY_CAPTCHA_ENABLED=false
+      # v1.65.0: admin-editable AI system prompts page (/admin/ai-prompts).
+      # Backend half of the gate; frontend half is VITE_FEATURE_AI_PROMPTS_OVERRIDE
+      # baked at build time via frontend/.env.production. Both must be true.
+      - INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED=true
+    ports:
+      # Bind loopback-only: nginx (opc-nginx-gateway) reaches the app over the
+      # Docker network, not this published port. Publishing on 0.0.0.0 put DEV
+      # directly on the internet — DNAT happens in PREROUTING, so ufw's INPUT
+      # rules never see the packet and the Cloudflare/nginx edge is bypassed.
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - /var/opt/interview-me-prj/logs_dev:/app/logs
+      - interview-me-dev-graph-data:/app/data
+    networks:
+      - dev-network
+      - ollama_default
+
+volumes:
+  interview-me-dev-pg-data:
+    driver: local
+  interview-me-dev-graph-data:
+    driver: local
+
+networks:
+  dev-network:
+    driver: bridge
+  ollama_default:
+    external: true

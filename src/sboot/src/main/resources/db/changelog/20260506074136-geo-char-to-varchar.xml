@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 30 cleanup — convert geo_* CHAR columns to VARCHAR.
+
+        20260506050200-create-geo-schema.xml was edited in-place from CHAR to
+        VARCHAR after some environments had already applied it as CHAR. JPA
+        entities expect VARCHAR, so Hibernate ddl-auto=validate refuses to
+        boot against a CHAR-typed schema.
+
+        Each changeset is wrapped with a preCondition checking the live
+        column type. If the column is already VARCHAR (fresh DBs created
+        after the in-place edit, or a DB hot-fixed by the operator), the
+        changeset is recorded as run without re-applying. Otherwise it
+        converts CHAR → VARCHAR with TRIM() to strip blank-padding that
+        bpchar carries internally.
+    -->
+
+    <changeSet id="20260506074136-1" author="im-dev">
+        <preConditions onFail="MARK_RAN" onFailMessage="geo_country.iso2 already VARCHAR; skipping">
+            <sqlCheck expectedResult="character">
+                SELECT data_type FROM information_schema.columns
+                 WHERE table_name = 'geo_country' AND column_name = 'iso2'
+            </sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE geo_country ALTER COLUMN iso2 TYPE VARCHAR(2) USING TRIM(iso2)::varchar(2)</sql>
+        <rollback>
+            <sql>ALTER TABLE geo_country ALTER COLUMN iso2 TYPE CHAR(2) USING iso2::char(2)</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506074136-2" author="im-dev">
+        <preConditions onFail="MARK_RAN" onFailMessage="geo_country.iso3 already VARCHAR; skipping">
+            <sqlCheck expectedResult="character">
+                SELECT data_type FROM information_schema.columns
+                 WHERE table_name = 'geo_country' AND column_name = 'iso3'
+            </sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE geo_country ALTER COLUMN iso3 TYPE VARCHAR(3) USING TRIM(iso3)::varchar(3)</sql>
+        <rollback>
+            <sql>ALTER TABLE geo_country ALTER COLUMN iso3 TYPE CHAR(3) USING iso3::char(3)</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506074136-3" author="im-dev">
+        <preConditions onFail="MARK_RAN" onFailMessage="geo_country.continent already VARCHAR; skipping">
+            <sqlCheck expectedResult="character">
+                SELECT data_type FROM information_schema.columns
+                 WHERE table_name = 'geo_country' AND column_name = 'continent'
+            </sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE geo_country ALTER COLUMN continent TYPE VARCHAR(2) USING TRIM(continent)::varchar(2)</sql>
+        <rollback>
+            <sql>ALTER TABLE geo_country ALTER COLUMN continent TYPE CHAR(2) USING continent::char(2)</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506074136-4" author="im-dev">
+        <preConditions onFail="MARK_RAN" onFailMessage="geo_admin1.country_iso2 already VARCHAR; skipping">
+            <sqlCheck expectedResult="character">
+                SELECT data_type FROM information_schema.columns
+                 WHERE table_name = 'geo_admin1' AND column_name = 'country_iso2'
+            </sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE geo_admin1 ALTER COLUMN country_iso2 TYPE VARCHAR(2) USING TRIM(country_iso2)::varchar(2)</sql>
+        <rollback>
+            <sql>ALTER TABLE geo_admin1 ALTER COLUMN country_iso2 TYPE CHAR(2) USING country_iso2::char(2)</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506074136-5" author="im-dev">
+        <preConditions onFail="MARK_RAN" onFailMessage="geo_city.country_iso2 already VARCHAR; skipping">
+            <sqlCheck expectedResult="character">
+                SELECT data_type FROM information_schema.columns
+                 WHERE table_name = 'geo_city' AND column_name = 'country_iso2'
+            </sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE geo_city ALTER COLUMN country_iso2 TYPE VARCHAR(2) USING TRIM(country_iso2)::varchar(2)</sql>
+        <rollback>
+            <sql>ALTER TABLE geo_city ALTER COLUMN country_iso2 TYPE CHAR(2) USING country_iso2::char(2)</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

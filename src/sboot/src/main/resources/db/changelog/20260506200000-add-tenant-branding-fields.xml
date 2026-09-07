@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 27 — Tenant branding (brand color, hero banner, tagline) +
+        per-tenant AI agent name on Company; per-user AI agent name on Profile.
+        Spec: specs/019-tenant-branding-and-custom-agent-name/spec.md
+    -->
+    <changeSet id="20260506200000-1" author="im-dev">
+        <addColumn tableName="company">
+            <column name="brand_color" type="VARCHAR(7)"/>
+            <column name="hero_image_url" type="VARCHAR(512)"/>
+            <column name="tagline" type="VARCHAR(80)"/>
+            <column name="agent_name" type="VARCHAR(30)"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="company" columnName="brand_color"/>
+            <dropColumn tableName="company" columnName="hero_image_url"/>
+            <dropColumn tableName="company" columnName="tagline"/>
+            <dropColumn tableName="company" columnName="agent_name"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506200000-2" author="im-dev">
+        <addColumn tableName="profile">
+            <column name="agent_name" type="VARCHAR(30)"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="profile" columnName="agent_name"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

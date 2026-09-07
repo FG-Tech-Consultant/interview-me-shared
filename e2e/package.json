@@ -1,0 +1,35 @@
+{
+  "name": "interview-me-test-prj",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E2E tests for Interview Me application",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:smoke": "npx playwright test smoke.spec.ts",
+    "test:auth": "npx playwright test auth.spec.ts",
+    "test:dashboard": "npx playwright test dashboard.spec.ts",
+    "test:profile": "npx playwright test profile.spec.ts",
+    "test:skills": "npx playwright test skills.spec.ts",
+    "test:billing": "npx playwright test billing.spec.ts",
+    "test:exports": "npx playwright test exports.spec.ts",
+    "test:navigation": "npx playwright test navigation.spec.ts",
+    "test:public-profile": "npx playwright test public-profile.spec.ts",
+    "test:full-flow": "npx playwright test full-flow.spec.ts --project=flow",
+    "test:linkedin-import": "npx playwright test linkedin-import.spec.ts --project=flow",
+    "test:linkedin-analyzer": "npx playwright test linkedin-analyzer.spec.ts --project=flow",
+    "test:languages": "npx playwright test languages.spec.ts --project=flow",
+    "test:visitor-tracking": "npx playwright test visitor-tracking.spec.ts --project=flow",
+    "test:admin-dashboard": "npx playwright test admin-dashboard.spec.ts --project=flow",
+    "test:oauth": "npx playwright test --project=oauth",
+    "report": "npx playwright show-report"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "SEE LICENSE IN LICENSE",
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.3.1",
+    "typescript": "^5.9.3"
+  }
+}

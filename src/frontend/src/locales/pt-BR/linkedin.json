@@ -1,0 +1,160 @@
+{
+  "title": "Analisador de Perfil",
+  "description": "Analise seu perfil profissional usando IA para obter notas e sugestoes de melhoria para cada secao. Escolha entre enviar PDF, exportacao ZIP do LinkedIn ou analisar seu perfil cadastrado.",
+  "uploadFailed": "Falha no envio. Tente novamente.",
+  "analyzing": "Analisando seu perfil...",
+  "analyzingWait": "Isso geralmente leva de 15 a 45 segundos. Aguarde.",
+  "analysisFailed": "Analise Falhou",
+  "analysisFailedDefault": "Ocorreu um erro durante a analise. Tente novamente.",
+  "overallScore": "Pontuacao Geral do Perfil",
+  "outOf100": "de 100",
+  "analyzed": "Analisado: {{filename}}",
+  "analyzedSource": "Fonte: {{source}}",
+  "sectionBreakdown": "Detalhamento por Secao",
+  "suggestions": "Sugestoes",
+  "getMoreSuggestions": "Obter mais sugestoes ({{cost}} creditos)",
+  "generatingSuggestions": "Gerando...",
+  "sourceSelector": {
+    "title": "Escolha a Fonte de Analise",
+    "pdf": "Arquivo PDF",
+    "zip": "Arquivo ZIP",
+    "profile": "Meu Perfil",
+    "pdfDescription": "Envie qualquer arquivo PDF contendo seu perfil profissional ou curriculo.",
+    "zipDescription": "Envie um arquivo ZIP de exportacao de dados do LinkedIn para analise detalhada.",
+    "profileDescription": "Analise os dados do seu perfil cadastrado diretamente no sistema."
+  },
+  "uploader": {
+    "dropHere": "Solte seu PDF do LinkedIn aqui",
+    "dropHereFile": "Solte seu arquivo {{type}} aqui",
+    "orBrowse": "ou clique para selecionar (max {{size}}MB)",
+    "onlyPdf": "Apenas arquivos PDF sao aceitos",
+    "onlyZip": "Apenas arquivos ZIP sao aceitos",
+    "fileTooLarge": "Arquivo excede o tamanho maximo de {{size}}MB",
+    "analyzeProfile": "Analisar Perfil",
+    "analyzingButton": "Analisando..."
+  },
+  "profileAnalyzer": {
+    "title": "Analisar Seu Perfil",
+    "description": "Obtenha uma analise com IA dos dados do seu perfil cadastrado, incluindo experiencia, formacao, habilidades e historias. Nenhum envio de arquivo necessario.",
+    "analyzeButton": "Analisar Meu Perfil",
+    "analyzingButton": "Analisando..."
+  },
+  "suggestion": {
+    "free": "Gratis",
+    "paid": "Pago",
+    "applied": "Aplicado",
+    "apply": "Aplicar"
+  },
+  "sections": {
+    "HEADLINE": "Titulo",
+    "ABOUT": "Sobre",
+    "EXPERIENCE": "Experiencia",
+    "EDUCATION": "Formacao",
+    "SKILLS": "Habilidades",
+    "RECOMMENDATIONS": "Recomendacoes",
+    "OTHER": "Outros"
+  },
+  "history": {
+    "title": "Historico de Analises",
+    "newAnalysis": "Nova Analise",
+    "noHistory": "Nenhum historico de analise ainda. Escolha uma fonte acima para comecar.",
+    "date": "Data",
+    "source": "Fonte",
+    "file": "Arquivo",
+    "score": "Nota",
+    "trend": "Tendencia",
+    "status": "Status",
+    "actions": "Acoes"
+  },
+  "import": {
+    "title": "Importar do LinkedIn",
+    "subtitle": "Importe seus dados de carreira do LinkedIn — um PDF rapido do perfil ou a exportacao completa em ZIP",
+    "existingDataWarning": "Voce ja possui dados no seu perfil ({{jobs}} empregos, {{education}} formacoes, {{skills}} habilidades). Voce pode escolher mesclar novos dados ou substituir os existentes durante a importacao.",
+    "currentProfile": "Seu perfil atual",
+    "source": {
+      "label": "Escolha a fonte da importacao",
+      "simplePdf": "Simples (PDF)",
+      "fullZip": "Completo (ZIP)",
+      "simplePdfHint": "Rapido — seu perfil salvo como PDF. Menos campos, pronto em segundos.",
+      "fullZipHint": "Completo — o arquivo de dados completo do LinkedIn. Todos os campos, mas demora mais para obter."
+    },
+    "step1Pdf": {
+      "title": "Salvar Seu Perfil como PDF",
+      "description": "A exportacao em PDF e instantanea — sem espera. Contem seu titulo, resumo, experiencia, formacao, principais competencias e idiomas.",
+      "desktopOnlyMessage": "A opcao \"Salvar como PDF\" so esta disponivel na versao web para desktop do LinkedIn, nao no aplicativo movel.",
+      "instruction1": "Abra o seu proprio perfil do LinkedIn na web (desktop)",
+      "instruction2": "Clique no botao \"Mais\" logo abaixo do seu titulo/foto",
+      "instruction3": "Escolha \"Salvar como PDF\" no menu",
+      "instruction4": "Volte aqui e envie o PDF baixado no proximo passo",
+      "note": "Dica: o PDF inclui apenas as secoes publicas do seu perfil. Para uma importacao completa (projetos, certificacoes, todas as posicoes), use a exportacao Completa (ZIP)."
+    },
+    "step2Pdf": {
+      "title": "Enviar Arquivo PDF",
+      "dropzone": "Arraste e solte seu PDF do LinkedIn aqui, ou clique para selecionar",
+      "onlyPdf": "Apenas arquivos PDF sao aceitos"
+    },
+    "step1": {
+      "title": "Baixar Seus Dados",
+      "description": "O arquivo ZIP nao e gerado na hora. O LinkedIn precisa de tempo para preparar o arquivo dos seus dados. Voce recebera um email quando estiver pronto para download.",
+      "instruction1": "Va para LinkedIn Configuracoes > Privacidade de Dados > Baixar seus dados",
+      "instruction1Link": "https://www.linkedin.com/mypreferences/d/download-my-data",
+      "instruction2": "Na pagina de exportacao, voce DEVE selecionar TODOS os campos/caixas de selecao disponiveis. Isso garante que suas experiencias, formacao, habilidades e outros detalhes sejam incluidos no arquivo de exportacao.",
+      "instruction3": "Clique em \"Solicitar arquivo\" e aguarde o email do LinkedIn",
+      "instruction4": "Quando receber o email, baixe o arquivo ZIP",
+      "instruction5": "Volte aqui e envie o arquivo ZIP no proximo passo",
+      "note": "Nota: O LinkedIn pode levar de alguns minutos a varias horas para preparar seus dados. Voce recebera um email no endereco cadastrado no LinkedIn quando o download estiver pronto.",
+      "desktopOnlyTitle": "Apenas Desktop",
+      "desktopOnlyMessage": "A funcionalidade de exportacao de dados do LinkedIn esta disponivel APENAS na versao web para desktop do LinkedIn. Nao e possivel exportar seus dados pelo aplicativo movel do LinkedIn.",
+      "selectAllFieldsTitle": "Selecione Todos os Campos",
+      "selectAllFieldsMessage": "Ao solicitar a exportacao de dados, certifique-se de selecionar TODAS as caixas de selecao/campos disponiveis. Se voce pular algum campo, suas experiencias, formacao ou habilidades podem estar ausentes no arquivo exportado."
+    },
+    "step2": {
+      "title": "Enviar Arquivo ZIP",
+      "dropzone": "Arraste e solte seu arquivo ZIP do LinkedIn aqui, ou clique para selecionar",
+      "maxSize": "Tamanho maximo do arquivo: 50MB",
+      "upload": "Enviar",
+      "uploading": "Enviando...",
+      "uploadFailed": "Falha no envio. Tente novamente.",
+      "onlyZip": "Apenas arquivos ZIP sao aceitos",
+      "fileTooLarge": "Arquivo excede o tamanho maximo de {{size}}MB"
+    },
+    "step3": {
+      "title": "Revisar e Importar",
+      "profileInfo": "Informacoes do Perfil",
+      "jobs": "Empregos",
+      "education": "Formacao",
+      "skills": "Habilidades",
+      "languages": "Idiomas",
+      "projects": "Projetos",
+      "certifications": "Certificacoes",
+      "warnings": "Avisos",
+      "strategy": "Estrategia de Importacao",
+      "merge": "Mesclar (Recomendado)",
+      "mergeDesc": "Adicionar novos itens, manter dados existentes",
+      "overwrite": "Substituir",
+      "overwriteDesc": "Substituir todos os dados existentes pelos importados",
+      "mergeInfo": "Novos itens serao adicionados. Seus dados existentes serao mantidos intactos.",
+      "overwriteWarning": "Isso ira excluir seus dados de perfil existentes!",
+      "overwriteWarningDetailed": "ATENCAO: Isso ira EXCLUIR todos os seus dados de perfil existentes ({{jobs}} empregos, {{education}} formacoes, {{skills}} habilidades) e substitui-los pelos dados importados. Esta acao nao pode ser desfeita.",
+      "overwriteConfirm": "Eu entendo que meus dados existentes serao permanentemente substituidos"
+    },
+    "step4": {
+      "title": "Resultado",
+      "success": "Importacao Concluida!",
+      "imported": "Seus dados do LinkedIn foram importados com sucesso",
+      "viewProfile": "Ver Perfil",
+      "importAnother": "Importar Outro",
+      "error": "Falha na Importacao",
+      "retry": "Tentar Novamente"
+    },
+    "history": {
+      "title": "Historico de Importacoes",
+      "empty": "Nenhuma importacao ainda",
+      "date": "Data",
+      "filename": "Arquivo",
+      "strategy": "Estrategia",
+      "status": "Status",
+      "counts": "Itens"
+    }
+  }
+}

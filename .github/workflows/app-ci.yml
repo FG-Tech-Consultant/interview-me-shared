@@ -1,0 +1,47 @@
+name: app-ci
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', '.github/workflows/app-ci.yml']
+  pull_request:
+    paths: ['src/**']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Build JAR
+        working-directory: src
+        run: ./gradlew :sboot:bootJar -x test --no-daemon
+
+  # Spec 050 — until v1.90.0 this workflow only ran `bootJar -x test`, so the
+  # module's 110 test files never executed in CI. 129 of them had been failing on
+  # main (AsyncConfig lives in sboot, so the backend test context had no
+  # `taskExecutor` bean) and nobody could see it. That is fixed, the suite is green,
+  # and it now runs here so it stays that way.
+  #
+  # Kept as a SEPARATE job from `build` on purpose: integration tests need Docker
+  # for Testcontainers (pgvector), which is slower and has a different failure
+  # profile than compilation. A red test job should not be confusable with a broken
+  # build. If this proves flaky on CI hardware, delete this job — the build job is
+  # untouched and still gates on its own.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Run backend + ai-chat tests
+        working-directory: src
+        run: ./gradlew :backend:test :ai-chat:test --no-daemon
+      - name: Upload test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            src/backend/build/reports/tests/test
+            src/ai-chat/build/reports/tests/test
+          retention-days: 7

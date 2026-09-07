@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        ADR-003: OAuth2 JWK signing keys persisted in DB with AES-256-GCM
+        envelope encryption + quarterly rotation + 14-day overlap window.
+
+        Schema design:
+        - private_key_envelope holds AES-GCM ciphertext with the auth tag
+          appended (Java's GCM cipher returns ciphertext||tag).
+        - iv is the 12-byte random IV unique per row.
+        - aad is the optional Additional Authenticated Data (we use kid bytes)
+          to bind the ciphertext to its kid — flipping rows in the DB without
+          knowing the master key cannot mix-and-match plaintexts.
+        - status ∈ {ACTIVE, PREVIOUS, RETIRED}. Exactly one ACTIVE row is
+          enforced via a partial unique index.
+    -->
+    <changeSet id="20260506120000-1" author="im-dev">
+        <createTable tableName="oauth2_signing_key">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="kid" type="VARCHAR(64)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="algorithm" type="VARCHAR(16)" defaultValue="RS256">
+                <constraints nullable="false"/>
+            </column>
+            <column name="public_key_pem" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="private_key_envelope" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="iv" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="aad" type="BYTEA"/>
+            <column name="status" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="activated_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="retired_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="oauth2_signing_key"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506120000-2" author="im-dev">
+        <createIndex tableName="oauth2_signing_key" indexName="idx_oauth2_signing_key_status">
+            <column name="status"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="oauth2_signing_key" indexName="idx_oauth2_signing_key_status"/>
+        </rollback>
+    </changeSet>
+
+    <!--
+        Partial unique index — Postgres-specific, ensures at most one ACTIVE
+        signing key at any time. Liquibase has no first-class partial-unique
+        primitive, so we ship raw SQL with a matching rollback.
+    -->
+    <changeSet id="20260506120000-3" author="im-dev">
+        <sql>
+            CREATE UNIQUE INDEX uq_oauth2_signing_key_active
+            ON oauth2_signing_key (status)
+            WHERE status = 'ACTIVE';
+        </sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS uq_oauth2_signing_key_active;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

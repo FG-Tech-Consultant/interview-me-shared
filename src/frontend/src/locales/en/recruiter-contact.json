@@ -1,0 +1,31 @@
+{
+  "card": {
+    "title": "Reach out to this candidate",
+    "subtitle": "{{name}} is open to opportunities. Send a message or invite them to a call — they'll see it in their Interview Me inbox and via email.",
+    "messageCta": "Send a message",
+    "callCta": "Invite to a call"
+  },
+  "dialog": {
+    "title": "Contact {{name}}",
+    "subtitle": "Pick the right channel and add a personal note. Your company name is shared with the candidate.",
+    "typeLabel": "Type of contact",
+    "subject": "Subject",
+    "body": "Message",
+    "videoLink": "Video call link (optional)",
+    "send": "Send",
+    "sending": "Sending…",
+    "cancel": "Cancel"
+  },
+  "type": {
+    "message": "Message",
+    "callInvite": "Call invite"
+  },
+  "feedback": {
+    "sent": "Sent! The candidate has been notified.",
+    "error": "We couldn't send. Please retry."
+  },
+  "inbox": {
+    "tag": "Recruiter",
+    "replyEmail": "Reply via email"
+  }
+}

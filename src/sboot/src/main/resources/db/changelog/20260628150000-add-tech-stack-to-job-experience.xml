@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="20260628150000-1" author="fhgomes">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="job_experience" columnName="tech_stack"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="job_experience">
+            <column name="tech_stack" type="TEXT">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="job_experience" columnName="tech_stack"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

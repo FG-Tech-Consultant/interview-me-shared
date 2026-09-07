@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      PM Gap B (Wave post-1.55) — pass user/tenant locale into AI text-generation
+      flows so output language matches the requesting user's i18n preference
+      (currently only LinkedIn draft + Export form respected locale; job
+      description, salary explainer, fit chat all defaulted to English).
+
+      Resolution chain at runtime:
+        1. profile.locale (current authenticated user's profile)
+        2. company.locale (tenant-level fallback when user has no profile yet)
+        3. hard fallback 'en'
+    -->
+
+    <changeSet id="20260506224058-1" author="pm-gap-b">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="profile" columnName="locale"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="profile">
+            <column name="locale" type="VARCHAR(10)" defaultValue="en">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <!-- only drop if our migration owned the create -->
+            <dropColumn tableName="profile" columnName="locale"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506224058-2" author="pm-gap-b">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="company" columnName="locale"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="company">
+            <column name="locale" type="VARCHAR(10)">
+                <!-- Nullable: tenants existing before this migration have no
+                     declared locale; the resolver falls through to 'en'. -->
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="company" columnName="locale"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

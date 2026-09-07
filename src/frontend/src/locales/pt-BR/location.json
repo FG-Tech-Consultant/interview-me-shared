@@ -1,0 +1,8 @@
+{
+  "searchPlaceholder": "Digite uma cidade, estado ou país",
+  "label": "Localização",
+  "noResults": "Nenhum resultado — continue digitando ou use texto livre",
+  "errorFallback": "Autocomplete indisponível — usando texto livre",
+  "attribution": "Dados de localização © GeoNames",
+  "attributionLink": "https://www.geonames.org/"
+}

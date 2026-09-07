@@ -1,0 +1,152 @@
+{
+  "section": {
+    "title": "Reverse Fit Details",
+    "subtitle": "Disclose enough about the role to earn the Transparent badge. Every field is optional — fields you skip render as \"Not disclosed\" on the public job page. Reaching ≥80% completeness shows a Transparent chip on the hero."
+  },
+  "category": {
+    "compensation": "Compensation",
+    "regime": "Work Regime",
+    "culture": "Culture & Team",
+    "stack": "Tech Stack (honest)",
+    "process": "Interview Process"
+  },
+  "fields": {
+    "equityPctMin": {
+      "label": "Equity % — min",
+      "helper": "Minimum equity grant as a percentage. Leave blank if not offered."
+    },
+    "equityPctMax": {
+      "label": "Equity % — max",
+      "helper": "Maximum equity grant as a percentage."
+    },
+    "signingBonusDisclosed": {
+      "label": "Signing bonus offered",
+      "helper": "Toggle if a signing bonus is on the table. \"No bonus\" still counts as a disclosure."
+    },
+    "signingBonusAmount": {
+      "label": "Signing bonus amount",
+      "helper": "Amount in the same currency as the salary range."
+    },
+    "workRegime": {
+      "label": "Work regime",
+      "helper": "Where the work physically happens."
+    },
+    "timezoneOverlapHours": {
+      "label": "Required timezone overlap (hours)",
+      "helper": "How many hours per day the candidate must overlap with the team's core hours."
+    },
+    "travelPercent": {
+      "label": "Travel %",
+      "helper": "Percentage of working time expected on the road."
+    },
+    "teamSize": {
+      "label": "Team size",
+      "helper": "Headcount of the team this role joins."
+    },
+    "asyncSync": {
+      "label": "Async vs sync working style",
+      "helper": "How the team communicates day to day."
+    },
+    "oncallExpectation": {
+      "label": "On-call expectation",
+      "helper": "Whether the role rotates through on-call duties."
+    },
+    "engPmRatio": {
+      "label": "Engineer : PM ratio",
+      "helper": "Format \"engineers:pms\" — e.g. \"5:1\"."
+    },
+    "engProductRatio": {
+      "label": "Engineer : Product designer ratio",
+      "helper": "Format \"engineers:designers\" — e.g. \"8:1\"."
+    },
+    "primaryStack": {
+      "label": "Primary tech stack",
+      "helper": "Up to 8 items the team actually uses daily. ≥3 items required to count toward the score."
+    },
+    "secondaryStack": {
+      "label": "Secondary stack (informational)",
+      "helper": "Up to 8 items used occasionally. Does not affect the transparency score."
+    },
+    "interviewStagesCount": {
+      "label": "Interview stages",
+      "helper": "Total number of interview rounds (1–10)."
+    },
+    "interviewTotalHoursEstimate": {
+      "label": "Total interview hours (estimate)",
+      "helper": "Rough estimate of total candidate time across all stages."
+    },
+    "takehome": {
+      "label": "Take-home assignment",
+      "helper": "Toggle if the process includes a take-home. \"No take-home\" still counts as a disclosure."
+    },
+    "takehomeHours": {
+      "label": "Take-home time budget (hours)",
+      "helper": "Estimated effort the candidate should plan for."
+    }
+  },
+  "enums": {
+    "workRegime": {
+      "REMOTE": "Remote",
+      "HYBRID": "Hybrid",
+      "ONSITE": "On-site"
+    },
+    "asyncSync": {
+      "ASYNC_FIRST": "Async-first",
+      "SYNC_FIRST": "Sync-first",
+      "MIXED": "Mixed"
+    },
+    "oncall": {
+      "NONE": "No on-call",
+      "BUSINESS_HOURS": "Business hours only",
+      "ROTATION_24_7": "24/7 rotation"
+    }
+  },
+  "stack": {
+    "addPlaceholder": "Add a tech and press Enter",
+    "addButton": "Add"
+  },
+  "meter": {
+    "title": "Reverse Fit Score",
+    "tooltip": "Weighted disclosure score (0–100). Same fields you fill below — the score updates as you type. Reach 80% to earn the Transparent badge.",
+    "loading": "Computing transparency score…",
+    "transparentBadge": "Transparent",
+    "fillToReach": "Fill these to climb fastest:",
+    "hints": {
+      "salary": "Salary",
+      "equity": "Equity range",
+      "signingBonusDisclosed": "Signing bonus",
+      "workRegime": "Work regime",
+      "timezoneOverlapHours": "Timezone overlap",
+      "travelPercent": "Travel %",
+      "teamSize": "Team size",
+      "asyncSync": "Async/sync style",
+      "oncallExpectation": "On-call",
+      "engPmRatio": "Eng:PM ratio",
+      "engProductRatio": "Eng:Designer ratio",
+      "primaryStack": "Primary stack",
+      "interviewStagesCount": "Interview stages",
+      "interviewTotalHoursEstimate": "Interview hours",
+      "takehome": "Take-home",
+      "takehomeHours": "Take-home hours"
+    }
+  },
+  "panel": {
+    "title": "Transparency",
+    "tooltip": "Score = weighted disclosed fields / weighted total fields. Salary explicitly hidden by the employer is excluded from the denominator.",
+    "transparentBadge": "Transparent",
+    "notDisclosed": "Not disclosed",
+    "hiddenByEmployer": "Hidden by employer",
+    "disclosedNoAmount": "Yes (amount not disclosed)",
+    "yes": "Yes",
+    "no": "No",
+    "notApplicable": "N/A",
+    "footer": "Self-disclosed by the employer. Interview Me promotes radical transparency on every job.",
+    "categories": {
+      "compensation": "Compensation",
+      "regime": "Work Regime",
+      "culture": "Culture & Team",
+      "stack": "Tech Stack",
+      "process": "Interview Process"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "notFound": "This company isn't available.",
+  "loadError": "We couldn't load this company. Please try again.",
+  "section": {
+    "about": "About the company",
+    "countries": "Where they operate ({{count}})",
+    "jobs": "Open positions ({{count}})"
+  },
+  "jobs": {
+    "empty": "No active job postings right now."
+  }
+}

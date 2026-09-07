@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Spec 040 — data-driven legal-document version ledger for the chat
+         consent gate. Current version of a type = max(version); a bump is an
+         INSERT of a higher-version row (rows are never updated). -->
+
+    <changeSet id="20260705043738-1" author="fernando">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="policy_document"/></not>
+        </preConditions>
+        <createTable tableName="policy_document">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="type" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="effective_from" type="DATE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="policy_document" columnNames="type, version"
+                             constraintName="uq_policy_type_version"/>
+        <rollback>
+            <dropTable tableName="policy_document"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Seed v1 of TERMS + PRIVACY, matching the effective date the legal
+         pages already show (LegalProperties.effectiveDate = 2026-07-03). -->
+    <changeSet id="20260705043738-2" author="fernando">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM policy_document WHERE type = 'TERMS' AND version = 1</sqlCheck>
+        </preConditions>
+        <insert tableName="policy_document">
+            <column name="type" value="TERMS"/>
+            <column name="version" valueNumeric="1"/>
+            <column name="effective_from" valueDate="2026-07-03"/>
+        </insert>
+        <rollback>
+            <delete tableName="policy_document">
+                <where>type = 'TERMS' AND version = 1</where>
+            </delete>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260705043738-3" author="fernando">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM policy_document WHERE type = 'PRIVACY' AND version = 1</sqlCheck>
+        </preConditions>
+        <insert tableName="policy_document">
+            <column name="type" value="PRIVACY"/>
+            <column name="version" valueNumeric="1"/>
+            <column name="effective_from" valueDate="2026-07-03"/>
+        </insert>
+        <rollback>
+            <delete tableName="policy_document">
+                <where>type = 'PRIVACY' AND version = 1</where>
+            </delete>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

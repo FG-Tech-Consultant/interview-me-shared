@@ -1,0 +1,159 @@
+{
+  "register": {
+    "title": "Cadastre sua empresa",
+    "subtitle": "Crie a conta da sua empresa pra publicar vagas e encontrar candidatos",
+    "sectionCompany": "Dados da empresa",
+    "sectionAdmin": "Conta do administrador",
+    "companyName": "Nome da empresa",
+    "sector": "Setor",
+    "sectorPlaceholder": "ex.: Fintech, Saúde, E-commerce",
+    "size": "Porte da empresa",
+    "sizes": {
+      "STARTUP": "Startup (1-50)",
+      "SMB": "Média (51-500)",
+      "ENTERPRISE": "Grande porte (500+)"
+    },
+    "website": "Site",
+    "websitePlaceholder": "https://suaempresa.com",
+    "country": "País",
+    "city": "Cidade",
+    "description": "Descrição",
+    "descriptionPlaceholder": "Breve descrição da sua empresa",
+    "adminName": "Seu nome",
+    "email": "Email",
+    "password": "Senha",
+    "submit": "Cadastrar empresa",
+    "submitting": "Criando empresa…",
+    "errorDefault": "Falha no cadastro. Tente novamente.",
+    "hasAccount": "Já tem uma conta?",
+    "signIn": "Entrar"
+  },
+  "branding": {
+    "title": "Marca Personalizada",
+    "subtitle": "Personalize como sua empresa aparece nas páginas públicas.",
+    "previewLabel": "Pré-visualização ao vivo",
+    "previewHelper": "Atualiza enquanto você digita. É o que os candidatos verão na página pública da sua empresa.",
+    "previewAgentChip": "Fale com {{agentName}}",
+    "previewDefaultAgent": "seu agente de IA",
+    "previewContrastWarning": "O contraste da cor está abaixo de WCAG AA — o texto no cabeçalho do chat pode ficar difícil de ler.",
+    "brandColor": {
+      "label": "Cor da marca",
+      "helper": "Cor hex usada como destaque nas suas páginas públicas.",
+      "contrastFail": "Contraste muito baixo ({{ratio}}:1). Escolha um tom mais escuro — o cabeçalho do chat usa texto branco.",
+      "overrideCheckbox": "Estou ciente do risco de contraste e quero salvar mesmo assim",
+      "overrideHelper": "Salvar vai contornar o WCAG AA. Textos em cabeçalhos de chat e chips podem ficar difíceis de ler.",
+      "lowContrastBadge": "Cor da marca abaixo do contraste WCAG AA"
+    },
+    "tagline": {
+      "label": "Slogan",
+      "helper": "Uma frase de posicionamento de 1 linha abaixo do nome."
+    },
+    "heroImage": {
+      "label": "URL do banner",
+      "helper": "JPG, PNG ou WebP, ~1200x300, URL HTTPS pública.",
+      "previewFailed": "Falha ao carregar a imagem — usando o gradiente padrão."
+    },
+    "agentName": {
+      "label": "Nome do agente de IA",
+      "helper": "O que os candidatos veem ao conversar com sua IA em /companies/:slug e /jobs/:slug.",
+      "placeholder": "Sigma Concierge"
+    },
+    "customize": {
+      "openButton": "Personalizar Marca"
+    },
+    "dialog": {
+      "title": "Personalizar Marca",
+      "subtitle": "Edite à esquerda — o preview atualiza ao vivo à direita.",
+      "tabCompany": "Empresa",
+      "tabJob": "Vaga",
+      "tabChat": "Chat",
+      "save": "Salvar Marca",
+      "saving": "Salvando…",
+      "cancel": "Cancelar",
+      "saveError": "Falha ao salvar marca.",
+      "standaloneLink": "Abrir preview em aba separada",
+      "standaloneHelp": "Abra o preview em uma aba dedicada — útil para projetar em uma segunda tela.",
+      "reset": "Restaurar padrão",
+      "resetConfirmTitle": "Restaurar marca para o padrão?",
+      "resetConfirmBody": "Tem certeza? Isso vai limpar a cor da marca, tagline, logo, hero image e agent name. As páginas públicas voltam ao tema padrão.",
+      "resetConfirm": "Sim, restaurar",
+      "resetCancel": "Cancelar"
+    },
+    "preview": {
+      "openButton": "Abrir preview em nova aba",
+      "title": "Preview da marca",
+      "subtitle": "Pré-visualização ao vivo de como sua marca aparece na plataforma. Atualiza enquanto você edita o formulário na outra aba.",
+      "companyPlaceholder": "Sua Empresa",
+      "companyMockTitle": "Página da empresa",
+      "companyMockSubtitle": "Como os candidatos veem sua empresa em /companies/{{slug}}",
+      "jobMockTitle": "Página do job posting",
+      "jobMockSubtitle": "Como uma vaga aparece em /jobs/{{slug}}/...",
+      "jobMockExampleTitle": "Engenheiro(a) Sênior (preview)",
+      "jobMockExampleLocation": "Remoto · Mundial",
+      "jobMockExampleSalary": "R$ 18k – R$ 24k",
+      "jobMockExampleSeniority": "Sênior",
+      "jobMockStatusActive": "ATIVA",
+      "jobMockApplyCta": "Candidatar-se",
+      "jobMockDescriptionHeading": "Sobre a vaga",
+      "jobMockDescriptionBody": "Estamos contratando um(a) engenheiro(a) sênior para escalar nossa plataforma. Você terá ownership de ponta a ponta, fará mentoria do time e ajudará a definir a direção técnica.",
+      "jobMockDescriptionBody2": "Você vai trabalhar com um time pequeno e sênior, que valoriza pragmatismo, ciclos rápidos de feedback e entregar produto que cliente realmente usa.",
+      "jobMockSkillsHeading": "Skills obrigatórias",
+      "jobMockSkill1": "TypeScript",
+      "jobMockSkill2": "React",
+      "jobMockFitCtaTitle": "Converse com a IA sobre essa vaga",
+      "jobMockFitCtaSubtitle": "Receba um score de fit instantâneo e perguntas personalizadas.",
+      "jobMockFitCtaButton": "Iniciar chat",
+      "jobMockMoreSections": "Requisitos, benefícios e outras seções aparecem abaixo na página real.",
+      "chatMockTitle": "Chat widget",
+      "chatMockSubtitle": "Como o widget de chat com IA aparece para os candidatos.",
+      "chatMockGreeting": "Olá! Sou {{agentName}}. Como posso te ajudar a saber mais sobre {{companyName}}?",
+      "wcagWarning": "O contraste da cor está abaixo de WCAG AA — texto em cabeçalhos de chat e chips pode ficar difícil de ler."
+    }
+  },
+  "errors": {
+    "profanity": "O texto digitado contém palavras consideradas ofensivas. Escolha outro.",
+    "wcagContrast": "Contraste da cor muito baixo. Escolha uma cor mais escura.",
+    "invalidImageUrl": "A URL do banner precisa ser HTTPS e terminar em .jpg, .jpeg, .png ou .webp.",
+    "generic": "Falha ao atualizar o perfil"
+  },
+  "leads": {
+    "title": "Leads recebidos",
+    "count_one": "{{count}} lead",
+    "count_other": "{{count}} leads",
+    "loadError": "Não foi possível carregar os leads. Tente novamente.",
+    "empty": "Nenhum lead pro filtro selecionado. Assim que candidatos deixarem contato, eles aparecem aqui rankeados pelo fit da IA.",
+    "statusFilter": {
+      "all": "Todos",
+      "submitted": "Novos",
+      "underReview": "Em análise",
+      "shortlisted": "Shortlist",
+      "rejected": "Rejeitados"
+    },
+    "status": {
+      "ONBOARDING": "Onboarding",
+      "SUBMITTED": "Novo",
+      "UNDER_REVIEW": "Em análise",
+      "SHORTLISTED": "Shortlist",
+      "REJECTED": "Rejeitado",
+      "WITHDRAWN": "Retirado"
+    },
+    "source": {
+      "CHATBOT": "Chatbot",
+      "LINKEDIN_IMPORT": "Import LinkedIn",
+      "DIRECT": "Direto"
+    },
+    "drawer": {
+      "title": "Detalhes do lead",
+      "appliedTo": "Candidatou-se para",
+      "matchedSkills": "Skills que dão match",
+      "gapSkills": "Skills em falta",
+      "notes": "Notas do candidato",
+      "chatSession": "Sessão de chat: {{token}}…",
+      "statusLabel": "Status de triagem",
+      "updateError": "Não foi possível atualizar o status. Tente novamente.",
+      "transcriptTitle": "Conversa que gerou o fit score",
+      "transcriptError": "Não foi possível carregar o transcript.",
+      "transcriptEmpty": "Sem transcript ainda — a sessão de chat está anexada mas as mensagens não foram capturadas. O recrutador pode ver o contexto do candidato acima."
+    }
+  }
+}

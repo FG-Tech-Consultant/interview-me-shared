@@ -1,0 +1,159 @@
+{
+  "register": {
+    "title": "Register Your Company",
+    "subtitle": "Create your company account to post jobs and find candidates",
+    "sectionCompany": "Company Information",
+    "sectionAdmin": "Admin Account",
+    "companyName": "Company Name",
+    "sector": "Sector",
+    "sectorPlaceholder": "e.g. Fintech, Healthcare, E-commerce",
+    "size": "Company Size",
+    "sizes": {
+      "STARTUP": "Startup (1-50)",
+      "SMB": "SMB (51-500)",
+      "ENTERPRISE": "Enterprise (500+)"
+    },
+    "website": "Website",
+    "websitePlaceholder": "https://yourcompany.com",
+    "country": "Country",
+    "city": "City",
+    "description": "Description",
+    "descriptionPlaceholder": "Brief description of your company",
+    "adminName": "Your Name",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Register Company",
+    "submitting": "Creating company…",
+    "errorDefault": "Registration failed. Please try again.",
+    "hasAccount": "Already have an account?",
+    "signIn": "Sign in"
+  },
+  "branding": {
+    "title": "Custom Branding",
+    "subtitle": "Customize how your company appears on public pages.",
+    "previewLabel": "Live preview",
+    "previewHelper": "Updates as you type. This is what candidates will see on your public company page.",
+    "previewAgentChip": "Talk to {{agentName}}",
+    "previewDefaultAgent": "your AI agent",
+    "previewContrastWarning": "Color contrast is below WCAG AA — text on chat headers may be hard to read.",
+    "brandColor": {
+      "label": "Brand Color",
+      "helper": "Hex color used as accent on your public pages.",
+      "contrastFail": "Contrast too low ({{ratio}}:1). Pick a darker shade — chat headers use white text.",
+      "overrideCheckbox": "I understand the contrast risk and want to save anyway",
+      "overrideHelper": "Saving will bypass WCAG AA. Text on chat headers and chips may be hard to read.",
+      "lowContrastBadge": "Brand color is below WCAG AA contrast"
+    },
+    "tagline": {
+      "label": "Tagline",
+      "helper": "A 1-line positioning statement under your name."
+    },
+    "heroImage": {
+      "label": "Hero Banner URL",
+      "helper": "JPG, PNG, or WebP, ~1200x300, public HTTPS URL.",
+      "previewFailed": "Image failed to load — falling back to default gradient."
+    },
+    "agentName": {
+      "label": "AI Agent Name",
+      "helper": "What candidates see when chatting with your AI on /companies/:slug and /jobs/:slug.",
+      "placeholder": "Sigma Concierge"
+    },
+    "customize": {
+      "openButton": "Customize Branding"
+    },
+    "dialog": {
+      "title": "Customize Branding",
+      "subtitle": "Edit on the left — preview updates live on the right.",
+      "tabCompany": "Company",
+      "tabJob": "Job",
+      "tabChat": "Chat",
+      "save": "Save Branding",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saveError": "Failed to save branding.",
+      "standaloneLink": "Open preview in a separate tab",
+      "standaloneHelp": "Open the preview in its own tab — useful for projecting on a second screen.",
+      "reset": "Reset to default",
+      "resetConfirmTitle": "Reset branding to default?",
+      "resetConfirmBody": "Are you sure? This will clear your brand color, tagline, logo, hero image, and agent name. Public pages will go back to the default theme.",
+      "resetConfirm": "Yes, reset",
+      "resetCancel": "Cancel"
+    },
+    "preview": {
+      "openButton": "Open preview in a new tab",
+      "title": "Branding preview",
+      "subtitle": "Live preview of how your branding appears across the platform. Updates as you edit the form in the other tab.",
+      "companyPlaceholder": "Your Company",
+      "companyMockTitle": "Company page",
+      "companyMockSubtitle": "How candidates see your company at /companies/{{slug}}",
+      "jobMockTitle": "Job posting page",
+      "jobMockSubtitle": "How a job listing appears at /jobs/{{slug}}/...",
+      "jobMockExampleTitle": "Senior Engineer (preview)",
+      "jobMockExampleLocation": "Remote · Worldwide",
+      "jobMockExampleSalary": "$120k – $160k",
+      "jobMockExampleSeniority": "Senior",
+      "jobMockStatusActive": "ACTIVE",
+      "jobMockApplyCta": "Apply now",
+      "jobMockDescriptionHeading": "About the job",
+      "jobMockDescriptionBody": "We're hiring a senior engineer to help us scale our platform. You'll own end-to-end delivery, mentor teammates, and shape the technical direction.",
+      "jobMockDescriptionBody2": "You'll work with a small, senior team that values pragmatism, fast feedback loops, and shipping product that customers actually use.",
+      "jobMockSkillsHeading": "Required skills",
+      "jobMockSkill1": "TypeScript",
+      "jobMockSkill2": "React",
+      "jobMockFitCtaTitle": "Talk to the AI about this role",
+      "jobMockFitCtaSubtitle": "Get an instant fit score and tailored questions.",
+      "jobMockFitCtaButton": "Start chat",
+      "jobMockMoreSections": "Requirements, benefits, and other sections appear below on the live page.",
+      "chatMockTitle": "Chat widget",
+      "chatMockSubtitle": "How the AI chat widget appears to candidates.",
+      "chatMockGreeting": "Hi! I'm {{agentName}}. How can I help you learn more about {{companyName}}?",
+      "wcagWarning": "Brand color contrast is below WCAG AA — text on chat headers and chips may be hard to read."
+    }
+  },
+  "errors": {
+    "profanity": "Your input contains words flagged as offensive. Please choose another.",
+    "wcagContrast": "Brand color contrast is too low. Pick a darker color.",
+    "invalidImageUrl": "Hero image URL must be HTTPS and end in .jpg, .jpeg, .png, or .webp.",
+    "generic": "Failed to update profile"
+  },
+  "leads": {
+    "title": "Inbound leads",
+    "count_one": "{{count}} lead",
+    "count_other": "{{count}} leads",
+    "loadError": "Couldn't load leads. Try again.",
+    "empty": "No leads yet for the selected filter. Once candidates leave their contact, they'll show up here ranked by AI fit.",
+    "statusFilter": {
+      "all": "All",
+      "submitted": "New",
+      "underReview": "Under review",
+      "shortlisted": "Shortlisted",
+      "rejected": "Rejected"
+    },
+    "status": {
+      "ONBOARDING": "Onboarding",
+      "SUBMITTED": "New",
+      "UNDER_REVIEW": "Under review",
+      "SHORTLISTED": "Shortlisted",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "source": {
+      "CHATBOT": "Chatbot",
+      "LINKEDIN_IMPORT": "LinkedIn import",
+      "DIRECT": "Direct"
+    },
+    "drawer": {
+      "title": "Lead details",
+      "appliedTo": "Applied to",
+      "matchedSkills": "Matched skills",
+      "gapSkills": "Skill gaps",
+      "notes": "Candidate notes",
+      "chatSession": "Chat session: {{token}}…",
+      "statusLabel": "Triage status",
+      "updateError": "Couldn't update status. Try again.",
+      "transcriptTitle": "Conversation that produced the fit score",
+      "transcriptError": "Couldn't load the chat transcript.",
+      "transcriptEmpty": "No transcript yet — the chat session is attached but the messages haven't been captured. The recruiter can read the candidate context above instead."
+    }
+  }
+}

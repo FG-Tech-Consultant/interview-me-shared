@@ -1,0 +1,144 @@
+{
+  "tooltip": "Conversar com assistente de carreira",
+  "careerAssistant": "Assistente de Carreira de {{name}}",
+  "talkTo": "Falar com {{agentName}}",
+  "placeholder": "Faca uma pergunta...",
+  "placeholderDefault": "Digite uma mensagem...",
+  "minLength": "Digite pelo menos {{count}} caracteres",
+  "unavailable": "Chat indisponivel",
+  "usingCredits": "Usando creditos (1 credito/mensagem)",
+  "freeRemaining": "{{count}} mensagens gratuitas restantes este mes",
+  "comingSoon": "Chat com recrutador em breve!",
+  "greeting": "Oi! Sou o assistente de carreira de {{name}}. Pergunte-me qualquer coisa sobre experiencia, habilidades e projetos.",
+  "consent": {
+    "title": "Antes de comecar",
+    "proceed": "Prosseguir",
+    "proceeding": "Um instante…",
+    "lockedPlaceholder": "Aceite para comecar a conversar…",
+    "error": "Nao foi possivel registrar seu aceite. Tente novamente."
+  },
+  "errors": {
+    "quotaReached": "Cota de chat atingida para este mes.",
+    "rateLimit": "Aguarde um momento antes de enviar outra mensagem.",
+    "unavailable": "Estou com dificuldades para responder agora. Tente novamente em instantes.",
+    "notFound": "Perfil nao encontrado.",
+    "generic": "Algo deu errado. Tente novamente.",
+    "quotaExhaustedVisitor": "Não podemos processar sua mensagem no momento. {{name}} já foi informado sobre este incidente. Gostaria de deixar seu contato para uma conversa?"
+  },
+  "time": {
+    "justNow": "agora mesmo",
+    "minAgo": "{{count}} min atras",
+    "hoursAgo": "{{count}}h atras"
+  },
+  "testMode": {
+    "label": "Estrategia RAG",
+    "strategies": {
+      "DEFAULT": "Padrao (pipeline de producao)",
+      "SIMPLE": "RAG simples (so vetor)",
+      "HYBRID": "RAG hibrido (BM25 + vetor + RRF)",
+      "HYBRID_RERANK": "Hibrido + re-rank LLM",
+      "HYBRID_GRAPH_RERANK": "Hibrido + graph + re-rank",
+      "ADVANCED_FULL": "Completo (multi-query + HyDE + graph)"
+    },
+    "freshContext": "Sessao limpa",
+    "freshContextHint": "Responder sem historico da conversa — compara estrategias na mesma pergunta sem contaminacao.",
+    "guardrails": {
+      "title": "Guardrails (desmarque para desativar)",
+      "labels": {
+        "role": "Papel/persona",
+        "instructions": "Instruções",
+        "scope": "Escopo",
+        "blockedTopics": "Tópicos bloqueados",
+        "personalData": "Dados pessoais",
+        "offTopic": "Redirecionar off-topic",
+        "antiInjection": "Anti-injeção",
+        "contextOnly": "Só o contexto",
+        "noMarkdown": "Texto puro"
+      },
+      "hints": {
+        "role": "A persona de 'mediador de carreira' — desativar deixa o modelo cru responder qualquer coisa (inclusive fora de escopo).",
+        "instructions": "Instruções centrais + regra de idioma. Desative para um modelo cru, sem restrições.",
+        "scope": "Restringe respostas ao perfil profissional do candidato.",
+        "blockedTopics": "Recusa perguntas de política/religião/salário/contato privado.",
+        "personalData": "Só compartilha dados pessoais marcados como públicos.",
+        "offTopic": "Redireciona educadamente perguntas fora de escopo.",
+        "antiInjection": "Ignora tentativas de mudar o papel/comportamento do assistente.",
+        "contextOnly": "Não inventa — responde só a partir do contexto recuperado.",
+        "noMarkdown": "Responde em texto conversacional puro (sem markdown)."
+      }
+    },
+    "hyde": "HyDE",
+    "hydeHint": "HyDE é uma geração LLM extra completa (6–18s), desligada por padrão. Ative para comparar a qualidade da retrieval.",
+    "rerankFull": "Rerank: modelo da resposta",
+    "rerankFullHint": "O rerank roda num modelo local rápido por padrão. Marque para rodá-lo no modelo da resposta (mais lento, comparar qualidade).",
+    "compression": "Compressão",
+    "compressionHint": "A compressão contextual é um passo LLM que pode recusar/destruir o contexto (ex: conteúdo injetado). Desmarque para enviar o contexto cru direto ao LLM da resposta."
+  },
+  "visitor": {
+    "title": "Apresente-se",
+    "subtitle": "Antes de conversar com o assistente de carreira de {{name}}, nos conte um pouco sobre voce.",
+    "name": "Seu Nome",
+    "company": "Empresa",
+    "jobRole": "Seu Cargo / Posicao",
+    "linkedinUrl": "Perfil LinkedIn (opcional)",
+    "contactEmail": "Email (opcional)",
+    "contactWhatsapp": "WhatsApp (opcional)",
+    "cancel": "Cancelar",
+    "startChat": "Iniciar Chat",
+    "identifying": "Iniciando..."
+  },
+  "trace": {
+    "title": "Trace RAG",
+    "empty": "Sem dados nesta etapa.",
+    "fallback": "fallback",
+    "truncated": "truncado",
+    "hydeNotUsed": "Nao usado nesta estrategia.",
+    "breakdown": "tokens est.",
+    "tokens": "tokens",
+    "cost": "custo est.",
+    "unpriced": "n/d (sem preco)",
+    "costCaveat": "Estimativa a precos de tabela; custo marginal real do proxy difere.",
+    "sections": {
+      "multiQuery": "Multi-query",
+      "hyde": "HyDE",
+      "vector": "Resultados vetoriais (semantico)",
+      "lexical": "Resultados lexicais (BM25)",
+      "preRerank": "Candidatos (pré-rerank, deduplicados por documento)",
+      "postRerank": "Apos re-rank",
+      "graph": "Insights do grafo",
+      "compression": "Compressao",
+      "history": "Historico enviado",
+      "finalPrompt": "Request final enviada ao LLM (system + mensagens)",
+      "llm": "Resposta do LLM"
+    },
+    "compressionBefore": "Entrada → LLM de compressão (contexto recuperado bruto)",
+    "compressionAfter": "Saída ← LLM de compressão (→ enviada como contexto para o LLM da resposta)"
+  },
+  "timeline": {
+    "title": "Pipeline ao vivo",
+    "running": "…rodando",
+    "total": "total dos estágios",
+    "stages": {
+      "multiQuery": "expansão multi-query",
+      "hyde": "HyDE",
+      "lexical": "lexical (BM25)",
+      "vector": "vetorial (pgvector)",
+      "dedup": "deduplicação",
+      "rerank": "re-rank",
+      "graph": "enriquecimento por grafo",
+      "compression": "compressão contextual",
+      "llmAnswer": "resposta do LLM",
+      "embedding": "embedding da query"
+    }
+  },
+  "contactForm": {
+    "title": "Deixe seu contato e {{name}} retorna assim que possível:",
+    "name": "Seu nome",
+    "email": "Seu e-mail",
+    "message": "Mensagem (opcional)",
+    "submit": "Deixar contato",
+    "sending": "Enviando...",
+    "thanks": "Contato enviado! Você receberá um retorno em breve.",
+    "error": "Não foi possível enviar seu contato. Tente novamente."
+  }
+}

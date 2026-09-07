@@ -1,0 +1,54 @@
+{
+  "url": {
+    "canonical": "URL canônica",
+    "preview": "Pré-visualizar",
+    "copyButton": "Copiar",
+    "copied": "Copiado!"
+  },
+  "slug": {
+    "label": "Slug da URL",
+    "helper": "Apenas letras minúsculas, números e hifens.",
+    "preview": "Pré-visualização",
+    "available": "Disponível",
+    "taken": "Em uso",
+    "suggested": "Tente \"{{suggested}}\"",
+    "saveTitle": "Atualizar slug",
+    "saveSuccess": "Slug atualizado. URL antiga redireciona por 30 dias.",
+    "invalid": "Slug deve seguir ^[a-z0-9](-?[a-z0-9])*$"
+  },
+  "filters": {
+    "status": "Status",
+    "workModel": "Trabalho",
+    "level": "Nível",
+    "clearAll": "Limpar filtros",
+    "resultCount": "{{count}} de {{total}}",
+    "emptyState": "Nenhuma vaga corresponde aos filtros selecionados.",
+    "statusValues": {
+      "ACTIVE": "Ativa",
+      "PAUSED": "Pausada",
+      "CLOSED": "Encerrada",
+      "DRAFT": "Rascunho"
+    },
+    "workModelValues": {
+      "REMOTE": "Remoto",
+      "HYBRID": "Híbrido",
+      "ONSITE": "Presencial"
+    },
+    "levelValues": {
+      "JUNIOR": "Júnior",
+      "MID": "Pleno",
+      "SENIOR": "Sênior",
+      "STAFF": "Staff",
+      "PRINCIPAL": "Principal"
+    }
+  },
+  "metrics": {
+    "cardTitle": "Engajamento desde o lançamento",
+    "visits": "Visitas",
+    "interviews": "Entrevistas",
+    "applications": "Candidaturas"
+  },
+  "actions": {
+    "viewPublicJob": "Ver vaga publicada"
+  }
+}

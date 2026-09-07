@@ -1,0 +1,180 @@
+package com.interviewme.salary.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.interviewme.aichat.client.LlmChatMessage;
+import com.interviewme.aichat.client.LlmCompletionResult;
+import com.interviewme.aichat.service.LlmRouterService;
+import com.interviewme.byok.service.ByokAwareLlmRouter;
+import com.interviewme.salary.dto.SalarySuggestRequest;
+import com.interviewme.salary.dto.SalarySuggestion;
+import com.interviewme.salary.dto.SalarySuggestion.Source;
+import com.interviewme.salary.validation.IsoCurrency;
+import com.interviewme.salary.validation.SalaryBoundsValidator;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Wave 31 — LLM-backed salary suggestion service.
+ *
+ * <p>Flow: cache lookup (skipped under BYOK) → LLM call (BYOK-aware via
+ * {@link ByokAwareLlmRouter}) → JSON parse → bounds validation
+ * ({@link SalaryBoundsValidator}, {@link IsoCurrency}, {@code max>min},
+ * {@code max<10*min}) → cache store (only on {@code source=LLM} AND
+ * non-BYOK). On any failure, returns {@link Source#FALLBACK} so the UI
+ * can fall back to manual entry — never throws past the controller.
+ *
+ * <p>See spec 023 §0 design notes for cache-key rationale (admin1Code
+ * intentionally excluded — collapses cache hit rate otherwise).
+ */
+@Service
+@Slf4j
+public class SalarySuggestionService {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final Pattern JSON_BLOCK = Pattern.compile("\\{[^{}]*\\}", Pattern.DOTALL);
+
+    private final LlmRouterService llmRouter;
+    private final ByokAwareLlmRouter byokAwareRouter;
+    private final Cache<String, SalarySuggestion> cache;
+    private final IsoCurrency isoCurrency;
+    private final SalaryBoundsValidator bounds;
+
+    public SalarySuggestionService(
+            LlmRouterService llmRouter,
+            ByokAwareLlmRouter byokAwareRouter,
+            Cache<String, SalarySuggestion> salarySuggestionCache,
+            IsoCurrency isoCurrency,
+            SalaryBoundsValidator bounds) {
+        this.llmRouter = llmRouter;
+        this.byokAwareRouter = byokAwareRouter;
+        this.cache = salarySuggestionCache;
+        this.isoCurrency = isoCurrency;
+        this.bounds = bounds;
+    }
+
+    @Transactional(readOnly = true)
+    public SalarySuggestion suggest(Long tenantId, Long userId, SalarySuggestRequest req) {
+        // Reject blatantly bad currency at the door so we don't burn an LLM call.
+        if (req.currency() != null && !isoCurrency.isValid(req.currency().toUpperCase(Locale.ROOT))) {
+            log.info("salary_suggest invalid_request_currency tenant={} cur={}", tenantId, req.currency());
+            return SalarySuggestion.fallback("Invalid currency code");
+        }
+
+        boolean byokActive = (userId != null) && byokAwareRouter.userHasByok(userId, tenantId);
+        String key = cacheKey(req);
+
+        if (!byokActive) {
+            SalarySuggestion cached = cache.getIfPresent(key);
+            if (cached != null) {
+                log.debug("salary_suggest cache_hit key={}", key);
+                return cached.withFromCache(true);
+            }
+        }
+
+        SalarySuggestion result;
+        try {
+            String content = callLlm(tenantId, userId, byokActive, req);
+            SalarySuggestion parsed = parseLlmJson(content);
+            if (parsed == null) {
+                return SalarySuggestion.fallback("LLM response unparseable — manual entry required");
+            }
+            if (!validateBounds(parsed, req.countryIso2())) {
+                log.info("salary_suggest bounds_fail tenant={} country={} min={} max={} cur={}",
+                    tenantId, req.countryIso2(), parsed.min(), parsed.max(), parsed.currency());
+                return SalarySuggestion.fallback("LLM response out of bounds — manual entry required");
+            }
+            result = parsed;
+        } catch (RuntimeException e) {
+            String reason = byokActive
+                ? "BYOK call failed — manual entry required"
+                : "LLM call failed — manual entry required";
+            log.warn("salary_suggest llm_error tenant={} byok={} err={}", tenantId, byokActive, e.toString());
+            return SalarySuggestion.fallback(reason);
+        }
+
+        // Cache only on platform path AND LLM source AND bounds-pass.
+        if (!byokActive && result.source() == Source.LLM) {
+            cache.put(key, result);
+        }
+        return result;
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Internal helpers
+    // ────────────────────────────────────────────────────────────────────────
+
+    String cacheKey(SalarySuggestRequest req) {
+        return "salary:" + SalaryPrompts.PROMPT_VERSION + ":"
+            + req.roleFamily().toLowerCase(Locale.ROOT).trim() + ":"
+            + req.seniority().toLowerCase(Locale.ROOT).trim() + ":"
+            + req.countryIso2().toUpperCase(Locale.ROOT).trim() + ":"
+            + req.workModel().toLowerCase(Locale.ROOT).trim();
+    }
+
+    private String callLlm(Long tenantId, Long userId, boolean byokActive, SalarySuggestRequest req) {
+        String userMsg = SalaryPrompts.userTemplate(req);
+        List<LlmChatMessage> history = List.of(new LlmChatMessage("user", userMsg));
+        // Wave 39 — tag with SALARY_SUGGESTION so admin token rollups can
+        // see how much the salary suggester is consuming.
+        LlmCompletionResult result = byokActive
+            ? byokAwareRouter.completeForUser(userId, tenantId, "SALARY_SUGGESTION", null, null, SalaryPrompts.SYSTEM_PROMPT, history)
+            : llmRouter.completeWithRequestAudited(tenantId, userId, "SALARY_SUGGESTION", null, null, SalaryPrompts.SYSTEM_PROMPT, history);
+        log.info("salary_suggest llm_call tenant={} byok={} tokens={} source={}",
+            tenantId, byokActive, result.response().tokensUsed(), result.source());
+        return result.response().content();
+    }
+
+    SalarySuggestion parseLlmJson(String content) {
+        if (content == null || content.isBlank()) return null;
+        String json = content.trim();
+        // Strip markdown fences if the model added them.
+        if (json.startsWith("```")) {
+            int firstNl = json.indexOf('\n');
+            if (firstNl > 0) json = json.substring(firstNl + 1);
+            if (json.endsWith("```")) json = json.substring(0, json.length() - 3);
+            json = json.trim();
+        }
+        // If still not a clean JSON object, regex-extract the first {...} block.
+        if (!json.startsWith("{")) {
+            Matcher m = JSON_BLOCK.matcher(json);
+            if (m.find()) json = m.group();
+        }
+        try {
+            JsonNode node = MAPPER.readTree(json);
+            String currency = node.path("currency").asText(null);
+            if (currency == null) return null;
+            int min = node.path("min").asInt(-1);
+            int max = node.path("max").asInt(-1);
+            String reasoning = node.path("reasoning").asText("");
+            return new SalarySuggestion(
+                currency.toUpperCase(Locale.ROOT),
+                min, max,
+                Source.LLM,
+                reasoning,
+                Instant.now(),
+                false);
+        } catch (Exception e) {
+            log.debug("salary_suggest parse_error err={}", e.toString());
+            return null;
+        }
+    }
+
+    boolean validateBounds(SalarySuggestion s, String countryIso2) {
+        if (s.min() == null || s.max() == null) return false;
+        if (s.min() <= 0) return false;
+        if (s.max() <= s.min()) return false;
+        // Reject "junior gets $300k" hallucinations: max must not be >10× min.
+        if ((long) s.max() > 10L * s.min()) return false;
+        if (!isoCurrency.isValid(s.currency())) return false;
+        return bounds.withinSanity(s.max(), countryIso2);
+    }
+}

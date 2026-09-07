@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 25 (spec 017) — extend oauth2_registered_client to support public
+      clients (no client_secret, PKCE-required) for the MCP / CLI distribution
+      shape. client_secret_hash was already nullable in the Wave 21 schema
+      (`<column name="client_secret_hash" type="VARCHAR(255)"/>` — no
+      <constraints nullable="false"/>) so no NULL relax needed.
+
+      redirect_uris already exists as TEXT (Wave 21); reinterpreted as
+      JSON-array-encoded allowlist of patterns. No schema change.
+    -->
+    <changeSet id="20260506031328-1" author="im-dev">
+        <addColumn tableName="oauth2_registered_client">
+            <column name="client_type" type="VARCHAR(16)" defaultValue="confidential">
+                <constraints nullable="false"/>
+            </column>
+            <column name="requires_pkce" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="auto_grant_consent" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="oauth2_registered_client" columnName="auto_grant_consent"/>
+            <dropColumn tableName="oauth2_registered_client" columnName="requires_pkce"/>
+            <dropColumn tableName="oauth2_registered_client" columnName="client_type"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Hotfix on top of 20260507050103-split-chat-session-profile-job.xml
+      (Agent B's structural split). The original migration sequenced the
+      backfill UPDATE (changeset 50103-3, which sets profile_id = NULL for
+      JOB-kind rows) BEFORE the dropNotNullConstraint (changeset 50103-4),
+      so the UPDATE failed with:
+
+        ERROR: null value in column "profile_id" of relation "chat_session"
+        violates not-null constraint
+
+      Fix: drop the NOT NULL constraint on profile_id BEFORE Agent B's
+      migration runs. This file is inserted into the master changelog
+      include-order BEFORE 20260507050103, so on retry:
+
+        - 50103-1 (add session_kind):     already ran → skip
+        - 50103-2 (add job_id):           already ran → skip
+        - 45000-1 (this file, drop NN):   new → runs → profile_id nullable
+        - 50103-3 (backfill UPDATE):      new → runs successfully (NN gone)
+        - 50103-4 (dropNotNull):          preCondition is_nullable!=YES → MARK_RAN
+        - 50103-5..9:                     run as designed
+
+      The timestamp 20260507045000 is intentionally earlier than 50103
+      to preserve the logical-apply-order semantics encoded in master
+      changelog include-order (constitution Principle 10 / liquibase-guidelines).
+
+      Idempotent: preCondition skips the change when profile_id is already
+      nullable (e.g. fresh DB with this hotfix included from the start, or
+      re-runs after partial recovery).
+    -->
+    <changeSet id="20260507045000-1" author="interview-me">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="chat_session" columnName="profile_id"/>
+            <sqlCheck expectedResult="NO">
+                SELECT is_nullable FROM information_schema.columns
+                WHERE table_name = 'chat_session' AND column_name = 'profile_id'
+            </sqlCheck>
+        </preConditions>
+        <dropNotNullConstraint tableName="chat_session"
+                               columnName="profile_id"
+                               columnDataType="BIGINT"/>
+        <rollback>
+            <addNotNullConstraint tableName="chat_session"
+                                  columnName="profile_id"
+                                  columnDataType="BIGINT"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

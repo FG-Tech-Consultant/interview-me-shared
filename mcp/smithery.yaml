@@ -1,0 +1,34 @@
+name: interview-me-mcp
+displayName: Interview Me
+description: MCP server for Interview Me — profiles, jobs, applications, and candidate search via OAuth2 PKCE.
+homepage: https://apps.fhgomes.com/interviewme-app/
+license: MIT
+keywords:
+  - interview-me
+  - profile
+  - jobs
+  - applications
+  - candidate-search
+  - recruiting
+  - resume
+runtime: node
+startCommand:
+  type: stdio
+  command: node
+  args:
+    - dist/index.js
+configSchema:
+  type: object
+  properties:
+    INTERVIEW_ME_BASE_URL:
+      type: string
+      description: Base URL of the Interview Me deployment
+      default: https://apps.fhgomes.com/interviewme-app
+    INTERVIEW_ME_CLIENT_ID:
+      type: string
+      description: OAuth2 public client identifier
+      default: interview-me-mcp-cli
+    INTERVIEW_ME_SCOPES:
+      type: string
+      description: Space-separated OAuth2 scopes to request
+      default: profile:read profile:write jobs:read applications:read

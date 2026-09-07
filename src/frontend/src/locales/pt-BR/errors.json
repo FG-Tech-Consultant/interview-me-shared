@@ -1,0 +1,35 @@
+{
+  "validation": {
+    "profile": {
+      "full_name": {
+        "required": "Nome completo e obrigatorio",
+        "max_length": "Nome completo nao deve exceder {{max}} caracteres"
+      },
+      "headline": {
+        "required": "Titulo profissional e obrigatorio",
+        "max_length": "Titulo profissional nao deve exceder {{max}} caracteres"
+      },
+      "summary": {
+        "max_length": "Resumo nao deve exceder {{max}} caracteres"
+      }
+    }
+  },
+  "error": {
+    "profile": {
+      "not_found": "Perfil nao encontrado"
+    },
+    "generic": "Ocorreu um erro inesperado",
+    "network": "Nao foi possivel conectar ao servidor",
+    "captchaInvalid": "Verificacao de bot falhou. Conclua a verificacao e tente novamente."
+  },
+  "boundary": {
+    "title": "Algo deu errado",
+    "message": "Ocorreu um erro inesperado ao exibir esta página. Seus dados estão seguros — recarregar geralmente resolve.",
+    "reload": "Recarregar página"
+  },
+  "errors": {
+    "cpfRequired": "CPF e obrigatorio",
+    "cpfInvalid": "CPF invalido — verifique os digitos",
+    "cpfAlreadyRegistered": "Este CPF ja esta cadastrado em outra conta"
+  }
+}

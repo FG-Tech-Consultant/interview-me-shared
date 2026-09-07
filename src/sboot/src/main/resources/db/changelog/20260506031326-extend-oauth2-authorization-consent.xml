@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 25 (spec 017) — extend the Wave 21 oauth2_authorization_consent
+      placeholder table to capture consent metadata: granted_at (was created_at,
+      semantically equivalent — keep both for rollback safety), expires_at
+      (set when "Remember for 30 days" is used), revoked_at (consent removal).
+      Adds UNIQUE(user_id, client_id) — re-grants UPDATE rather than INSERT.
+    -->
+    <changeSet id="20260506031326-1" author="im-dev">
+        <addColumn tableName="oauth2_authorization_consent">
+            <column name="granted_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="revoked_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+        <addUniqueConstraint
+            tableName="oauth2_authorization_consent"
+            columnNames="user_id,client_id"
+            constraintName="uq_oauth2_consent_user_client"/>
+        <createIndex tableName="oauth2_authorization_consent" indexName="idx_oauth2_consent_tenant">
+            <column name="tenant_id"/>
+        </createIndex>
+        <createIndex tableName="oauth2_authorization_consent" indexName="idx_oauth2_consent_user">
+            <column name="user_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="oauth2_authorization_consent" indexName="idx_oauth2_consent_user"/>
+            <dropIndex tableName="oauth2_authorization_consent" indexName="idx_oauth2_consent_tenant"/>
+            <dropUniqueConstraint tableName="oauth2_authorization_consent" constraintName="uq_oauth2_consent_user_client"/>
+            <dropColumn tableName="oauth2_authorization_consent" columnName="revoked_at"/>
+            <dropColumn tableName="oauth2_authorization_consent" columnName="expires_at"/>
+            <dropColumn tableName="oauth2_authorization_consent" columnName="granted_at"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,83 @@
+{
+  "appName": "Live Resume",
+  "nav": {
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "skills": "Skills",
+    "exports": "Exports",
+    "linkedinAnalyzer": "Profile Analyzer",
+    "linkedinInbox": "LinkedIn Inbox",
+    "linkedinImport": "LinkedIn Import",
+    "billing": "Billing",
+    "visitors": "Visitors",
+    "admin": "Admin",
+    "indexing": "Indexing",
+    "settings": "Settings",
+    "logout": "Logout",
+    "notifications": "Notifications",
+    "companyDashboard": "Dashboard",
+    "companyLeads": "Leads",
+    "companyJobs": "Jobs",
+    "hiringManagers": "Hiring Managers",
+    "aiPrompts": "AI Prompts",
+    "companyProfile": "Company",
+    "apiClients": "API clients",
+    "telemetry": "LLM Telemetry"
+  },
+  "buttons": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "close": "Close",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "update": "Update",
+    "remove": "Remove",
+    "dismiss": "Dismiss",
+    "clear": "Clear",
+    "download": "Download",
+    "preview": "Preview"
+  },
+  "status": {
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "error": "An error occurred",
+    "success": "Saved successfully",
+    "noData": "No data available"
+  },
+  "confirm": {
+    "deleteJob": "Are you sure you want to delete this job experience?",
+    "deleteEducation": "Are you sure you want to delete this education record?",
+    "deleteProject": "Are you sure? This will also delete all stories under this project.",
+    "deleteStory": "Are you sure you want to delete this story?"
+  },
+  "errors": {
+    "failedToSave": "Failed to save",
+    "unknownError": "Unknown error",
+    "errorLoading": "Error loading"
+  },
+  "visibility": {
+    "public": "Public",
+    "private": "Private"
+  },
+  "present": "Present",
+  "na": "N/A",
+  "credits": "credits",
+  "copied": "Copied!",
+  "saved": "Saved successfully",
+  "savingFailed": "Could not save changes",
+  "copyFailed": "Could not copy",
+  "language": {
+    "en": "English",
+    "ptBR": "Portugues (Brasil)"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggleAriaLabel": "Theme: {{mode}} (click to change)"
+  }
+}

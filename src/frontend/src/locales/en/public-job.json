@@ -1,0 +1,197 @@
+{
+  "applyCta": "Apply now",
+  "notFound": "This job posting is not available.",
+  "loadError": "We couldn't load this job. Please try again.",
+  "section": {
+    "description": "About this role",
+    "requiredSkills": "Required skills",
+    "niceToHaveSkills": "Nice to have",
+    "requirements": "Requirements",
+    "benefits": "Benefits"
+  },
+  "chat": {
+    "title": "Interview the role: {{jobTitle}}",
+    "titleWithAgent": "Talk to {{agentName}}",
+    "subtitle": "Chat with our AI to learn what this role needs and see how well you fit. Your answers stay anonymous until you apply.",
+    "placeholder": "Ask anything or describe your background…",
+    "consentLocked": "Accept to start chatting…",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "thinkingNamed": "{{agentName}} is thinking…",
+    "empty": "Tell the AI about your background to get a personalized fit assessment.",
+    "error": "We couldn't reach the chat. Please retry.",
+    "thisCompany": "this company",
+    "quickPrompts": {
+      "role": "What does the {{jobTitle}} role do day-to-day?",
+      "company": "Tell me about {{companyName}}",
+      "fit": "Test my fit — I'll describe my background"
+    },
+    "minimizedBadge": "Job Fit Copilot",
+    "closeAriaLabel": "Close chat",
+    "minimizeAriaLabel": "Minimize chat",
+    "restoreAriaLabel": "Restore chat"
+  },
+  "fitScore": {
+    "label": "Fit score",
+    "matched": "Skills you already have",
+    "gaps": "Skills the role is looking for"
+  },
+  "apply": {
+    "dialogTitle": "Apply to {{jobTitle}}",
+    "dialogSubtitle": "Pick how you'd like to apply. We'll bring you back to this job after sign-in.",
+    "registerCta": "Create an account & apply",
+    "registerHelp": "Build your Interview Me profile in a few minutes — your application is auto-prepared.",
+    "loginCta": "I already have an account",
+    "loginHelp": "We'll log you in and bring you back to apply.",
+    "anonymousCta": "Continue without an account",
+    "anonymousHelp": "Send your LinkedIn (required) + email so the recruiter can reach out. No sign-up.",
+    "orDivider": "or",
+    "loggedIn": {
+      "cta": "Apply with my profile",
+      "submitting": "Submitting application…",
+      "help": "We'll send your Interview Me profile to the recruiter right now.",
+      "errorJobNotFound": "This job is no longer accepting applications.",
+      "errorGeneric": "We couldn't submit your application. Please try again."
+    },
+    "cancel": "Not now"
+  },
+  "appliedBanner": {
+    "new": "You're applied! The company has been notified and you'll get an update soon.",
+    "existing": "You're already applied to this role. We'll keep you posted on any update."
+  },
+  "aboutAssistant": {
+    "description": "This page has a Job Fit Copilot that knows the {{jobTitle}} role inside out. Ask about the day-to-day, required skills, the team, or just check your fit.",
+    "learnMore": "Learn more"
+  },
+  "cta": {
+    "title": "Interview the role with the Job Fit Copilot",
+    "subtitle": "Ask anything about the role, the team, the company — and see how you fit.",
+    "button": "Start chat"
+  },
+  "fitFromProfile": {
+    "titleAuthed": "Already have an Interview Me profile?",
+    "subtitleAuthed": "Skip typing — let the AI score your fit using your saved skills, experience, and summary.",
+    "titleAnonymous": "Have an Interview Me account?",
+    "subtitleAnonymous": "Sign in to test your fit instantly using your saved profile.",
+    "cta": "Test fit from my profile",
+    "computing": "Reading your profile…",
+    "loginCta": "Sign in",
+    "registerCta": "Create account",
+    "noScore": "The AI couldn't compute a score yet. Try the chat instead.",
+    "noProfile": "Your account doesn't have a candidate profile yet. Build one first.",
+    "expired": "Your session expired. Sign in again to test fit.",
+    "degraded": "Score temporarily unavailable, try again in a few seconds.",
+    "error": "Couldn't compute fit. Please retry.",
+    "completeProfileCta": "Complete my profile"
+  },
+  "fitTest": {
+    "bannerTitle": "Test your fit for this role",
+    "bannerSubtitleAnonymous": "Quick test in a few steps — no signup required.",
+    "bannerSubtitleAuthed": "Use your saved profile or customize the inputs for this fit.",
+    "cta": "Test my fit",
+    "ctaRetest": "Test again",
+    "scoreCalculated": "Score calculated! Closing…",
+    "buckets": {
+      "high": {
+        "title": "Strong fit — go apply",
+        "subtitle": "Your profile lines up well with this role."
+      },
+      "medium": {
+        "title": "Decent fit — sharpen your edge",
+        "subtitle": "You can apply, but improving your profile boosts your chances."
+      },
+      "low": {
+        "title": "Some gaps — train before applying",
+        "subtitle": "Cover the missing skills first; your profile gets stronger and recruiters notice."
+      }
+    },
+    "ctas": {
+      "anonHighPrimary": "Create account & apply now",
+      "anonHighSecondary": "Just create my account (matched to similar jobs)",
+      "anonMediumPrimary": "Create account & improve my profile",
+      "anonMediumSecondary": "Apply anyway",
+      "anonLowPrimary": "Create account — train with a mentor first",
+      "anonLowSecondary": "Apply anyway",
+      "authedHighPrimary": "Apply now",
+      "authedMediumPrimary": "Improve my profile",
+      "authedMediumSecondary": "Apply anyway",
+      "authedLowPrimary": "Improve my profile & train for this role",
+      "authedLowSecondary": "Apply anyway"
+    },
+    "ctaHelpAnon": "Free account — get fit-matched jobs, train for interviews, more benefits.",
+    "ctaHelpAuthed": "Boost your profile to climb the score on similar roles.",
+    "title": "Test your fit",
+    "close": "Close",
+    "or": "or",
+    "chooseSubtitle": "Already have an account? Sign in to use your saved profile. Or run a quick anonymous test below.",
+    "haveAccount": "I already have an account — sign in",
+    "createAccount": "Create an account",
+    "anonymousFit": "Run a quick fit test (no signup)",
+    "anonymousHint": "Takes ~1 minute. We'll show your fit score, then you decide whether to apply.",
+    "chooseAuthedSubtitle": "Pick how you'd like to compute your fit:",
+    "fromProfile": "Use my saved profile",
+    "customize": "Customize inputs for this role",
+    "back": "Back",
+    "next": "Next",
+    "calculate": "Calculate fit",
+    "computing": "Crunching the numbers…",
+    "steps": {
+      "skills": {
+        "label": "Skills",
+        "title": "Which skills do you have?",
+        "help": "List the main ones — separate with commas or new lines.",
+        "placeholder": "react, typescript, node, postgres"
+      },
+      "experience": {
+        "label": "Experience",
+        "title": "Your experience",
+        "help": "Both fields are optional — they sharpen the fit score.",
+        "years": "Years of experience",
+        "role": "Current or most recent role"
+      },
+      "summary": {
+        "label": "About you",
+        "title": "Tell us about yourself",
+        "help": "A short paragraph helps the AI weigh your fit — optional.",
+        "placeholder": "e.g. Senior frontend engineer, 8 years, fintech, led a team of 4 on a payments rebuild…"
+      }
+    },
+    "result": {
+      "applyHook": "Like what you see? Apply now — or save your profile for future job matches.",
+      "applyAndRegister": "Create an account & apply",
+      "registerOnly": "Create an account (get matched to similar jobs)",
+      "registerBenefit": "Free account — get fit-matched jobs in your inbox, no spam."
+    },
+    "error": {
+      "noScore": "We couldn't compute a score from those inputs. Try adding more skills or a richer summary.",
+      "network": "Couldn't reach the fit service. Please retry.",
+      "generic": "Something went wrong. Please try again.",
+      "back": "Try again"
+    }
+  },
+  "leaveContact": {
+    "openCta": "Leave my contact for the recruiter",
+    "title": "Leave your contact for {{jobTitle}}",
+    "subtitle": "We'll attach your chat session and your latest fit score so the hiring team can prioritize.",
+    "fitPreview": "Your latest fit score is {{score}}% — we'll send it to the recruiter together with your contact.",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "linkedin": "LinkedIn URL (optional)",
+    "otherLinks": "Other references (optional)",
+    "otherLinksPlaceholder": "GitHub, portfolio, references — one per line.",
+    "otherLinksHelp": "Paste any links the recruiter should see. One per line or comma-separated.",
+    "notes": "Anything else (optional)",
+    "shareConversation": {
+      "label": "Share my conversation and fit score with the recruiter",
+      "help": "Recommended — gives the hiring team the chat context behind your contact. Uncheck to send only your contact details."
+    },
+    "submit": "Send my contact",
+    "submitting": "Sending…",
+    "cancel": "Cancel",
+    "feedback": {
+      "sent": "Sent! The hiring team got your contact and chat context.",
+      "error": "Couldn't send. Please retry."
+    }
+  }
+}

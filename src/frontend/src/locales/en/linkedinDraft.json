@@ -1,0 +1,31 @@
+{
+  "title": "Generate LinkedIn post draft",
+  "subtitle": "{{jobTitle}} — costs 2 coins per generation",
+  "contactEmail": "Contact email (will appear in the post)",
+  "jobUrl": "Job link (auto-filled)",
+  "tone": {
+    "label": "Tone",
+    "professional": "Professional",
+    "casual": "Casual",
+    "direct": "Direct"
+  },
+  "length": {
+    "label": "Length",
+    "short": "Short (~80 words)",
+    "standard": "Standard (~150 words)",
+    "long": "Long (~250 words)"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "draftLabel": "Generated draft (editable)",
+  "generate": "Generate (2 coins)",
+  "regenerate": "Regenerate (2 coins)",
+  "generating": "Generating…",
+  "copy": "Copy",
+  "copied": "Copied to clipboard",
+  "close": "Close",
+  "openButton": "Generate LinkedIn post draft",
+  "errorInsufficientBalance": "Not enough coins. Please top up your wallet.",
+  "errorGeneric": "Failed to generate draft. Please try again."
+}

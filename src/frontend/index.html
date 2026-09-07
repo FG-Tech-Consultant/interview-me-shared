@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Live Resume & Career Copilot</title>
+    <!--
+      No-flash theme init (v1.69.0). Runs before React mounts so the first
+      paint already matches the persisted preference — no flash of the wrong
+      theme. Mirrors ColorModeContext: key `themeMode`, values light|dark|
+      system, and the dark canvas #121212 / light #ffffff from designTokens.ts.
+      Keep these in sync with those two files.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('themeMode');
+          // Default 'light' for first-time visitors — mirrors ColorModeContext.
+          var pref =
+            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'light';
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var mode = dark ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', mode);
+          root.style.colorScheme = mode;
+          root.style.backgroundColor = dark ? '#121212' : '#f5f5f5';
+        } catch (e) {
+          /* no-op */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

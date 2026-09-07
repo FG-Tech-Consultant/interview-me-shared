@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Spec 043 — RAG Observability & Audit Console. One row per answered
+         public profile chat message: full pipeline trace (JSONB) + final LLM
+         call metrics + list-price cost estimate + RAGAS quality scores.
+         Always written (default and strategy-selected paths); test mode only
+         renders it. Idempotent create so partially-applied schemas re-run safe. -->
+    <changeSet id="20260718213000-1" author="spec-043">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="rag_audit"/></not>
+        </preConditions>
+
+        <createTable tableName="rag_audit">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="profile_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="session_id" type="BIGINT"/>
+            <column name="chat_message_id" type="BIGINT"/>
+            <column name="visitor_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+
+            <column name="question" type="TEXT"/>
+            <column name="requested_strategy" type="VARCHAR(40)"/>
+            <column name="resolved_path" type="VARCHAR(80)"/>
+            <column name="fallback_used" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="fallback_reason" type="VARCHAR(500)"/>
+
+            <column name="retrieval_ms" type="INT"/>
+            <column name="total_ms" type="INT"/>
+            <column name="provider" type="VARCHAR(50)"/>
+            <column name="model" type="VARCHAR(100)"/>
+            <column name="input_tokens" type="INT"/>
+            <column name="output_tokens" type="INT"/>
+            <column name="total_tokens" type="INT"/>
+            <column name="prompt_chars" type="INT"/>
+            <column name="prompt_tokens" type="INT"/>
+            <column name="prompt_breakdown" type="jsonb"/>
+
+            <column name="est_input_cost" type="NUMERIC(12,6)"/>
+            <column name="est_output_cost" type="NUMERIC(12,6)"/>
+            <column name="est_total_cost" type="NUMERIC(12,6)"/>
+            <column name="pricing_model" type="VARCHAR(100)"/>
+            <column name="unpriced" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+
+            <column name="faithfulness" type="DOUBLE PRECISION"/>
+            <column name="relevance" type="DOUBLE PRECISION"/>
+            <column name="groundedness" type="DOUBLE PRECISION"/>
+
+            <column name="trace" type="jsonb"/>
+            <column name="warnings" type="jsonb"/>
+        </createTable>
+
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_tenant_created">
+            <column name="tenant_id"/>
+            <column name="created_at"/>
+        </createIndex>
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_tenant_strategy_created">
+            <column name="tenant_id"/>
+            <column name="requested_strategy"/>
+            <column name="created_at"/>
+        </createIndex>
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_profile_created">
+            <column name="profile_id"/>
+            <column name="created_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropTable tableName="rag_audit"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

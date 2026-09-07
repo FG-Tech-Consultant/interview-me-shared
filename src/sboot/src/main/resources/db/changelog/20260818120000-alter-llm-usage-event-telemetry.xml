@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 049 — turn the llm_usage_event ledger into a full telemetry + cost store.
+
+        Two gaps closed:
+
+          1. COST. Every row now snapshots the estimated USD cost at write time
+             (LlmPricingService, list prices from interviewme.ai.pricing). Snapshotting
+             — rather than joining a live price table at read time — keeps historical
+             audits stable when list prices change. `priced=false` marks rows whose
+             model had no price entry, so the dashboard can warn that totals understate.
+
+          2. CONVERSATION CORRELATION. chat_session_id + session_kind + turn_index let
+             us answer the questions the old schema could not: tokens/cost per whole
+             interview, questions per interview, tokens/cost per question. NULL for
+             non-conversational kinds (job description generation, salary suggestion...).
+
+        Per Constitution Principle 15 every changeset is wrapped in
+        <preConditions onFail="MARK_RAN"> so it re-runs safely on partially-applied
+        schemas. Note idx_llm_usage_event_tenant_created already exists (migration
+        20260507060000-3) and is deliberately not recreated here.
+    -->
+
+    <changeSet id="20260818120000-1" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="llm_usage_event.chat_session_id already exists; skipping">
+            <not><columnExists tableName="llm_usage_event" columnName="chat_session_id"/></not>
+        </preConditions>
+        <addColumn tableName="llm_usage_event">
+            <!-- Conversation this call belongs to. No FK: usage events must survive
+                 chat-session purges (retention policy deletes sessions, the cost
+                 ledger is kept for accounting). -->
+            <column name="chat_session_id" type="BIGINT"/>
+            <!-- Denormalized PROFILE | JOB | VISITOR_PROFILE so rollups skip the join. -->
+            <column name="session_kind" type="VARCHAR(20)"/>
+            <!-- 1-based question number within the conversation. A single turn may
+                 emit several events (HyDE rewrite, rerank, answer) — they share
+                 the same turn_index, which is what makes "cost per question" correct. -->
+            <column name="turn_index" type="INT"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="llm_usage_event" columnName="chat_session_id"/>
+            <dropColumn tableName="llm_usage_event" columnName="session_kind"/>
+            <dropColumn tableName="llm_usage_event" columnName="turn_index"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260818120000-2" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="llm_usage_event.est_total_cost already exists; skipping">
+            <not><columnExists tableName="llm_usage_event" columnName="est_total_cost"/></not>
+        </preConditions>
+        <addColumn tableName="llm_usage_event">
+            <!-- NUMERIC(14,8): a single call can cost fractions of a cent; 8 decimal
+                 places keep per-event precision so SUMs over millions of rows don't
+                 accumulate rounding error. -->
+            <column name="est_input_cost" type="NUMERIC(14,8)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="est_output_cost" type="NUMERIC(14,8)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="est_total_cost" type="NUMERIC(14,8)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Which key in the price table was matched (lenient lookup means it may
+                 differ from `model`, e.g. claude-sonnet-4-6 -> claude-sonnet-4). -->
+            <column name="pricing_model" type="VARCHAR(100)"/>
+            <!-- false = no price entry for the model, or a legacy pre-049 row. -->
+            <column name="priced" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="llm_usage_event" columnName="est_input_cost"/>
+            <dropColumn tableName="llm_usage_event" columnName="est_output_cost"/>
+            <dropColumn tableName="llm_usage_event" columnName="est_total_cost"/>
+            <dropColumn tableName="llm_usage_event" columnName="pricing_model"/>
+            <dropColumn tableName="llm_usage_event" columnName="priced"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260818120000-3" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_session already exists; skipping">
+            <not><indexExists indexName="idx_llm_usage_event_session"/></not>
+        </preConditions>
+        <!-- Partial index: the per-conversation CTE always filters
+             chat_session_id IS NOT NULL, and non-conversational kinds are a large
+             share of rows. -->
+        <sql>
+            CREATE INDEX idx_llm_usage_event_session
+                ON llm_usage_event (chat_session_id, turn_index)
+                WHERE chat_session_id IS NOT NULL
+        </sql>
+        <rollback>
+            <sql>DROP INDEX IF EXISTS idx_llm_usage_event_session</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260818120000-4" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_model_created already exists; skipping">
+            <not><indexExists indexName="idx_llm_usage_event_model_created"/></not>
+        </preConditions>
+        <createIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_model_created">
+            <column name="model"/>
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_model_created"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260818120000-5" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_kind_created already exists; skipping">
+            <not><indexExists indexName="idx_llm_usage_event_kind_created"/></not>
+        </preConditions>
+        <createIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_kind_created">
+            <column name="request_kind"/>
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_kind_created"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="20260503090715-1" author="codex">
+        <addColumn tableName="users">
+            <column name="searchable_by_recruiters" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="searchable_by_recruiters"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260503090715-2" author="codex">
+        <createTable tableName="oauth2_registered_client">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="VARCHAR(120)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="client_secret_hash" type="VARCHAR(255)"/>
+            <column name="client_name" type="VARCHAR(160)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scopes" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="grant_types" type="VARCHAR(255)" defaultValue="client_credentials">
+                <constraints nullable="false"/>
+            </column>
+            <column name="redirect_uris" type="TEXT"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_used_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="revoked_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <createIndex tableName="oauth2_registered_client" indexName="idx_oauth2_client_tenant">
+            <column name="tenant_id"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="oauth2_registered_client"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260503090715-3" author="codex">
+        <createTable tableName="oauth2_authorization">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="principal_name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="grant_type" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scopes" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="issued_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="jti" type="VARCHAR(120)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="oauth2_authorization"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260503090715-4" author="codex">
+        <createTable tableName="oauth2_authorization_consent">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scopes" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="oauth2_authorization_consent"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260503090715-5" author="codex">
+        <createTable tableName="oauth2_audit_log">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="VARCHAR(120)"/>
+            <column name="user_id" type="BIGINT"/>
+            <column name="method" type="VARCHAR(12)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="path" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="INT"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="oauth2_audit_log"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260503090715-6" author="codex">
+        <createTable tableName="api_rate_limit_bucket">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="bucket_key" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="tenant_id" type="BIGINT"/>
+            <column name="client_id" type="VARCHAR(120)"/>
+            <column name="tokens_remaining" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reset_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="api_rate_limit_bucket"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

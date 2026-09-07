@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="20260502050000-1" author="fhgomes">
+        <addColumn tableName="company">
+            <column name="slug" type="VARCHAR(80)"/>
+        </addColumn>
+
+        <createIndex tableName="company" indexName="idx_company_slug" unique="true">
+            <column name="slug"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="company" indexName="idx_company_slug"/>
+            <dropColumn tableName="company" columnName="slug"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Spec 043 follow-up — a short, human-referenceable hash for each audit
+         row, generated before the async write so it can be returned in the chat
+         response (the bigint id is only known after persistence). -->
+    <changeSet id="20260718230000-1" author="spec-043">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="rag_audit" columnName="ref"/></not>
+        </preConditions>
+        <addColumn tableName="rag_audit">
+            <column name="ref" type="VARCHAR(32)"/>
+        </addColumn>
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_ref">
+            <column name="ref"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="rag_audit" indexName="idx_rag_audit_ref"/>
+            <dropColumn tableName="rag_audit" columnName="ref"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

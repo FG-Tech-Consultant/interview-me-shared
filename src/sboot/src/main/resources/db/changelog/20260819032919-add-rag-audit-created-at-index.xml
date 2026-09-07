@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 050 — the retention purge (RagAuditPurgeScheduler) deletes across ALL
+        tenants with a bare `WHERE created_at < :cutoff`. Every existing index leads
+        with tenant_id, so that predicate would seq-scan the whole table nightly.
+    -->
+    <changeSet id="20260819032919-1" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="rag_audit" indexName="idx_rag_audit_created_at"/>
+            </not>
+        </preConditions>
+
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_created_at">
+            <column name="created_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="rag_audit" indexName="idx_rag_audit_created_at"/>
+        </rollback>
+    </changeSet>
+
+    <!--
+        Spec 050 — forget-me deletes rag_audit by session_id (subquery over
+        chat_session) and by visitor_id. Neither column was indexed, so an LGPD
+        Art. 18 request would seq-scan the audit table twice.
+    -->
+    <changeSet id="20260819032919-2" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="rag_audit" indexName="idx_rag_audit_session_id"/>
+            </not>
+        </preConditions>
+
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_session_id">
+            <column name="session_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="rag_audit" indexName="idx_rag_audit_session_id"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260819032919-3" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="rag_audit" indexName="idx_rag_audit_visitor_id"/>
+            </not>
+        </preConditions>
+
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_visitor_id">
+            <column name="visitor_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="rag_audit" indexName="idx_rag_audit_visitor_id"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

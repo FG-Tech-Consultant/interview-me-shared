@@ -1,0 +1,29 @@
+{
+  "notFound": {
+    "title": "Perfil nao encontrado",
+    "message": "O perfil que voce esta procurando nao existe ou pode ter sido removido. Verifique a URL e tente novamente.",
+    "goHome": "Ir para a Pagina Inicial"
+  },
+  "sections": {
+    "about": "Sobre",
+    "skills": "Habilidades",
+    "experience": "Experiencia",
+    "education": "Formacao"
+  },
+  "showAll": "Mostrar todas as {{count}} habilidades",
+  "showLess": "Mostrar menos",
+  "current": "Atual",
+  "noPublicContent": "Este perfil ainda nao tem conteudo publico.",
+  "chatComingSoon": "Chat com recrutador em breve!",
+  "present": "Atual",
+  "team": "Equipe: {{size}}",
+  "aboutAssistant": {
+    "description": "Esta pagina conta com um Assistente de Carreira com IA que conhece o historico profissional de {{name}}. Pergunte sobre experiencia, habilidades, projetos e conquistas.",
+    "learnMore": "Saiba mais"
+  },
+  "cta": {
+    "title": "Entreviste {{name}} com o Assistente de Carreira",
+    "subtitle": "Pergunte sobre experiencia, habilidades, projetos e mais",
+    "button": "Iniciar Chat"
+  }
+}

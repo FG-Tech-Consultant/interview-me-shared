@@ -1,0 +1,50 @@
+{
+  "title": "API clients",
+  "subtitle": "Create OAuth2 credentials for MCP, scripts, and direct API integrations.",
+  "create": "Create client",
+  "dialogTitle": "Create API client",
+  "name": "Name",
+  "clientId": "Client ID",
+  "scopes": "Scopes",
+  "status": "Status",
+  "actions": "Actions",
+  "active": "Active",
+  "revoked": "Revoked",
+  "revoke": "Revoke",
+  "empty": "No API clients yet.",
+  "secretTitle": "Copy this secret now. It will not be shown again.",
+  "createError": "Could not create API client.",
+  "cancel": "Cancel",
+  "userScopesNote": "Personal accounts can only mint clients with profile scopes. Ask a company admin for tenant-wide scopes.",
+  "consent": {
+    "title": "Authorize access",
+    "subtitle": "{{clientName}} is requesting access to your Interview Me account.",
+    "scopesHeading": "This app will be able to:",
+    "remember": "Remember this decision for 30 days",
+    "approve": "Approve",
+    "deny": "Deny",
+    "loading": "Loading consent request…",
+    "error": "Could not load the consent request. The link may have expired.",
+    "scope": {
+      "profile:read": "Read your profile, experiences, skills, and stories",
+      "profile:write": "Update your profile, experiences, skills, and stories",
+      "jobs:read": "View jobs in your company",
+      "jobs:write": "Create, update, and close jobs in your company",
+      "applications:read": "View applications submitted to your company's jobs",
+      "applications:write": "Move applications through hiring stages (screening, interview, offer)",
+      "candidates:search": "Search candidates with masked profile data",
+      "candidates:read": "Reveal full candidate profiles (uses platform credits)"
+    }
+  },
+  "grantedClients": {
+    "title": "Linked apps & integrations",
+    "subtitle": "Apps you've authorized to access your account.",
+    "empty": "You haven't authorized any apps yet.",
+    "scopesLabel": "Scopes",
+    "grantedAt": "Authorized on {{date}}",
+    "expiresAt": "Expires on {{date}}",
+    "revoke": "Revoke",
+    "revoked": "Access revoked",
+    "revokeError": "Could not revoke access. Please try again."
+  }
+}

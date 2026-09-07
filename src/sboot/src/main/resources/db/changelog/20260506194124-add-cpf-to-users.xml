@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        2026-05-06 PM feedback #5 — anti-fake-account guard.
+        Adds users.cpf (Brazilian CPF, 11 digits) to candidate registration.
+        Nullable because legacy users (and Google-only sign-ups, plus all
+        company/recruiter accounts pre-cutover) don't carry one yet; new
+        candidate registration paths must populate it.
+
+        VARCHAR(14) lets us accept the formatted "123.456.789-00" form during
+        a transition window, but the service stores digits-only (11 chars).
+
+        LGPD: CPF is sensitive personal data — never exposed on public pages,
+        never returned in tenant-scoped responses outside admin endpoints,
+        never carried in lead/contact payloads or chat exports.
+    -->
+
+    <changeSet id="20260506194124-1" author="im-dev">
+        <comment>Add users.cpf column (nullable, partial-unique).</comment>
+
+        <addColumn tableName="users">
+            <column name="cpf" type="VARCHAR(14)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+
+        <!--
+            Postgres partial unique index — many NULLs allowed (legacy users,
+            Google-only, company/recruiter), but every non-null CPF is unique
+            globally. Mirrors the google_subject_id pattern from spec 018:
+            two NULLs do NOT collide because the index excludes them.
+        -->
+        <sql>
+            CREATE UNIQUE INDEX idx_users_cpf
+                ON users (cpf)
+                WHERE cpf IS NOT NULL;
+        </sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS idx_users_cpf;</sql>
+            <dropColumn tableName="users" columnName="cpf"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

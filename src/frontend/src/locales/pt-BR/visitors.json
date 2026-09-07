@@ -1,0 +1,43 @@
+{
+  "title": "Visitantes",
+  "subtitle": "Pessoas que visitaram seu perfil publico",
+  "stats": {
+    "profileViews": "Visualizacoes do Perfil",
+    "totalVisitors": "Total de Visitantes",
+    "chatVisitors": "Te Entrevistaram"
+  },
+  "table": {
+    "name": "Nome",
+    "company": "Empresa",
+    "role": "Cargo",
+    "date": "Data",
+    "sessions": "Sessoes",
+    "messages": "Mensagens",
+    "contact": "Contato",
+    "actions": "Acoes"
+  },
+  "reveal": {
+    "button": "Revelar Info",
+    "cost": "Custa {{cost}} creditos",
+    "revealed": "Info Revelada",
+    "expiresIn": "Expira em {{hours}}h {{minutes}}m",
+    "expired": "Revelacao expirou",
+    "confirmTitle": "Revelar Info do Visitante?",
+    "confirmMessage": "Isso custara {{cost}} creditos. Info completa do visitante ficara visivel por 12 horas.",
+    "noCredits": "Creditos insuficientes"
+  },
+  "session": {
+    "title": "Sessoes de Chat",
+    "startedAt": "Iniciada",
+    "messageCount": "Mensagens",
+    "viewChat": "Ver Chat"
+  },
+  "chatLog": {
+    "title": "Transcricao do Chat",
+    "visitor": "Visitante",
+    "assistant": "Assistente",
+    "llmRequest": "Requisicao LLM (Prompt Completo Enviado)"
+  },
+  "empty": "Nenhum visitante ainda. Compartilhe seu perfil publico para comecar!",
+  "hidden": "Oculto"
+}

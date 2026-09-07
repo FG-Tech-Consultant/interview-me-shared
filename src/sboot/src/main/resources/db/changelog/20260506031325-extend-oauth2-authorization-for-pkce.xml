@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 25 (spec 017) — extend the Wave 21 oauth2_authorization placeholder
+      table with PKCE + authorization_code bookkeeping columns. Schemas align
+      with Spring Authorization Server's JdbcOAuth2AuthorizationService where
+      possible (state, code_challenge, code_challenge_method, redirect_uri)
+      so the Wave 26+ migration to Spring is mechanical (per ADR-005).
+    -->
+    <changeSet id="20260506031325-1" author="im-dev">
+        <addColumn tableName="oauth2_authorization">
+            <column name="user_id" type="BIGINT"/>
+            <column name="state" type="VARCHAR(64)"/>
+            <column name="code_challenge" type="VARCHAR(128)"/>
+            <column name="code_challenge_method" type="VARCHAR(8)"/>
+            <column name="authorization_code" type="VARCHAR(256)"/>
+            <column name="authorization_code_issued_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="authorization_code_expires_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="authorization_code_consumed_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="redirect_uri" type="VARCHAR(512)"/>
+        </addColumn>
+        <addUniqueConstraint
+            tableName="oauth2_authorization"
+            columnNames="authorization_code"
+            constraintName="uq_oauth2_authorization_code"/>
+        <createIndex tableName="oauth2_authorization" indexName="idx_oauth2_authorization_user_client">
+            <column name="user_id"/>
+            <column name="client_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="oauth2_authorization" indexName="idx_oauth2_authorization_user_client"/>
+            <dropUniqueConstraint tableName="oauth2_authorization" constraintName="uq_oauth2_authorization_code"/>
+            <dropColumn tableName="oauth2_authorization" columnName="redirect_uri"/>
+            <dropColumn tableName="oauth2_authorization" columnName="authorization_code_consumed_at"/>
+            <dropColumn tableName="oauth2_authorization" columnName="authorization_code_expires_at"/>
+            <dropColumn tableName="oauth2_authorization" columnName="authorization_code_issued_at"/>
+            <dropColumn tableName="oauth2_authorization" columnName="authorization_code"/>
+            <dropColumn tableName="oauth2_authorization" columnName="code_challenge_method"/>
+            <dropColumn tableName="oauth2_authorization" columnName="code_challenge"/>
+            <dropColumn tableName="oauth2_authorization" columnName="state"/>
+            <dropColumn tableName="oauth2_authorization" columnName="user_id"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 25 (spec 017) — refresh-token bookkeeping table for rotation +
+      reuse-detection (RFC 6819 §5.2.2.3, OAuth 2.0 BCP §4.13).
+      - token_hash: SHA-256 base64url of the issued refresh token. Plaintext
+        is NEVER stored; only the hash. Rotation marks rows revoked_at=now
+        revoked_reason='rotated'; reuse of a rotated token revokes the entire
+        family (family_id match) with revoked_reason='reuse_detected'.
+      - parent_token_hash: NULL on initial issue; FK-style chain on rotation.
+      - 30-day TTL from issued_at (Q1 lean, see spec.md "Open Questions" #1).
+    -->
+    <changeSet id="20260506031327-1" author="im-dev">
+        <createTable tableName="oauth2_refresh_token">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="token_hash" type="VARCHAR(128)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="family_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_token_hash" type="VARCHAR(128)"/>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scopes" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="issued_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="revoked_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="revoked_reason" type="VARCHAR(32)"/>
+        </createTable>
+        <createIndex tableName="oauth2_refresh_token" indexName="idx_oauth2_refresh_family">
+            <column name="family_id"/>
+        </createIndex>
+        <createIndex tableName="oauth2_refresh_token" indexName="idx_oauth2_refresh_user_client">
+            <column name="user_id"/>
+            <column name="client_id"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="oauth2_refresh_token"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

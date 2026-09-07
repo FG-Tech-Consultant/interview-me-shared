@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="490" viewBox="0 0 680 490" role="img">
+  <title>Pipeline de busca híbrida com RRF e re-rank</title>
+  <desc>A pergunta do visitante corre em duas vias paralelas — léxica com BM25 e semântica com pgvector — que são fundidas via Reciprocal Rank Fusion, re-ranqueadas por um LLM e viram o contexto do system prompt.</desc>
+  <style>
+    text { font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .th { font-size: 14px; font-weight: 500; fill: #F1EFE8; }
+    .ts { font-size: 12px; font-weight: 400; fill: #B4B2A9; }
+    .box { fill: #2C2C2A; stroke: #5F5E5A; stroke-width: 1; }
+    .arr { stroke: #B4B2A9; stroke-width: 1.5; fill: none; }
+    .c-teal rect { fill: #085041; stroke: #5DCAA5; stroke-width: 1; }
+    .c-teal .th { fill: #9FE1CB; }
+    .c-teal .ts { fill: #5DCAA5; }
+    .c-purple rect { fill: #3C3489; stroke: #AFA9EC; stroke-width: 1; }
+    .c-purple .th { fill: #CECBF6; }
+    .c-purple .ts { fill: #AFA9EC; }
+    .c-coral rect { fill: #712B13; stroke: #F0997B; stroke-width: 1; }
+    .c-coral .th { fill: #F5C4B3; }
+    .c-coral .ts { fill: #F0997B; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#B4B2A9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="680" height="490" rx="12" fill="#1B1A18"/>
+
+  <rect x="235" y="40" width="210" height="54" rx="4" class="box"/>
+  <text x="340" y="62" class="th" text-anchor="middle">Pergunta do visitante</text>
+  <text x="340" y="80" class="ts" text-anchor="middle">texto inteiro, sem parsing</text>
+
+  <line x1="340" y1="94" x2="204" y2="130" class="arr" marker-end="url(#arrow)"/>
+  <line x1="340" y1="94" x2="476" y2="130" class="arr" marker-end="url(#arrow)"/>
+
+  <g class="c-teal">
+    <rect x="90" y="134" width="220" height="54" rx="4"/>
+    <text x="200" y="156" class="th" text-anchor="middle">Via léxica — BM25</text>
+    <text x="200" y="174" class="ts" text-anchor="middle">palavras exatas (full-text)</text>
+  </g>
+
+  <g class="c-purple">
+    <rect x="370" y="134" width="220" height="54" rx="4"/>
+    <text x="480" y="156" class="th" text-anchor="middle">Via semântica — pgvector</text>
+    <text x="480" y="174" class="ts" text-anchor="middle">1 vetor · distância cosseno</text>
+  </g>
+
+  <line x1="200" y1="188" x2="296" y2="224" class="arr" marker-end="url(#arrow)"/>
+  <line x1="480" y1="188" x2="384" y2="224" class="arr" marker-end="url(#arrow)"/>
+
+  <rect x="220" y="228" width="240" height="54" rx="4" class="box"/>
+  <text x="340" y="250" class="th" text-anchor="middle">Fusão RRF</text>
+  <text x="340" y="268" class="ts" text-anchor="middle">score = 1/(60 + posição)</text>
+
+  <line x1="340" y1="282" x2="340" y2="318" class="arr" marker-end="url(#arrow)"/>
+
+  <g class="c-coral">
+    <rect x="220" y="322" width="240" height="54" rx="4"/>
+    <text x="340" y="344" class="th" text-anchor="middle">Re-rank com LLM</text>
+    <text x="340" y="362" class="ts" text-anchor="middle">nota 0–10 nos top 10</text>
+  </g>
+
+  <line x1="340" y1="376" x2="340" y2="412" class="arr" marker-end="url(#arrow)"/>
+
+  <rect x="200" y="416" width="280" height="54" rx="4" class="box"/>
+  <text x="340" y="438" class="th" text-anchor="middle">Contexto no system prompt</text>
+  <text x="340" y="456" class="ts" text-anchor="middle">+ perfil + histórico → LLM</text>
+</svg>

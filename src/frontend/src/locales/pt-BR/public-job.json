@@ -1,0 +1,197 @@
+{
+  "applyCta": "Candidatar-se",
+  "notFound": "Esta vaga não está disponível.",
+  "loadError": "Não foi possível carregar esta vaga. Tente novamente.",
+  "section": {
+    "description": "Sobre a vaga",
+    "requiredSkills": "Skills obrigatórias",
+    "niceToHaveSkills": "Diferenciais",
+    "requirements": "Requisitos",
+    "benefits": "Benefícios"
+  },
+  "chat": {
+    "title": "Entrevistar a vaga: {{jobTitle}}",
+    "titleWithAgent": "Falar com {{agentName}}",
+    "subtitle": "Converse com a IA pra entender o que essa vaga precisa e ver o quanto você dá fit. Suas respostas ficam anônimas até você se candidatar.",
+    "placeholder": "Pergunte qualquer coisa ou conte sobre você…",
+    "consentLocked": "Aceite para começar a conversar…",
+    "send": "Enviar",
+    "thinking": "Analisando…",
+    "thinkingNamed": "{{agentName}} está pensando…",
+    "empty": "Conte pra IA sobre seu perfil pra ver uma avaliação personalizada de fit.",
+    "error": "Não foi possível conectar ao chat. Tente novamente.",
+    "thisCompany": "essa empresa",
+    "quickPrompts": {
+      "role": "O que faz alguém na vaga {{jobTitle}}?",
+      "company": "Me fala sobre a {{companyName}}",
+      "fit": "Testar meu fit — vou descrever meu background"
+    },
+    "minimizedBadge": "Job Fit Copilot",
+    "closeAriaLabel": "Fechar chat",
+    "minimizeAriaLabel": "Minimizar chat",
+    "restoreAriaLabel": "Restaurar chat"
+  },
+  "fitScore": {
+    "label": "Score de fit",
+    "matched": "Skills que você já tem",
+    "gaps": "Skills que a vaga procura"
+  },
+  "apply": {
+    "dialogTitle": "Candidatar-se para {{jobTitle}}",
+    "dialogSubtitle": "Escolha como quer se candidatar. A gente te traz de volta pra essa vaga depois do login.",
+    "registerCta": "Criar conta e candidatar",
+    "registerHelp": "Monte seu perfil em poucos minutos — sua candidatura fica preparada automaticamente.",
+    "loginCta": "Já tenho conta",
+    "loginHelp": "A gente faz login e te traz de volta pra finalizar a candidatura.",
+    "anonymousCta": "Continuar sem conta",
+    "anonymousHelp": "Mande seu LinkedIn (obrigatório) + email para o recrutador entrar em contato. Sem cadastro.",
+    "orDivider": "ou",
+    "loggedIn": {
+      "cta": "Candidatar com meu perfil",
+      "submitting": "Enviando candidatura…",
+      "help": "Vamos enviar seu perfil do Interview Me pro recrutador agora mesmo.",
+      "errorJobNotFound": "Essa vaga não está mais aceitando candidaturas.",
+      "errorGeneric": "Não conseguimos enviar sua candidatura. Tente novamente."
+    },
+    "cancel": "Agora não"
+  },
+  "appliedBanner": {
+    "new": "Candidatura enviada! A empresa foi notificada e você vai receber atualizações em breve.",
+    "existing": "Você já se candidatou pra essa vaga. A gente te avisa qualquer novidade."
+  },
+  "aboutAssistant": {
+    "description": "Esta página tem um Job Fit Copilot que conhece a vaga {{jobTitle}} a fundo. Pergunte sobre o dia a dia, skills, time ou faça o teste de fit.",
+    "learnMore": "Saiba mais"
+  },
+  "cta": {
+    "title": "Entreviste a vaga com o Job Fit Copilot",
+    "subtitle": "Pergunte sobre a vaga, o time, a empresa — e veja seu fit em tempo real.",
+    "button": "Iniciar Chat"
+  },
+  "fitFromProfile": {
+    "titleAuthed": "Já tem perfil no Interview Me?",
+    "subtitleAuthed": "Pula a digitação — a IA calcula seu fit usando suas skills, experiência e summary salvos.",
+    "titleAnonymous": "Tem conta no Interview Me?",
+    "subtitleAnonymous": "Faz login pra testar seu fit instantaneamente com seu perfil salvo.",
+    "cta": "Testar fit pelo meu perfil",
+    "computing": "Lendo seu perfil…",
+    "loginCta": "Entrar",
+    "registerCta": "Criar conta",
+    "noScore": "A IA não conseguiu calcular um score ainda. Tenta pelo chat.",
+    "noProfile": "Sua conta ainda não tem perfil de candidato. Cria um primeiro.",
+    "expired": "Sua sessão expirou. Entra de novo pra testar o fit.",
+    "degraded": "Score temporariamente indisponível, tente em alguns segundos.",
+    "error": "Não foi possível calcular o fit. Tente novamente.",
+    "completeProfileCta": "Completar meu perfil"
+  },
+  "fitTest": {
+    "bannerTitle": "Faz teste de fit pra essa vaga",
+    "bannerSubtitleAnonymous": "Teste rápido em poucos passos — sem precisar de cadastro.",
+    "bannerSubtitleAuthed": "Usa seu perfil salvo ou customiza os inputs pra esse fit.",
+    "cta": "Fazer teste de fit",
+    "ctaRetest": "Testar novamente",
+    "scoreCalculated": "Score calculado! Fechando…",
+    "buckets": {
+      "high": {
+        "title": "Fit alto — bora se candidatar",
+        "subtitle": "Seu perfil encaixa bem com a vaga."
+      },
+      "medium": {
+        "title": "Fit razoável — afia o seu lado",
+        "subtitle": "Pode se candidatar, mas melhorar o perfil aumenta suas chances."
+      },
+      "low": {
+        "title": "Tem gaps — treine antes de aplicar",
+        "subtitle": "Cubra as skills que faltam primeiro; seu perfil fica mais forte e os recrutadores notam."
+      }
+    },
+    "ctas": {
+      "anonHighPrimary": "Criar conta e candidatar agora",
+      "anonHighSecondary": "Só criar minha conta (recebo vagas com fit)",
+      "anonMediumPrimary": "Criar conta e melhorar meu perfil",
+      "anonMediumSecondary": "Candidatar mesmo assim",
+      "anonLowPrimary": "Criar conta — treine com mentor antes",
+      "anonLowSecondary": "Candidatar mesmo assim",
+      "authedHighPrimary": "Candidatar-se agora",
+      "authedMediumPrimary": "Melhorar meu perfil",
+      "authedMediumSecondary": "Candidatar mesmo assim",
+      "authedLowPrimary": "Melhorar perfil e treinar pra vaga",
+      "authedLowSecondary": "Candidatar mesmo assim"
+    },
+    "ctaHelpAnon": "Conta grátis — vagas com fit no email, treinos pra entrevista, mais benefícios.",
+    "ctaHelpAuthed": "Reforce o perfil pra subir o score em vagas parecidas.",
+    "title": "Testar seu fit",
+    "close": "Fechar",
+    "or": "ou",
+    "chooseSubtitle": "Já tem conta? Entra e usa seu perfil salvo. Ou faz um teste rápido anônimo abaixo.",
+    "haveAccount": "Já tenho conta — entrar",
+    "createAccount": "Criar conta",
+    "anonymousFit": "Fazer fit rápido (sem cadastro)",
+    "anonymousHint": "Leva ~1 minuto. Mostramos seu score, daí você decide se quer se candidatar.",
+    "chooseAuthedSubtitle": "Como você quer calcular seu fit?",
+    "fromProfile": "Usar meu perfil salvo",
+    "customize": "Customizar inputs pra essa vaga",
+    "back": "Voltar",
+    "next": "Próximo",
+    "calculate": "Calcular fit",
+    "computing": "Calculando…",
+    "steps": {
+      "skills": {
+        "label": "Skills",
+        "title": "Quais skills você tem?",
+        "help": "Lista as principais — separa por vírgula ou linha.",
+        "placeholder": "react, typescript, node, postgres"
+      },
+      "experience": {
+        "label": "Experiência",
+        "title": "Sua experiência",
+        "help": "Os dois campos são opcionais — eles afinam o score.",
+        "years": "Anos de experiência",
+        "role": "Cargo atual ou mais recente"
+      },
+      "summary": {
+        "label": "Sobre você",
+        "title": "Conta um pouco sobre você",
+        "help": "Um resumo curto ajuda a IA a pesar seu fit — opcional.",
+        "placeholder": "ex.: Engenheira frontend sênior, 8 anos, fintech, liderei time de 4 num replatform de pagamentos…"
+      }
+    },
+    "result": {
+      "applyHook": "Curtiu o resultado? Te candidata agora — ou salva seu perfil pra outras vagas.",
+      "applyAndRegister": "Criar conta e candidatar",
+      "registerOnly": "Criar conta (receber outras vagas que dão fit)",
+      "registerBenefit": "Conta grátis — vagas com fit chegam no seu email, sem spam."
+    },
+    "error": {
+      "noScore": "Não rolou de calcular um score com essas infos. Tenta com mais skills ou um resumo mais rico.",
+      "network": "Não foi possível chegar ao serviço de fit. Tenta de novo.",
+      "generic": "Algo deu errado. Tenta de novo.",
+      "back": "Tentar de novo"
+    }
+  },
+  "leaveContact": {
+    "openCta": "Deixar meu contato para o recrutador",
+    "title": "Deixar seu contato para {{jobTitle}}",
+    "subtitle": "A gente anexa sua sessão de chat e seu score de fit pra equipe de recrutamento priorizar.",
+    "fitPreview": "Seu fit atual é {{score}}% — vamos enviar isso pro recrutador junto com seu contato.",
+    "name": "Nome completo",
+    "email": "Email",
+    "phone": "Telefone (opcional)",
+    "linkedin": "URL do LinkedIn (opcional)",
+    "otherLinks": "Outras referências (opcional)",
+    "otherLinksPlaceholder": "GitHub, portfólio, referências — uma por linha.",
+    "otherLinksHelp": "Cole links que o recrutador deve ver. Um por linha ou separados por vírgula.",
+    "notes": "Mais alguma coisa (opcional)",
+    "shareConversation": {
+      "label": "Compartilhar minha conversa e meu fit score com o recrutador",
+      "help": "Recomendado — dá à equipe de recrutamento o contexto da conversa por trás do seu contato. Desmarque para enviar apenas seus dados de contato."
+    },
+    "submit": "Enviar meu contato",
+    "submitting": "Enviando…",
+    "cancel": "Cancelar",
+    "feedback": {
+      "sent": "Enviado! A equipe de recrutamento recebeu seu contato e o contexto do chat.",
+      "error": "Não foi possível enviar. Tente novamente."
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "header": "Criar vaga",
+  "stepper": {
+    "0": "Contexto",
+    "1": "Cargo",
+    "2": "Localização",
+    "3": "Salário",
+    "4": "Revisão"
+  },
+  "step1": {
+    "title": "Conte sobre a vaga",
+    "helper": "Cole sua descrição antiga, liste benefícios ou descreva o que procura. A IA vai polir o que você der.",
+    "titleLabel": "Título da vaga",
+    "titlePlaceholder": "ex. Engenheiro Backend Sênior",
+    "seedLabel": "Contexto (opcional)",
+    "placeholder": "Cole uma vaga antiga, descreva o que procura, liste benefícios — qualquer coisa.",
+    "charCount": "{{count}} / {{max}}",
+    "warnAtLimit": "Próximo do limite",
+    "atLimit": "No limite",
+    "outputLocaleLabel": "Idioma da descrição gerada pela IA",
+    "outputLocaleHelp": "Em qual idioma a IA deve escrever a vaga? (afeta título, descrição, requisitos e benefícios)",
+    "outputLocale": {
+      "ptBR": "Português (Brasil)",
+      "en": "English"
+    }
+  },
+  "step2": {
+    "title": "Família e senioridade",
+    "roleFamilyLabel": "Família do cargo",
+    "seniorityLabel": "Senioridade",
+    "roleFamily": {
+      "Backend": "Backend",
+      "Frontend": "Frontend",
+      "Full-stack": "Full-stack",
+      "DevOps": "DevOps",
+      "Data": "Dados",
+      "ML": "ML / IA",
+      "PM": "Product Manager",
+      "Design": "Design",
+      "QA": "QA / Testes",
+      "Mobile": "Mobile",
+      "Other": "Outro"
+    },
+    "seniority": {
+      "Junior": "Júnior",
+      "Mid": "Pleno",
+      "Senior": "Sênior",
+      "Lead": "Líder",
+      "Principal": "Principal",
+      "Staff": "Staff",
+      "Architect": "Arquiteto"
+    }
+  },
+  "step3": {
+    "title": "Localização e modelo de trabalho",
+    "locationLabel": "Localização",
+    "workModelLabel": "Modelo de trabalho",
+    "workModel": {
+      "Remote": "Remoto",
+      "Hybrid": "Híbrido",
+      "On-site": "Presencial"
+    },
+    "relocationLabel": "Aberto a mudança de cidade"
+  },
+  "step4": {
+    "title": "Faixa salarial",
+    "missingPrereqs": "Defina família, senioridade, localização e modelo de trabalho antes para ver uma sugestão.",
+    "loading": "Sugerindo uma faixa…",
+    "currencyLabel": "Moeda",
+    "minLabel": "Mín / mês",
+    "maxLabel": "Máx / mês",
+    "publishLabel": "Exibir publicamente na vaga",
+    "whyThisRange": "Por que essa faixa?",
+    "fromCache": "Sugestão do cache",
+    "fromLLM": "Sugestão da IA",
+    "fallbackAlert": "Sugestão indisponível — preencha manualmente."
+  },
+  "step5": {
+    "title": "Revisar e publicar",
+    "generating": "Gerando descrição…",
+    "descriptionLabel": "Descrição",
+    "requirementsLabel": "Requisitos",
+    "benefitsLabel": "Benefícios"
+  },
+  "actions": {
+    "cancel": "Cancelar",
+    "back": "Voltar",
+    "next": "Próximo",
+    "skip": "Pular",
+    "skipAll": "Pular tudo e gerar",
+    "publish": "Publicar",
+    "publishing": "Publicando…"
+  },
+  "errors": {
+    "contextTooLong": "Contexto excede o limite de 2000 caracteres.",
+    "aiFailed": "Geração por IA falhou. Você pode preencher a descrição manualmente.",
+    "publishFailed": "Falha ao publicar a vaga.",
+    "titleDescriptionRequired": "Título e descrição são obrigatórios."
+  },
+  "success": {
+    "created": "Vaga publicada com sucesso.",
+    "viewJob": "Ver vaga"
+  }
+}

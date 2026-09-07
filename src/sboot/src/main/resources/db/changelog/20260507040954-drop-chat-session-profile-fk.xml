@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Hotfix v1.59.2 — drop fk_chat_session_profile.
+
+      The chat_session.profile_id column is overloaded across 4 services:
+        - ChatService           writes profile.id   (legitimate FK target)
+        - VisitorService        writes profile.id   (legitimate FK target)
+        - JobFitChatService     writes job.id       (overloaded — FK violator)
+        - ApplicationChatService writes job.id      (overloaded — FK violator)
+
+      The FK was added in 20260224190100-create-chat-session-table.xml but the
+      two job-id-via-profile-id callers were never exercised under it until
+      v1.59.1 surfaced the public-job fit-test path. Dropping the FK unblocks
+      all 4 callers without losing application-level identifier hints.
+
+      Structural fix (split into session_kind + job_id + visitor_id with proper
+      per-kind FKs) is tracked in ROADMAP backlog and will land in a future MINOR.
+
+      Idempotent: preConditions onFail="MARK_RAN" ensures re-runs against a
+      schema where the FK was already dropped (or never created) succeed silently.
+    -->
+    <changeSet id="20260507040954-1" author="interview-me">
+        <preConditions onFail="MARK_RAN">
+            <foreignKeyConstraintExists foreignKeyTableName="chat_session"
+                                        foreignKeyName="fk_chat_session_profile"/>
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="chat_session"
+                                  constraintName="fk_chat_session_profile"/>
+        <rollback>
+            <addForeignKeyConstraint baseTableName="chat_session" baseColumnNames="profile_id"
+                                     referencedTableName="profile" referencedColumnNames="id"
+                                     constraintName="fk_chat_session_profile"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

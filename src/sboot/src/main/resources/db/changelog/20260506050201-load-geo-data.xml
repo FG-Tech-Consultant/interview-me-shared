@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 30 / Spec 022 — load GeoNames seed data into geo_* tables.
+
+        CSVs at db/data/geo/ are produced by tooling/geonames-import.py and
+        committed to the repo (~2.5 MB total). Order matters: countries
+        before admin1 (admin1.country_iso2 references country.iso2);
+        admin1 before cities (city.admin1_code references admin1.code).
+
+        Liquibase tracks each <loadData> changeset by ID — subsequent
+        boots skip the load. Re-running the importer + bumping the
+        changeset ID is the annual-refresh path.
+
+        Files have NO header row; columns are positional, double-quoted.
+    -->
+
+    <changeSet id="20260506050201-1" author="im-dev">
+        <loadData file="db/data/geo/countries.csv"
+                  tableName="geo_country"
+                  separator=","
+                  quotchar="&quot;"
+                  encoding="UTF-8">
+            <column name="iso2" type="STRING"/>
+            <column name="iso3" type="STRING"/>
+            <column name="name" type="STRING"/>
+            <column name="continent" type="STRING"/>
+            <column name="currency_code" type="STRING"/>
+            <column name="phone_prefix" type="STRING"/>
+        </loadData>
+        <rollback>
+            <sql>DELETE FROM geo_country</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050201-2" author="im-dev">
+        <loadData file="db/data/geo/admin1.csv"
+                  tableName="geo_admin1"
+                  separator=","
+                  quotchar="&quot;"
+                  encoding="UTF-8">
+            <column name="country_iso2" type="STRING"/>
+            <column name="code" type="STRING"/>
+            <column name="name" type="STRING"/>
+            <column name="ascii_name" type="STRING"/>
+            <column name="geonames_id" type="NUMERIC"/>
+        </loadData>
+        <rollback>
+            <sql>DELETE FROM geo_admin1</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050201-3" author="im-dev">
+        <loadData file="db/data/geo/cities15000.csv"
+                  tableName="geo_city"
+                  separator=","
+                  quotchar="&quot;"
+                  encoding="UTF-8">
+            <column name="geonames_id" type="NUMERIC"/>
+            <column name="country_iso2" type="STRING"/>
+            <column name="admin1_code" type="STRING"/>
+            <column name="name" type="STRING"/>
+            <column name="ascii_name" type="STRING"/>
+            <column name="population" type="NUMERIC"/>
+            <column name="latitude" type="NUMERIC"/>
+            <column name="longitude" type="NUMERIC"/>
+        </loadData>
+        <rollback>
+            <sql>DELETE FROM geo_city</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

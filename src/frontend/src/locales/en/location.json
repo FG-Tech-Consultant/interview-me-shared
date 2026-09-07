@@ -1,0 +1,8 @@
+{
+  "searchPlaceholder": "Type a city, region, or country",
+  "label": "Location",
+  "noResults": "No matches found — keep typing or use free-text",
+  "errorFallback": "Autocomplete unavailable — using free-text fallback",
+  "attribution": "Location data © GeoNames",
+  "attributionLink": "https://www.geonames.org/"
+}

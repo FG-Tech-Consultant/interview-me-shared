@@ -1,0 +1,54 @@
+{
+  "url": {
+    "canonical": "Canonical URL",
+    "preview": "Preview",
+    "copyButton": "Copy",
+    "copied": "Copied!"
+  },
+  "slug": {
+    "label": "URL slug",
+    "helper": "Lower-case letters, numbers, and hyphens only.",
+    "preview": "Preview",
+    "available": "Available",
+    "taken": "Taken",
+    "suggested": "Try \"{{suggested}}\"",
+    "saveTitle": "Update slug",
+    "saveSuccess": "Slug updated. Old URL will redirect for 30 days.",
+    "invalid": "Slug must match ^[a-z0-9](-?[a-z0-9])*$"
+  },
+  "filters": {
+    "status": "Status",
+    "workModel": "Work model",
+    "level": "Level",
+    "clearAll": "Clear filters",
+    "resultCount": "{{count}} of {{total}}",
+    "emptyState": "No jobs match the selected filters.",
+    "statusValues": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "CLOSED": "Closed",
+      "DRAFT": "Draft"
+    },
+    "workModelValues": {
+      "REMOTE": "Remote",
+      "HYBRID": "Hybrid",
+      "ONSITE": "On-site"
+    },
+    "levelValues": {
+      "JUNIOR": "Junior",
+      "MID": "Mid",
+      "SENIOR": "Senior",
+      "STAFF": "Staff",
+      "PRINCIPAL": "Principal"
+    }
+  },
+  "metrics": {
+    "cardTitle": "Engagement since launch",
+    "visits": "Visits",
+    "interviews": "Interviews",
+    "applications": "Applications"
+  },
+  "actions": {
+    "viewPublicJob": "View published job"
+  }
+}

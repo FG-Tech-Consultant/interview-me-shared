@@ -1,0 +1,31 @@
+{
+  "title": "Interview Me",
+  "tagline": "Sua carreira. Em tempo real, com IA.",
+  "subtitle": "Monte um currículo inteligente que conversa com recrutadores — ou publique vagas que entrevistam candidatos por você.",
+  "professional": {
+    "label": "Sou profissional",
+    "headline": "Monte um currículo vivo que se entrevista sozinho",
+    "bullets": [
+      "Perfil público com Career Assistant de IA embutido",
+      "Recrutadores conversam com seu currículo 24/7",
+      "Veja quem te visitou e o que perguntou"
+    ],
+    "primaryCta": "Criar meu perfil",
+    "secondaryCta": "Já tenho conta"
+  },
+  "company": {
+    "label": "Sou empresa",
+    "headline": "Publique vagas que entrevistam candidatos por você",
+    "bullets": [
+      "Geração de descrição de vaga com IA",
+      "Candidato conversa com a vaga e vê o score de fit",
+      "Alcance profissionais pelos perfis públicos deles"
+    ],
+    "primaryCta": "Cadastrar minha empresa",
+    "secondaryCta": "Já tenho conta"
+  },
+  "footer": {
+    "learnMore": "Quer saber mais?",
+    "aboutLink": "Como funciona"
+  }
+}

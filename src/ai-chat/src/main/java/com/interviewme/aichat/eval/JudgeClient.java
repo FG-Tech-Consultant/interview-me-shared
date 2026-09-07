@@ -1,0 +1,162 @@
+package com.interviewme.aichat.eval;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interviewme.aichat.client.LlmChatMessage;
+import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.service.LlmRouterService;
+import com.interviewme.aichat.service.RagasEvaluationService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * Spec 050 — the grading LLM, isolated behind one call.
+ *
+ * <p>Two things this fixes about the pre-050 judge:
+ *
+ * <ul>
+ *   <li><b>Independence.</b> The old judge went through the plain router, so the same
+ *       model that wrote the answer graded it. LLM judges favour their own generations,
+ *       which biases faithfulness upward exactly where it should catch problems.
+ *       {@code ai.eval.judge-provider} / {@code judge-model} pin a different grader.</li>
+ *   <li><b>Attribution.</b> Judge calls are tagged {@code RAGAS_EVAL} so they are
+ *       separable from conversation spend rather than inflating it.</li>
+ * </ul>
+ *
+ * <p>Replies are parsed as JSON. The old regex-over-prose approach silently returned an
+ * empty score map whenever the model varied its wording, and an empty map is
+ * indistinguishable from "the judge said nothing was wrong".
+ */
+@Component
+@Slf4j
+public class JudgeClient {
+
+    private final LlmRouterService llmRouter;
+    private final AiProperties aiProperties;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public JudgeClient(LlmRouterService llmRouter, AiProperties aiProperties) {
+        this.llmRouter = llmRouter;
+        this.aiProperties = aiProperties;
+    }
+
+    /** Model the judge is pinned to, or null when it follows the router's default. */
+    public String judgeModel() {
+        String model = aiProperties.getEval().getJudgeModel();
+        return (model == null || model.isBlank()) ? null : model;
+    }
+
+    /**
+     * Runs one grading call and returns the parsed JSON body.
+     *
+     * @return the parsed root node, or {@code null} if the call failed or the reply
+     *         held no JSON — callers must treat null as "not measured", never as zero
+     */
+    public JsonNode askJson(Long tenantId, String systemPrompt, String userPrompt) {
+        String raw;
+        try {
+            var result = llmRouter.completeWithRequestAudited(
+                tenantId, null, RagasEvaluationService.REQUEST_KIND,
+                blankToNull(aiProperties.getEval().getJudgeProvider()),
+                blankToNull(aiProperties.getEval().getJudgeModel()),
+                systemPrompt,
+                List.of(new LlmChatMessage("user", userPrompt)));
+            raw = result.response().content();
+        } catch (Exception e) {
+            log.warn("RAGAS judge call failed tenantId={}: {}", tenantId, e.toString());
+            return null;
+        }
+        return parseJson(raw);
+    }
+
+    /**
+     * Extracts the first JSON value from a model reply.
+     *
+     * <p>Models wrap JSON in prose or fenced code blocks even when told not to, so a
+     * strict parse would throw away otherwise valid gradings. Scans for the outermost
+     * balanced {@code {...}} or {@code [...]} instead.
+     */
+    JsonNode parseJson(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String candidate = raw.trim();
+        // Strip a ```json fence if present.
+        if (candidate.startsWith("```")) {
+            int firstNewline = candidate.indexOf('\n');
+            int closing = candidate.lastIndexOf("```");
+            if (firstNewline > 0 && closing > firstNewline) {
+                candidate = candidate.substring(firstNewline + 1, closing).trim();
+            }
+        }
+        String json = extractBalanced(candidate);
+        if (json == null) {
+            log.debug("RAGAS judge reply held no JSON: {}", abbreviate(candidate));
+            return null;
+        }
+        try {
+            return objectMapper.readTree(json);
+        } catch (Exception e) {
+            log.debug("RAGAS judge reply was not valid JSON: {}", abbreviate(json));
+            return null;
+        }
+    }
+
+    /** Returns the first balanced JSON object/array in {@code s}, ignoring braces inside strings. */
+    private static String extractBalanced(String s) {
+        int start = -1;
+        char open = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '{' || c == '[') {
+                start = i;
+                open = c;
+                break;
+            }
+        }
+        if (start < 0) {
+            return null;
+        }
+        char close = open == '{' ? '}' : ']';
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (c == '\\' && inString) {
+                escaped = true;
+                continue;
+            }
+            if (c == '"') {
+                inString = !inString;
+                continue;
+            }
+            if (inString) {
+                continue;
+            }
+            if (c == open) {
+                depth++;
+            } else if (c == close) {
+                depth--;
+                if (depth == 0) {
+                    return s.substring(start, i + 1);
+                }
+            }
+        }
+        return null; // unbalanced — truncated reply
+    }
+
+    private static String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s;
+    }
+
+    private static String abbreviate(String s) {
+        return s.length() <= 200 ? s : s.substring(0, 200) + "…";
+    }
+}

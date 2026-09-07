@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="224" viewBox="0 0 680 224" role="img">
+  <title>Indexação do perfil para RAG</title>
+  <desc>Fluxo: campo público salvo vira texto corrido, é dividido em chunks pai e filho, ganha embedding de 768 dimensões e é gravado no Postgres com pgvector e tsvector.</desc>
+  <style>
+    text { font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .th { font-size: 14px; font-weight: 500; fill: #F1EFE8; }
+    .ts { font-size: 12px; font-weight: 400; fill: #B4B2A9; }
+    .box { fill: #2C2C2A; stroke: #5F5E5A; stroke-width: 1; }
+    .arr { stroke: #B4B2A9; stroke-width: 1.5; fill: none; }
+    .c-purple rect { fill: #3C3489; stroke: #AFA9EC; stroke-width: 1; }
+    .c-purple .th { fill: #CECBF6; }
+    .c-purple .ts { fill: #AFA9EC; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#B4B2A9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="680" height="224" rx="12" fill="#1B1A18"/>
+
+  <rect x="40" y="40" width="200" height="54" rx="4" class="box"/>
+  <text x="140" y="62" class="th" text-anchor="middle">Campo público salvo</text>
+  <text x="140" y="80" class="ts" text-anchor="middle">skill, story, projeto…</text>
+
+  <rect x="260" y="40" width="190" height="54" rx="4" class="box"/>
+  <text x="355" y="62" class="th" text-anchor="middle">Texto corrido</text>
+  <text x="355" y="80" class="ts" text-anchor="middle">Skill: Java — 10 anos…</text>
+
+  <rect x="480" y="40" width="160" height="54" rx="4" class="box"/>
+  <text x="560" y="62" class="th" text-anchor="middle">Chunks pai / filho</text>
+  <text x="560" y="80" class="ts" text-anchor="middle">2000 / 500 chars</text>
+
+  <line x1="240" y1="67" x2="256" y2="67" class="arr" marker-end="url(#arrow)"/>
+  <line x1="450" y1="67" x2="476" y2="67" class="arr" marker-end="url(#arrow)"/>
+
+  <path d="M560 94 L560 122 L230 122 L230 146" class="arr" marker-end="url(#arrow)"/>
+
+  <g class="c-purple">
+    <rect x="130" y="150" width="200" height="54" rx="4"/>
+    <text x="230" y="172" class="th" text-anchor="middle">Embedding 768 dims</text>
+    <text x="230" y="190" class="ts" text-anchor="middle">prefixo search_document</text>
+  </g>
+
+  <rect x="390" y="150" width="210" height="54" rx="4" class="box"/>
+  <text x="495" y="172" class="th" text-anchor="middle">Postgres</text>
+  <text x="495" y="190" class="ts" text-anchor="middle">pgvector + tsvector (BM25)</text>
+
+  <line x1="330" y1="177" x2="386" y2="177" class="arr" marker-end="url(#arrow)"/>
+</svg>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 40 / Spec 040 — Career-assistant prompt slots for candidate-side features.
+
+      Adds 13 new AiPromptSlot entries to the ai_prompt_override registry by:
+        1. Widening slot_id column from VARCHAR(40) to VARCHAR(60) to accommodate
+           the longer career-assistant slot names (CAREER_CONTENT_STRATEGY = 24 chars,
+           CAREER_EXPERIENCE_REWRITE = 25 chars — both safely within 60).
+        2. Raising the max prompt length enforcement from 4096 to 32768 chars in
+           the application layer (AiPromptResolverService). No DB column change
+           needed — prompt_text is already TEXT (unbounded).
+
+      No seed rows are inserted here. Platform-default prompts live in
+      AiPromptDefaults.java and are resolved in-process by AiPromptResolverService.
+      Tenant-specific overrides are inserted by the admin UI at runtime.
+
+      New slots:
+        LINKEDIN_PROFILE_SCORER  — Module 30 (Audit & Scorer); replaces hardcoded prompt in LinkedInPromptService
+        CAREER_POSITIONING       — Module 20 (Positioning & Audience)
+        CAREER_HEADLINE          — Module 50 (Headline Generator)
+        CAREER_ABOUT             — Module 60 (About / Sobre Generator)
+        CAREER_EXPERIENCE_REWRITE — Module 70 + 160 (Experience-to-Impact + Metric Defensibility)
+        CAREER_KEYWORDS_ATS      — Module 80 (Skills, Keywords & ATS)
+        CAREER_FEATURED_CASES    — Module 90 (Featured & Case Studies)
+        CAREER_BANNER_PROMPTS    — Module 95 (LinkedIn Banner / Cover Generator)
+        CAREER_CV_BUILDER        — Module 100 (CV Builder)
+        CAREER_OUTREACH          — Module 110 (Candidate → Recruiter Outreach)
+        CAREER_INTERVIEW_PREP    — Module 120 (Interview Prep & STAR Bank)
+        CAREER_CONTENT_STRATEGY  — Module 130 (Content Strategy)
+        CAREER_GUARDIAN          — Module 140 + 160 (Voice & No-Fabrication Guardian)
+    -->
+
+    <changeSet id="20260628120000-1" author="wave-40">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <sqlCheck expectedResult="0">
+                    SELECT COUNT(*) FROM information_schema.columns
+                    WHERE table_name = 'ai_prompt_override'
+                      AND column_name = 'slot_id'
+                      AND character_maximum_length >= 60
+                </sqlCheck>
+            </not>
+        </preConditions>
+        <modifyDataType
+            tableName="ai_prompt_override"
+            columnName="slot_id"
+            newDataType="VARCHAR(60)"/>
+        <rollback>
+            <modifyDataType
+                tableName="ai_prompt_override"
+                columnName="slot_id"
+                newDataType="VARCHAR(40)"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

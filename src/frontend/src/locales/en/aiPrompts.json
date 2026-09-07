@@ -1,0 +1,42 @@
+{
+  "title": "AI Prompts",
+  "subtitle": "Customize the system prompts that drive every AI flow on the platform. Empty override = platform default.",
+  "loadError": "Failed to load prompt slots.",
+  "pickSlot": "Pick a slot on the left to view or edit its prompt.",
+  "platformDefault": "Platform default (read-only) — copy & adjust to start your override.",
+  "yourOverride": "Your override (max 32768 chars). Leave equal to default and Save to keep using the default.",
+  "save": "Save Override",
+  "saving": "Saving…",
+  "reset": "Reset to Default",
+  "revert": "Revert",
+  "resetDone": "Reset to default",
+  "badge": {
+    "customized": "Custom",
+    "default": "Default"
+  },
+  "groups": {
+    "recruiter": "Recruiter-side",
+    "career": "Career Assistant"
+  },
+  "slots": {
+    "JOB_DESCRIPTION": "Job description generator",
+    "SALARY_EXPLAINER": "Salary range explainer",
+    "FIT_CHAT_PERSONA": "Job-fit chat persona",
+    "AGENT_DISAMBIGUATION": "Agent name validator",
+    "LINKEDIN_POST_DRAFT": "LinkedIn post draft",
+    "COLD_OUTREACH": "Cold-outreach message",
+    "LINKEDIN_PROFILE_SCORER": "LinkedIn profile scorer (Audit & Scorer)",
+    "CAREER_POSITIONING": "Positioning & audience analysis",
+    "CAREER_HEADLINE": "Headline generator",
+    "CAREER_ABOUT": "About / Sobre generator",
+    "CAREER_EXPERIENCE_REWRITE": "Experience-to-impact rewriter",
+    "CAREER_KEYWORDS_ATS": "Keywords, skills & ATS",
+    "CAREER_FEATURED_CASES": "Featured & case studies",
+    "CAREER_BANNER_PROMPTS": "LinkedIn banner generator",
+    "CAREER_CV_BUILDER": "CV tailor & ATS hardener",
+    "CAREER_OUTREACH": "Candidate outreach messages",
+    "CAREER_INTERVIEW_PREP": "Interview prep & STAR bank",
+    "CAREER_CONTENT_STRATEGY": "Content strategy & post writer",
+    "CAREER_GUARDIAN": "Voice & no-fabrication guardian"
+  }
+}

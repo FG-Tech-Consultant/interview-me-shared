@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 050 — short content hash of the prompt TEMPLATE behind each call, so
+        RAGAS scores (rag_audit) and spend (llm_usage_event) can be attributed to a
+        prompt revision. Nullable by design: legacy rows predate the hash, and RAG
+        side-calls (HyDE rewrite, rerank) have no versioned template.
+    -->
+    <changeSet id="20260819033019-1" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="rag_audit" columnName="prompt_hash"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="rag_audit">
+            <column name="prompt_hash" type="VARCHAR(16)"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="rag_audit" columnName="prompt_hash"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260819033019-2" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="llm_usage_event" columnName="prompt_hash"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="llm_usage_event">
+            <column name="prompt_hash" type="VARCHAR(16)"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="llm_usage_event" columnName="prompt_hash"/>
+        </rollback>
+    </changeSet>
+
+    <!--
+        The whole point of the column is "group scores by prompt revision over a time
+        window", so index it the way that query reads.
+    -->
+    <changeSet id="20260819033019-3" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="rag_audit" indexName="idx_rag_audit_tenant_prompt_hash_created"/>
+            </not>
+        </preConditions>
+
+        <createIndex tableName="rag_audit" indexName="idx_rag_audit_tenant_prompt_hash_created">
+            <column name="tenant_id"/>
+            <column name="prompt_hash"/>
+            <column name="created_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="rag_audit" indexName="idx_rag_audit_tenant_prompt_hash_created"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/interview_me}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Demo hardening 2026-06-25 — mirror prod so the DEV load test is representative.
+      maximum-pool-size: ${DB_POOL_MAX:60}
+      minimum-idle: ${DB_POOL_MIN:5}
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:30000}
+  jpa:
+    show-sql: true
+
+ai:
+  # Placeholders, not hardcoded values — this profile-specific doc SHADOWS the
+  # ${...} funnels in application.yml, so a literal here silently discards the
+  # container env (OLLAMA_BASE_URL pointed at interview-me-ollama but embeds
+  # were hitting localhost inside the container → empty retrieval on all of DEV).
+  default-provider: ${AI_DEFAULT_PROVIDER:ollama}
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    chat-model: ${OLLAMA_CHAT_MODEL:qwen2.5:7b}
+
+test:
+  cleanup:
+    api-key: test-cleanup-secret-key-dev
+
+# Spec 037 — flip the LLM-failure test harness ON for DEV. PROD inherits the
+# default-false from application.yml. Boot guardrail will abort JVM startup
+# if prod profile is somehow loaded with this flag true.
+app:
+  test:
+    llm-fake:
+      enabled: true
+
+logging:
+  level:
+    com.interviewme: DEBUG
+    org.springframework.security: DEBUG

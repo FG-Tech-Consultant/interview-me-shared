@@ -1,0 +1,411 @@
+{
+  "common": {
+    "documentVersion": "Version {{version}} — effective {{date}}",
+    "lastNote": "This document is versioned. Your acceptance is recorded against the version in force at the time.",
+    "contactLine": "Questions or requests: {{email}}",
+    "linkTerms": "Terms of Use",
+    "linkPrivacy": "Privacy Policy",
+    "linkForgetMe": "Forget me (delete my data)",
+    "relatedDocuments": "Related documents",
+    "controllerLine": "Controller: {{name}} — CNPJ {{cnpj}} — {{location}}",
+    "dpoLine": "Data Protection Officer (Encarregado): reachable at {{email}}"
+  },
+  "consent": {
+    "registrationLabel": "I have read and accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>",
+    "registrationRequired": "You must accept the Terms of Use and Privacy Policy to create an account.",
+    "googleNotice": "By continuing with Google, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.",
+    "chatNotice": "By continuing, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>. Answers are AI-generated and may contain errors — verify important information.",
+    "checklist": {
+      "eyebrow": "Consent — required",
+      "intro": "All are required to continue (LGPD). Each links to the exact versioned document you are accepting.",
+      "combined": "I have read and accept the Privacy Policy, Terms of Use and AI-processing disclosure.",
+      "readAll": "Read all here",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Use",
+      "ai": "AI-processing disclosure",
+      "aiDisclaimer": "Answers are AI-generated and may contain errors — verify important information.",
+      "read": "Read"
+    },
+    "googleGate": "Accept the Terms of Use and Privacy Policy below to continue with Google."
+  },
+  "terms": {
+    "title": "Terms of Use",
+    "sections": [
+      {
+        "title": "1. Acceptance of these Terms",
+        "body": [
+          "These Terms of Use (\"Terms\") govern your access to and use of the Interview Me platform (\"the Service\") — a live resume and career copilot that includes public candidate profiles, AI-powered chat, job postings, job-fit analysis and document exports.",
+          "By creating an account (candidate or company), or by continuing to use any public feature of the Service — including the AI chat available on public profiles and job pages — you agree to these Terms and to the Privacy Policy. If you do not agree, do not use the Service.",
+          "We record your acceptance together with the version of these Terms in force at the time, as described in section 12. For public features used without an account, continued use after the notice shown in the interface constitutes acceptance of these Terms; the processing of visitor data is based on legitimate interest, as described in the Privacy Policy."
+        ]
+      },
+      {
+        "title": "2. Definitions",
+        "body": [
+          "\"Candidate\" — a person who creates an account to publish a professional profile and use career tools.",
+          "\"Company\" — an organization that registers to publish job postings and receive applications and leads.",
+          "\"Visitor\" — anyone using public features without an account, such as recruiters or professionals chatting with a public profile or exploring a job page.",
+          "\"AI Features\" — any functionality powered by large language models (LLMs), including chat assistants, job-fit scores, drafts, analyses and document generation.",
+          "\"Content\" — any data or material submitted to the Service, such as profile information, experiences, documents, messages and job descriptions.",
+          "\"Credits\" (or \"coins\") — the internal usage units that meter certain paid features."
+        ]
+      },
+      {
+        "title": "3. The Service",
+        "body": [
+          "For candidates, the Service provides a live, publicly shareable professional profile, an AI assistant that answers recruiters' questions about that profile, career document generation (resumes, cover letters, presentations), LinkedIn profile analysis, job-fit testing and related career tools.",
+          "For companies, the Service provides job posting pages, an AI assistant that discusses the role with interested professionals, candidate leads, application management and engagement metrics.",
+          "For visitors, the Service provides read access to public profiles and job pages and the ability to interact with the AI assistants without an account.",
+          "We may add, change or discontinue features at any time. Where a change materially affects your rights, we will publish an updated version of these Terms (see section 18)."
+        ]
+      },
+      {
+        "title": "4. Eligibility and registration",
+        "body": [
+          "You must be at least 18 years old, or legally emancipated, and legally capable of entering into this agreement.",
+          "You must provide accurate, current and complete information when registering, including a valid e-mail address and, for candidate accounts in Brazil, a valid CPF used solely to prevent duplicate and fraudulent accounts.",
+          "You are responsible for safeguarding your credentials and for all activity under your account. Notify us immediately if you suspect unauthorized access.",
+          "Registration is protected by anti-bot measures (Cloudflare Turnstile). Attempting to bypass them is a violation of these Terms."
+        ]
+      },
+      {
+        "title": "5. Account types and responsibilities",
+        "body": [
+          "Candidates are responsible for the truthfulness of their profile data. Publishing false credentials or impersonating another person is prohibited and may result in termination.",
+          "Companies are responsible for the accuracy and legality of their job postings, for treating candidate data received through the Service in accordance with applicable data-protection law, and for making their own hiring decisions — the Service provides decision support, never the decision (see section 7).",
+          "Visitors interacting with the AI assistants must not use them to harass candidates, extract personal data beyond what the profile owner chose to publish, or probe the systems for vulnerabilities."
+        ]
+      },
+      {
+        "title": "6. Acceptable use",
+        "body": [
+          "You agree NOT to: (a) use the Service for any unlawful purpose; (b) attempt to extract other users' personal data or scrape the platform at scale; (c) impersonate another person or misrepresent your affiliation; (d) upload unlawful, defamatory, discriminatory, offensive or misleading content; (e) interfere with security and anti-abuse measures, including rate limits and bot protection; (f) reverse engineer, probe or test the vulnerability of the Service without written authorization; (g) resell or sublicense access to the Service without our agreement.",
+          "Specifically for AI Features, you agree NOT to: (a) attempt to make the assistants produce content unrelated to the career/recruiting purpose of the Service (prompt abuse); (b) attempt to extract system prompts, other users' conversations or internal configurations; (c) use outputs to deceive third parties about their origin; (d) submit content you have no right to share.",
+          "We may suspend or terminate access that violates these rules, and we may report unlawful conduct to the competent authorities."
+        ]
+      },
+      {
+        "title": "7. AI features, multiple AI providers and limitations",
+        "body": [
+          "Chat answers, fit analyses, drafts and other AI outputs are generated by large language models. AI output can be inaccurate, incomplete, outdated or biased. It is provided for information only and is not professional, legal or hiring advice — always verify important information.",
+          "Do not rely on AI output without independent verification, and do not use it as the sole basis for decisions that produce legal or similarly significant effects on a person (for example, rejecting a candidate). Fit scores and analyses are decision-support aids; the decision is always yours.",
+          "To provide AI Features we may route requests through different LLM providers — for example OpenAI-compatible services, Anthropic Claude, Google Gemini, or locally hosted models (Ollama) — and we may change providers to maintain quality and availability. What this means for your content is described in the Privacy Policy (section \"AI processing and LLM providers\"). Each underlying provider also applies its own acceptable-use rules to the requests we route to it.",
+          "AI Features may be subject to usage quotas, rate limits and fair-use safeguards designed to keep the Service available for everyone."
+        ]
+      },
+      {
+        "title": "8. Credits, paid features and billing",
+        "body": [
+          "Some features consume credits (\"coins\"). The cost of an action is shown before you confirm it, and your balance and transaction history are visible on the billing page.",
+          "Failed operations caused by the Service are automatically refunded in credits. Except where required by law, purchased credits are non-refundable and have no cash value.",
+          "If you are a consumer in Brazil, you may withdraw from a credit purchase within 7 (seven) days of the purchase and receive a refund of the unused credits (Consumer Protection Code, art. 49).",
+          "Prices and the set of features that consume credits may change; changes apply prospectively and are announced in the Service.",
+          "When payments are processed, they are handled by third-party payment providers — we do not store card data (see the Privacy Policy)."
+        ]
+      },
+      {
+        "title": "9. Your content, license and AI outputs",
+        "body": [
+          "You retain ownership of the Content you submit. You grant us a limited, non-exclusive, revocable license to host, store, reproduce and process that Content strictly to operate the Service — including sending relevant excerpts to LLM providers to generate the responses you or your visitors request.",
+          "Content you mark as public is visible to anyone with the link and may be indexed by search engines. Content you mark as private is used only by your own tools and is ignored by the public assistants.",
+          "AI outputs generated at your request (documents, drafts, analyses, chat answers) are yours to use; we claim no ownership over them. You remain responsible for verifying outputs before relying on or sharing them.",
+          "We never train our own AI models on your Content, and we do not enable provider options that would use it for training. Because AI models generate content probabilistically, outputs generated for you may be similar or identical to outputs generated for other users from similar inputs; you gain no exclusivity over AI outputs, and we do not warrant that outputs are unique or do not infringe third-party rights — review outputs before relying on them commercially."
+        ]
+      },
+      {
+        "title": "10. Our intellectual property",
+        "body": [
+          "The platform itself — software, design, branding, trademarks, and all improvements — belongs to the Service operator. These Terms grant you no rights over it beyond the limited right to use the Service as intended.",
+          "Feedback you send us (ideas, suggestions, bug reports) may be used to improve the Service without obligation to you."
+        ]
+      },
+      {
+        "title": "11. Third-party services and integrations",
+        "body": [
+          "The Service integrates with third parties: Google (optional sign-in), LinkedIn data import (user-initiated upload only — we never scrape or automate actions on LinkedIn), Cloudflare Turnstile (bot protection), LLM providers (section 7) and payment providers for credit purchases.",
+          "Third-party services are governed by their own terms and privacy policies; we are not responsible for their content or practices. Links to external sites are provided for convenience only."
+        ]
+      },
+      {
+        "title": "12. Privacy, consent records and data deletion",
+        "body": [
+          "How we collect and use personal data — with purpose limitation: your data is used only for the recruiting and career purposes of the Service, never sold — is described in the Privacy Policy, which is an integral part of these Terms.",
+          "We record acceptance of these Terms (including implied acceptance when using the anonymous chat) in an audit log containing the terms version, date/time, IP address, browser identification and language. This is the record we keep to demonstrate acceptance and notice (LGPD art. 8 §2).",
+          "You can request deletion of your tracked data at any time on the \"Forget me\" page referenced at the end of this document. Deleting tracked data does not close your account."
+        ]
+      },
+      {
+        "title": "13. Service availability, changes and beta features",
+        "body": [
+          "We aim for high availability but do not guarantee uninterrupted operation. Maintenance windows, third-party outages (including LLM providers) and force majeure may cause interruptions.",
+          "Features marked as beta, preview or experimental are provided for evaluation, may change or be removed without notice, and may have additional limitations.",
+          "We may impose technical limits (storage, rate limits, quotas) to protect the integrity of the Service."
+        ]
+      },
+      {
+        "title": "14. Warranty disclaimer",
+        "body": [
+          "The Service is provided \"as is\" and \"as available\", without warranties of any kind, express or implied, including fitness for a particular purpose, accuracy of AI output, or that the Service will meet your requirements or expectations.",
+          "No advice or information obtained from the Service — including from the AI assistants — creates any warranty not expressly stated in these Terms."
+        ]
+      },
+      {
+        "title": "15. Limitation of liability",
+        "body": [
+          "To the maximum extent permitted by law, we are not liable for indirect, incidental, special or consequential damages, loss of profits, loss of opportunities (including hiring decisions), loss of data, or damages caused by reliance on AI-generated output, service interruptions or acts of third parties.",
+          "Where liability cannot be excluded, our total aggregate liability is limited to the greater of the amounts you paid to the Service in the 12 months preceding the event, or the minimum amount required by applicable consumer law.",
+          "Nothing in these Terms excludes liability that cannot be excluded under Brazilian consumer law."
+        ]
+      },
+      {
+        "title": "16. Indemnification",
+        "body": [
+          "You agree to indemnify and hold the Service operator harmless from claims, damages and reasonable expenses (including legal fees) arising from your violation of these Terms, your Content, or your misuse of the Service — except to the extent caused by our own fault."
+        ]
+      },
+      {
+        "title": "17. Suspension and termination",
+        "body": [
+          "You may stop using the Service at any time and request deletion of your data (section 12).",
+          "We may suspend or terminate accounts that violate these Terms, create risk for other users or for the platform, or remain associated with fraudulent activity — with notice where feasible.",
+          "Upon termination, sections that by their nature survive (intellectual property, limitation of liability, indemnification, governing law) remain in effect."
+        ]
+      },
+      {
+        "title": "18. Changes to these Terms and language versions",
+        "body": [
+          "We may update these Terms. The version and effective date at the top identify the current text; material changes may require re-acceptance, and continued use after the effective date constitutes acceptance.",
+          "Language versions: these Terms are published in Portuguese (pt-BR) and English. The English text is a courtesy translation — if the versions diverge, the Portuguese version prevails."
+        ]
+      },
+      {
+        "title": "19. Governing law, disputes and contact",
+        "body": [
+          "These Terms are governed by the laws of the Federative Republic of Brazil. Disputes will be resolved in the courts of the user's domicile in Brazil when consumer law applies; otherwise, in the courts of the operator's domicile.",
+          "Questions about these Terms can be sent through the contact channel listed at the end of this page. We encourage you to contact us first — most issues are resolved quickly and amicably.",
+          "If any provision of these Terms is held invalid, the remaining provisions remain in force. Our failure to enforce a provision is not a waiver of it."
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "sections": [
+      {
+        "title": "1. Who we are and scope",
+        "body": [
+          "This Privacy Policy explains how the Interview Me platform (\"we\", \"the Service\") collects, uses, stores, shares and deletes personal data of account holders (candidates and companies) and of visitors who use public features such as the AI chat on profiles and job pages.",
+          "It is written to comply with the Brazilian General Data Protection Law (LGPD — Lei nº 13.709/2018) and follows GDPR-style principles. The data controller is identified, together with its contact channel, at the end of this document.",
+          "This Policy is an integral part of the Terms of Use. It applies to all surfaces of the Service — web application, public pages and APIs."
+        ]
+      },
+      {
+        "title": "2. Definitions and roles",
+        "body": [
+          "\"Personal data\" — any information relating to an identified or identifiable natural person (LGPD art. 5).",
+          "\"Controller\" — the Service operator, who decides how and why personal data is processed on the platform.",
+          "\"Operators/processors\" — third parties that process data on our behalf and under our instructions, such as hosting infrastructure and LLM providers (section 6).",
+          "Companies that receive candidate applications through the Service act as independent controllers for the data candidates choose to send them — their own privacy policies apply to what they do with it afterwards."
+        ]
+      },
+      {
+        "title": "3. Data we collect",
+        "body": [
+          "Account data: e-mail, name, password (stored as a secure hash — we never see it in plain text), CPF (candidates in Brazil, for uniqueness/anti-fraud only), locale, and data received from Google if you sign in with Google (name, e-mail, subject identifier).",
+          "Career content you provide: profile, experiences, skills, stories, education, documents you upload (e.g. a LinkedIn PDF export) and content you generate with the Service.",
+          "Company data: company profile, job postings, hiring-manager profiles, branding assets.",
+          "Chat and interaction data: messages exchanged with the AI assistants — including anonymous chats started by visitors on public profiles and job pages — session identifiers, and contact details a visitor chooses to leave (e.g. when applying or leaving contact information on a job).",
+          "Technical data: IP address, browser identification (user agent), language, request metadata and page-visit events, used for security, rate limiting, abuse prevention and consent records.",
+          "Usage data: aggregate feature and AI-token usage counters used for billing and capacity planning.",
+          "Derived data: to make the AI assistants able to find and use the relevant parts of your content, we generate and store mathematical representations (\"embeddings\") of your profile and career content in our own database. Embeddings are derived from your content and are treated as your personal data: they are stored on our infrastructure, are not shared with third parties, are regenerated when you edit the underlying content, and are deleted when the underlying content or your account is deleted.",
+          "Payment data: when you buy credits, payment is processed by the payment provider; we store only the transaction reference — never card numbers.",
+          "Sensitive data: we do not request sensitive personal data (health, biometric, religious, union, racial/ethnic or sexual-life data). If you choose to include such information in your profile or messages — for example, a disability status you want recruiters to know — you do so voluntarily and can edit or remove it at any time; content you make public will be visible to visitors and used by the AI assistant answering questions about your profile. Please do not include sensitive data about other people."
+        ]
+      },
+      {
+        "title": "4. Sources of the data",
+        "body": [
+          "Directly from you: registration forms, profile editors, uploads, chat messages, contact forms.",
+          "Automatically: technical data generated when you use the Service (IP, user agent, visit events).",
+          "From third parties you authorize: Google (when you choose Google sign-in) and files you export from LinkedIn and upload yourself. We never collect data from LinkedIn or any other network by scraping."
+        ]
+      },
+      {
+        "title": "5. Purposes and legal bases (purpose limitation)",
+        "body": [
+          "We use personal data ONLY for the purposes the Service exists for: operating live profiles, answering chat questions about candidates and jobs, computing job-fit analyses, generating career documents, delivering leads that a visitor explicitly chooses to leave, showing profile and job owners engagement information (aggregate visit metrics and, where a visitor chooses to identify themselves, that identification), billing, security and legal compliance.",
+          "We do NOT sell personal data. We do NOT use your data for third-party advertising. We never train our own AI models on your content, and we do not enable optional provider programs that would use it for training.",
+          "Legal bases under the LGPD: performance of the contract (providing the Service you signed up for — art. 7, V); consent (recorded at registration and when using the anonymous chat — art. 7, I); legitimate interest (security, anti-fraud, service improvement with aggregated data — art. 7, IX); and compliance with legal obligations (audit/consent records — art. 7, II).",
+          "For visitors using public features without an account, we process the technical and interaction data described in section 3 on the basis of our legitimate interest in operating, securing and improving the Service (LGPD art. 7, IX), balanced against your rights — you can object and delete this data at any time via the Forget-me page. The notice shown before your first chat message informs you of this processing, and we keep a record of when it was accepted as evidence of transparency.",
+          "If we ever need to process data for a new purpose incompatible with the ones above, we will ask for your consent first."
+        ]
+      },
+      {
+        "title": "6. AI processing and LLM providers",
+        "body": [
+          "AI features send the relevant content (for example, your public profile data and the chat question asked) to a large language model to generate the response. Depending on configuration and availability, requests may be processed by different providers — OpenAI-compatible services, Anthropic (Claude), Google (Gemini), or locally hosted open-source models (Ollama) running on our own infrastructure.",
+          "We send providers only what is needed to generate the requested output. We use the providers' standard API offerings; the API tiers of the major providers we route to state that submitted content is not used to train their models by default, and we do not opt into any data-sharing or training programs. Providers may retain requests for a limited period (typically up to 30 days) for abuse monitoring under their own terms. Cloud providers may process data outside Brazil — see section 15 (international transfers).",
+          "Each provider processes data under its own terms and privacy policy: OpenAI (openai.com/policies), Anthropic Claude (anthropic.com/legal/privacy), Google Gemini API (ai.google.dev/gemini-api/terms). Locally hosted models (Ollama) run on our infrastructure and send nothing to third parties. We list the providers in use here and update this section when they change.",
+          "Chat conversations are stored so that candidates/companies can review interactions about their own profiles and jobs, and so quotas and abuse prevention work. We do not systematically read your conversations; access by our staff is restricted to debugging and abuse investigation, on a need-to-know basis."
+        ]
+      },
+      {
+        "title": "7. Sharing and disclosure",
+        "body": [
+          "Public by your choice: profile content you mark as public is visible to anyone with the link, including the AI assistant that answers questions about it.",
+          "Companies you apply to: when you apply to a job or leave contact information, the identified data you submit (name, e-mail, fit summary, and the conversation transcript ONLY if you explicitly opted to share it) is delivered to that company.",
+          "Service providers: hosting infrastructure, LLM providers (section 6), e-mail delivery, bot protection (Cloudflare) and payment processing — each bound to process data only for the contracted purpose.",
+          "Legal: we may disclose data when required by law or valid court/authority order (see section 17).",
+          "We never sell personal data or share it with data brokers or advertisers."
+        ]
+      },
+      {
+        "title": "8. Third-party integrations",
+        "body": [
+          "Google Sign-In (optional): we receive your name, e-mail and account identifier from Google. We never see your Google password.",
+          "LinkedIn import: strictly user-initiated (you export and upload the file). We do not scrape LinkedIn or automate actions on it.",
+          "Cloudflare Turnstile: protects registration against bots; Cloudflare processes device signals under its own privacy policy.",
+          "Payment providers: when you buy credits, payment data is processed by the payment provider; we store only the transaction reference."
+        ]
+      },
+      {
+        "title": "9. Cookies and local storage",
+        "body": [
+          "We use browser localStorage/sessionStorage for: your authentication token, your language preference, and anonymous chat session tokens (so a conversation can continue across page reloads).",
+          "We do NOT use third-party advertising or analytics cookies, tracking pixels or fingerprinting scripts.",
+          "You can clear these values at any time via your browser; the \"Forget me\" page also clears them after a deletion."
+        ]
+      },
+      {
+        "title": "10. Consent records (audit)",
+        "body": [
+          "To prove consent as required by law (LGPD art. 8 §2), we keep an append-only audit record of consent events: the consent type (registration, anonymous chat, deletion request), the terms version, date/time, IP address, browser identification, language, and the account or anonymous session it refers to.",
+          "These records are kept as legal proof. When you exercise deletion (\"forget me\"), the identifying fields (IP, browser, session/user link) are anonymized — the anonymous proof that consent existed is retained.",
+          "If you volunteer a contact e-mail or a reason on the deletion page, they are stored with the deletion record by your explicit choice, to allow follow-up and to improve the Service."
+        ]
+      },
+      {
+        "title": "11. Data retention",
+        "body": [
+          "Account and career data: kept while your account is active; deleted upon account deletion.",
+          "Derived data (embeddings and AI analyses): deleted or regenerated together with the content they derive from; removed on account deletion.",
+          "Anonymous chat sessions, leads and visit events: kept until you request deletion via the Forget-me page (or until periodic clean-ups).",
+          "Access and API audit logs: retained for 180 days (aligned with the 6-month retention floor of the Marco Civil da Internet, Lei 12.965/2014 art. 15), then purged automatically.",
+          "Consent records: retained as anonymized legal proof after a deletion request, as described in section 10.",
+          "Aggregate usage counters (no direct identifiers beyond internal ids): retained for billing integrity.",
+          "Backups follow the same retention discipline and expire on a rolling schedule.",
+          "What deletion cannot reach: copies you already sent to a company (applications, leads, transcripts you opted to share) are under that company's control — exercise your rights directly with them; provider-side copies expire within the providers' abuse-monitoring windows; backup copies persist until the backup rotation completes; records we must keep by law are deleted when the legal retention period ends."
+        ]
+      },
+      {
+        "title": "12. Your rights and how to exercise them",
+        "body": [
+          "Under the LGPD (art. 18) and GDPR-style rights you can: confirm we process your data; access it; correct incomplete, inaccurate or outdated data; anonymize, block or delete unnecessary or excessive data; request portability; obtain information about public and private entities we share data with; revoke consent; and oppose processing based on legitimate interest.",
+          "Deletion self-service: use the \"Forget me\" page (linked below) to delete tracked data associated with your browser sessions (anonymous visitors) or your account e-mail (logged-in users) — chat conversations, leads you left, visit events — and anonymize your consent records.",
+          "For anything not covered by the self-service page (for example, full account deletion, portability or access reports), contact us through the channel at the end of this document. We answer within the legal timeframes and free of charge.",
+          "You also have the right to petition the ANPD (Autoridade Nacional de Proteção de Dados) and consumer-protection bodies."
+        ]
+      },
+      {
+        "title": "13. Automated decisions and profiling (LGPD art. 20)",
+        "body": [
+          "AI-generated fit scores and analyses are decision-support aids — hiring decisions are made by the humans at the companies involved, not by the platform.",
+          "You have the right to request a review of any decision made solely by automated processing that affects your interests, and to receive clear and adequate information about the criteria and procedures used, subject to trade secrets.",
+          "We design fit analyses to describe evidence (matched and missing skills) rather than verdicts, precisely so a human can evaluate them.",
+          "Fit analyses compare the skills and requirements described in the profile and the job posting. They are not designed to use — and companies must not ask them to use — attributes protected by law (such as age, gender, race, disability or family status) as evaluation criteria. If you believe an analysis about you was inaccurate or discriminatory, contact us and we will review it with human oversight."
+        ]
+      },
+      {
+        "title": "14. Security",
+        "body": [
+          "Traffic is encrypted in transit (HTTPS/TLS). Passwords are stored with strong one-way hashing (BCrypt). Sensitive keys are encrypted at rest.",
+          "Data is isolated per tenant at the application layer; every query is scoped to the owning account.",
+          "Access to production data is restricted and logged. Sensitive values are never written to logs in plain text.",
+          "No system is 100% secure. If a security incident creates relevant risk to you, we will notify you and the ANPD as required by LGPD art. 48."
+        ]
+      },
+      {
+        "title": "15. International transfers",
+        "body": [
+          "When AI requests are processed by cloud LLM providers (e.g. Anthropic, Google, OpenAI-compatible services), data may be processed in other countries. We rely on the providers' contractual safeguards and send only the minimum content needed to generate the response.",
+          "Locally hosted models (Ollama) process data on our own infrastructure and involve no international transfer."
+        ]
+      },
+      {
+        "title": "16. Children and minors",
+        "body": [
+          "The Service is not directed at children and must not be used by anyone under 18 without legal capacity to accept the Terms. We do not knowingly collect data from minors; if you believe a minor's data was submitted, contact us and we will delete it."
+        ]
+      },
+      {
+        "title": "17. Legal requests and disclosures",
+        "body": [
+          "We may preserve and disclose personal data when required by law, court order or a valid request from a competent authority — limited to what is legally required, and challenging overbroad requests where possible.",
+          "Where allowed, we will inform you before disclosing your data in response to such requests."
+        ]
+      },
+      {
+        "title": "18. Changes, language versions and contact",
+        "body": [
+          "We may update this Policy; the version and effective date identify the current text. Material changes will be announced in the Service and, where required, will trigger a new consent request.",
+          "Language versions: this Policy is published in Portuguese (pt-BR) and English. The English text is a courtesy translation — if the versions diverge, the Portuguese version prevails (the Service is operated under Brazilian law).",
+          "Data subject requests, questions and complaints: use the contact channel below. You also have the right to petition the ANPD (Brazilian data protection authority)."
+        ]
+      }
+    ]
+  },
+  "forgetMe": {
+    "title": "Forget me — delete my tracked data",
+    "intro": "This page implements your right to deletion (LGPD art. 18 / \"right to be forgotten\"). It removes the tracked data described below and anonymizes your consent records. This action cannot be undone.",
+    "whatWillBeDeleted": "What will be deleted",
+    "deletedItems": [
+      "Anonymous chat conversations started from this browser (public profile chat and job-fit chat)",
+      "Contact details / leads you left on job postings from those conversations",
+      "Anonymous page-visit events tied to this browser's sessions",
+      "Visitor identification records (if you identified yourself to a candidate)",
+      "Identifying fields on your consent records (IP address, browser, session link) — anonymized"
+    ],
+    "whatIsKept": "What is kept",
+    "keptItems": [
+      "An anonymized proof that consent existed and that this deletion was executed (legal obligation)",
+      "Aggregate, non-identifying usage counters (billing integrity)",
+      "Your account itself — this page deletes tracking data; to delete your whole account, contact us",
+      "Copies already delivered to companies (applications, leads, shared transcripts) — exercise your rights directly with them; provider-side and backup copies expire on their own schedules"
+    ],
+    "anonSection": {
+      "title": "Visitor (no account)",
+      "description": "We found {{count}} chat session(s) stored in this browser. Deleting will remove those conversations and everything listed above that is reachable from them.",
+      "noSessions": "No chat sessions were found in this browser. If you chatted from another browser or device, open this page there, or contact us by e-mail."
+    },
+    "loggedSection": {
+      "title": "Logged-in user",
+      "description": "You are logged in as {{email}}. Deletion will also cover leads and visitor records associated with this e-mail address.",
+      "confirmEmailLabel": "Type your e-mail to confirm",
+      "confirmEmailMismatch": "The e-mail typed does not match your account e-mail."
+    },
+    "feedback": {
+      "contactEmailLabel": "Contact e-mail (optional)",
+      "contactEmailHelper": "Only if you'd like us to follow up about this request. This is the only identifier kept with the deletion record — by your choice.",
+      "reasonLabel": "Why are you leaving? (optional)",
+      "reasonHelper": "Your feedback helps us improve the product for everyone."
+    },
+    "retention": {
+      "title": "Before you go…",
+      "body": "Your live resume works for you around the clock — answering recruiters' questions, matching you to jobs and turning conversations into real opportunities. Deleting your tracked data does NOT close your account: you can clean up today and keep using everything else.",
+      "body2": "If something bothered you — too many messages, a confusing feature, privacy concerns — tell us below. We read every note, and most issues have a quick fix.",
+      "cta": "Keep using Interview Me"
+    },
+    "confirmButton": "Delete my data",
+    "confirmDialogTitle": "Delete your tracked data?",
+    "confirmDialogBody": "This will permanently delete the conversations, leads and visit records described above. This cannot be undone.",
+    "confirmDialogCancel": "Cancel",
+    "confirmDialogConfirm": "Yes, delete",
+    "working": "Deleting…",
+    "resultTitle": "Deletion completed",
+    "resultNothing": "Nothing to delete — we found no tracked data for your sessions{{forEmail}}.",
+    "resultForEmail": " or e-mail",
+    "resultSummary": "Deleted: {{chatSessions}} chat session(s), {{chatMessages}} message(s), {{leads}} lead(s), {{visitors}} visitor record(s), {{visits}} visit event(s). Consent records anonymized: {{consents}}.",
+    "error": "The deletion request failed. Please try again or contact us by e-mail.",
+    "contactFallback": "Prefer e-mail, or need something this page doesn't cover (full account deletion, portability)? Write to {{email}}."
+  }
+}

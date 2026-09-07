@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 26 — spec 018-google-oauth-signin
+        Adds a Google `sub` claim column to users so we can identify Google
+        federated identities, and relaxes password_hash to nullable for
+        Google-only users (no local password).
+    -->
+
+    <changeSet id="20260506034244-1" author="im-dev">
+        <comment>Wave 26: add users.google_subject_id (nullable, partial-unique).</comment>
+
+        <addColumn tableName="users">
+            <column name="google_subject_id" type="VARCHAR(64)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+
+        <!--
+            Postgres partial unique index: many NULLs allowed (email/password
+            users), but every non-null `sub` is globally unique. This gives us
+            cross-tenant isolation by construction — Google `sub` is a global
+            identifier in Google's namespace; a hijack from tenant A cannot
+            collide with tenant B.
+        -->
+        <sql>
+            CREATE UNIQUE INDEX idx_users_google_subject_id
+                ON users (google_subject_id)
+                WHERE google_subject_id IS NOT NULL;
+        </sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS idx_users_google_subject_id;</sql>
+            <dropColumn tableName="users" columnName="google_subject_id"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506034244-2" author="im-dev">
+        <comment>Wave 26: relax users.password_hash to nullable for Google-only users.</comment>
+
+        <dropNotNullConstraint tableName="users" columnName="password_hash"/>
+
+        <rollback>
+            <!--
+                Restoring NOT NULL is only safe if no NULL rows exist.
+                In practice this rollback should not be run while any
+                Google-only users exist; document for runbook.
+            -->
+            <addNotNullConstraint tableName="users" columnName="password_hash"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

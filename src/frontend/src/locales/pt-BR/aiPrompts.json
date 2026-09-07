@@ -1,0 +1,42 @@
+{
+  "title": "Prompts de IA",
+  "subtitle": "Personalize os prompts de sistema usados em cada fluxo de IA da plataforma. Sem override = padrão da plataforma.",
+  "loadError": "Falha ao carregar os slots de prompt.",
+  "pickSlot": "Selecione um slot à esquerda para ver ou editar o prompt.",
+  "platformDefault": "Padrão da plataforma (somente leitura) — copie e ajuste para criar seu override.",
+  "yourOverride": "Seu override (máx 32768 caracteres). Deixe igual ao padrão e clique em Salvar para continuar usando o padrão.",
+  "save": "Salvar Override",
+  "saving": "Salvando…",
+  "reset": "Resetar para o Padrão",
+  "revert": "Desfazer",
+  "resetDone": "Resetado para o padrão",
+  "badge": {
+    "customized": "Custom",
+    "default": "Padrão"
+  },
+  "groups": {
+    "recruiter": "Lado do Recrutador",
+    "career": "Assistente de Carreira"
+  },
+  "slots": {
+    "JOB_DESCRIPTION": "Gerador de descrição de vaga",
+    "SALARY_EXPLAINER": "Explicador de faixa salarial",
+    "FIT_CHAT_PERSONA": "Persona do chat de fit",
+    "AGENT_DISAMBIGUATION": "Validador de nome do agente",
+    "LINKEDIN_POST_DRAFT": "Rascunho de post no LinkedIn",
+    "COLD_OUTREACH": "Mensagem de cold-outreach",
+    "LINKEDIN_PROFILE_SCORER": "Avaliador de perfil LinkedIn (Auditoria)",
+    "CAREER_POSITIONING": "Análise de posicionamento e audiência",
+    "CAREER_HEADLINE": "Gerador de headline",
+    "CAREER_ABOUT": "Gerador de About / Sobre",
+    "CAREER_EXPERIENCE_REWRITE": "Reescritor de experiências em impacto",
+    "CAREER_KEYWORDS_ATS": "Keywords, habilidades e ATS",
+    "CAREER_FEATURED_CASES": "Seção Featured e estudos de caso",
+    "CAREER_BANNER_PROMPTS": "Gerador de banner do LinkedIn",
+    "CAREER_CV_BUILDER": "Adaptador de CV e otimização ATS",
+    "CAREER_OUTREACH": "Mensagens de outreach do candidato",
+    "CAREER_INTERVIEW_PREP": "Prep para entrevista e banco de STAR",
+    "CAREER_CONTENT_STRATEGY": "Estratégia de conteúdo e posts",
+    "CAREER_GUARDIAN": "Guardião de voz e não-fabricação"
+  }
+}

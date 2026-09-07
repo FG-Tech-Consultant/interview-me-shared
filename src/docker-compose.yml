@@ -1,0 +1,139 @@
+# Project name pinned so PROD compose works the same after monorepo migration —
+# old path was interview-me-prj/, new path is src/. Without this, Docker would
+# auto-derive project name from cwd basename ("src") and treat the deploy as
+# a new project, causing container_name conflicts on the already-running
+# interview-me-prod-app.
+name: interview-me-prj
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    container_name: interview-me-prod-db
+    restart: always
+    mem_limit: 512m
+    memswap_limit: 512m
+    environment:
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+      POSTGRES_DB: ${DATABASE_NAME:-interview_me}
+    ports:
+      - "127.0.0.1:${IM_PROD_PG_PORT:-5433}:5432"
+    volumes:
+      - interview-me-prod-pg-data:/var/lib/postgresql
+      - ./others/docker/postgresql/init-database.sh:/docker-entrypoint-initdb.d/init-database.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - prod-network
+
+  app:
+    image: interview-me:${IM_APP_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: interview-me-prod-app
+    # 2026-07-04: tini reaps healthcheck-curl zombies (era PID1 sem reaping)
+    init: true
+    restart: always
+    mem_limit: 2048m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      JAVA_TOOL_OPTIONS: -Xms512m -Xmx1536m
+      DATABASE_URL: jdbc:postgresql://db:5432/${DATABASE_NAME:-interview_me}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-postgres}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET is required - generate one with openssl rand -base64 48}"
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      AI_DEFAULT_PROVIDER: ${AI_DEFAULT_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-needed}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-http://host.docker.internal:3457/v1}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-claude-sonnet-5}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://interview-me-ollama:11434}
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:3b}
+      AI_EMBEDDING_PROVIDER: ${AI_EMBEDDING_PROVIDER:-ollama}
+      # Spec 043 — always-on RAG audit stays ON (free: records trace/cost/tokens),
+      # but RAGAS quality scoring is OFF on PROD to avoid an extra real LLM call
+      # per chat message. Flip AI_AUDIT_RAGAS_ENABLED=true to collect quality data.
+      AI_AUDIT_ENABLED: ${AI_AUDIT_ENABLED:-true}
+      AI_AUDIT_RAGAS_ENABLED: ${AI_AUDIT_RAGAS_ENABLED:-false}
+      # v1.86.0 — extra-LLM RAG stages OFF by default (default path = hybrid +
+      # graph + rerank, single LLM generation). Flip to true to re-enable.
+      AI_RAG_HYDE_ENABLED: ${AI_RAG_HYDE_ENABLED:-false}
+      AI_RAG_MULTI_QUERY_ENABLED: ${AI_RAG_MULTI_QUERY_ENABLED:-false}
+      AI_RAG_COMPRESSION_ENABLED: ${AI_RAG_COMPRESSION_ENABLED:-false}
+      AI_RAG_RERANK_ENABLED: ${AI_RAG_RERANK_ENABLED:-false}
+      # v1.88.1 — rerank on the proxy, not local ollama (CPU-bound, 101s p/ chat).
+      AI_RAG_RERANK_PROVIDER: ${AI_RAG_RERANK_PROVIDER:-openai}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-true}
+      NOTIFICATION_BASE_URL: ${NOTIFICATION_BASE_URL:-http://localhost:8080}
+      # Spec 048 — provider routing: failover openai(claude-proxy) → codex proxy.
+      # LB split stays OFF until explicitly enabled (AI_LB_ENABLED=true + weights).
+      AI_ROUTING_ENABLED: ${AI_ROUTING_ENABLED:-true}
+      AI_ROUTING_PROVIDERS: ${AI_ROUTING_PROVIDERS:-openai}
+      AI_LB_ENABLED: ${AI_LB_ENABLED:-false}
+      AI_LB_WEIGHTS: ${AI_LB_WEIGHTS:-}
+      AI_FAILOVER_ENABLED: ${AI_FAILOVER_ENABLED:-true}
+      CODEX_BASE_URL: ${CODEX_BASE_URL:-http://host.docker.internal:3458/v1}
+      CODEX_CHAT_MODEL: ${CODEX_CHAT_MODEL:-gpt-5.1-codex-mini}
+      AI_CLIENT_CONNECT_TIMEOUT_MS: ${AI_CLIENT_CONNECT_TIMEOUT_MS:-5000}
+      AI_CLIENT_READ_TIMEOUT_MS: ${AI_CLIENT_READ_TIMEOUT_MS:-120000}
+      # Spec 048 — alerting (admin email falls back to MAIL_USERNAME when blank)
+      # + unlimited-credit tenants (tenant 1 = fhgomes).
+      ALERT_ADMIN_EMAIL: ${ALERT_ADMIN_EMAIL:-}
+      BILLING_UNLIMITED_TENANTS: ${BILLING_UNLIMITED_TENANTS:-1}
+      INTERVIEWME_OAUTH2_ISSUER: ${INTERVIEWME_OAUTH2_ISSUER:-https://apps.fhgomes.com/interviewme-app}
+      OAUTH2_JWK_MASTER_KEY_B64: ${OAUTH2_JWK_MASTER_KEY_B64}
+      LLM_BYOK_MASTER_KEY_B64: ${LLM_BYOK_MASTER_KEY_B64}
+      # Wave 26 (spec 018): Google OAuth2 sign-in (RP/Client).
+      # Provision the OAuth2 Client ID + Secret in Google Cloud Console
+      # with redirect URI https://apps.fhgomes.com/interviewme-app/login/oauth2/code/google
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-placeholder-client-id}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-placeholder-client-secret}
+      LADYBUGDB_PATH: /app/data/graph.lbug
+      # Wave 39 partial leak (Turnstile spec still in flight): captcha disabled
+      # in PROD until the Turnstile site-key + secret are provisioned and the
+      # full e2e+frontend widget chain is validated. Re-enable by setting
+      # INTERVIEWME_SECURITY_CAPTCHA_ENABLED=true + TURNSTILE_SECRET + VITE_TURNSTILE_SITE_KEY.
+      INTERVIEWME_SECURITY_CAPTCHA_ENABLED: "false"
+      # v1.65.0: admin-editable AI system prompts page (/admin/ai-prompts).
+      # Backend half of the gate; frontend half is VITE_FEATURE_AI_PROMPTS_OVERRIDE
+      # baked at build time via frontend/.env.production. Both must be true.
+      INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /var/opt/interview-me-prj/logs_prod:/app/logs
+      - interview-me-prod-graph-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - prod-network
+      - ollama_default
+
+volumes:
+  interview-me-prod-pg-data:
+    driver: local
+  interview-me-prod-graph-data:
+    driver: local
+
+networks:
+  prod-network:
+    driver: bridge
+  ollama_default:
+    external: true

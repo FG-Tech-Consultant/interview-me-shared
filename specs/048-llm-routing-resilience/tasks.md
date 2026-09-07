@@ -1,0 +1,24 @@
+# Tasks 048
+
+- [x] T-000 PROD data fix: coins 99,999,999 tenant 1 (+audit tx), free-tier reset, qwen2.5:3b pulled into prod ollama
+- [x] T-001 ai-chat config: `RoutingConfig`, `ExtraProviderConfig` in `AiProperties`
+- [x] T-002 ai-chat: `OpenAiCompatibleLlmClient`
+- [x] T-003 ai-chat: `LlmClientRegistry` (merge Spring beans + extra providers)
+- [x] T-004 ai-chat: `LlmErrorCategory` + `LlmErrorClassifier`
+- [x] T-005 ai-chat: `LlmProviderFailureEvent` (suppressed while fake harness active)
+- [x] T-006 ai-chat: `LlmRouterService` routing (weighted RR pick, single-pass failover, event publishing; gate timeout terminal; overrides never fail over)
+- [x] T-007 backend: `EmailNotificationService.sendAdminAlert` + `sendCreditsExhaustedEmail` + `admin-to` prop
+- [x] T-008 backend: `LlmFailureAlertListener` (threshold 3/5min, cooldown 30min; quota/auth immediate)
+- [x] T-009 backend: `ChatCreditsExhaustedEvent` publish in ChatService + listener (admin + owner email, 60min tenant cooldown)
+- [x] T-010 backend: typed SSE error codes in `PublicChatController` (`quota_exhausted`/`rate_limited`/`llm_unavailable`)
+- [x] T-011 backend: `POST /api/public/chat/{slug}/contact-request` (consent-gated) + `VisitorContactService`
+- [x] T-012 frontend: useChat code mapping + quotaExhausted state
+- [x] T-013 frontend: `ChatLeaveContactForm` in ChatPanel on quota exhaustion
+- [x] T-014 frontend: i18n en/pt-BR (`errors.quotaExhaustedVisitor`, `contactForm.*`)
+- [x] T-015 config: application.yml (routing/extra-providers/alerts/unlimited-tenants/free-tier env) + DEV compose + PROD compose (`BILLING_UNLIMITED_TENANTS=1`)
+- [x] T-015b billing: `billing.unlimited-tenants` bypass in `FreeTierService`
+- [x] T-016 unit tests: `LlmRouterServiceRoutingTest` (9 tests) + classifier; ai-chat suite 50/50 green (junit launcher alignment fix in build.gradle.kts)
+- [x] T-016b e2e: `spec048-quota-incident.spec.ts` (contact-request 200/428/400; free-tier drain → 402 CHAT_QUOTA_EXCEEDED; stream `quota_exhausted` code)
+- [x] T-017 build v1.88.0, deploy DEV, smoke 5/5 + spec048 4/4 green; failover validated LIVE (openai dead → codex answered real msg in 6.3s); codex-proxy + ufw 3458 + client timeouts fixed
+- [x] T-018 committed (2d993b2) + pushed to main; PROD promoted to v1.88.0 (routing on, failover openai→codex, LB off, BILLING_UNLIMITED_TENANTS=1); /actuator/info + health verified UP
+- [x] T-019 v1.88.1 hotfix: default `OPENAI_CHAT_MODEL=claude-sonnet-5`, move RAG rerank default from ollama to openai, keep routing candidates at single-provider `openai` until explicitly enabled, and normalize impossible OpenAI-compatible usage tokens from the claude-proxy.

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 051 — "Who are you outside LinkedIn?" (Reid Hoffman).
+
+        Free-text answer the candidate writes for their OWN agent to draw on. It is
+        deliberately NOT part of the public profile payload: the point of the question
+        is to capture what a profile page optimizes away, so putting it back on the
+        page would just create a second thing to polish.
+
+        Nullable and unindexed on purpose — it is never a query predicate. Retrieval
+        happens through the RAG embedding/chunk tables under ContentType.BEYOND_WORK.
+    -->
+    <changeSet id="20260820014100-1" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="profile" columnName="beyond_work"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="profile">
+            <column name="beyond_work" type="TEXT"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="profile" columnName="beyond_work"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

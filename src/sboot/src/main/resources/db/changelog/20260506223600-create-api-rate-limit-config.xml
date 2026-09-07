@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Wave 28 / spec 020 Phase 2 — per-tenant rate-limit override table
+      backing the IpRateLimitFilter (Bucket4j 8.x in-memory).
+
+      v1 schema is intentionally narrow (just the tokens-per-minute
+      override). The richer per-token / per-tenant / per-IP / retention
+      schema sketched in the original spec ships in a follow-up wave once
+      paying customers materialize. NULL on any column means "use platform
+      default from interviewme.rate-limit.*". Empty rows are not seeded —
+      the filter falls through to defaults when no row exists.
+    -->
+    <changeSet id="20260506223600-1" author="im-implementer">
+        <createTable tableName="api_rate_limit_config">
+            <column name="tenant_id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tokens_per_minute" type="INT"/>
+            <column name="tokens_per_minute_authed" type="INT"/>
+            <column name="created_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint
+            baseTableName="api_rate_limit_config"
+            baseColumnNames="tenant_id"
+            referencedTableName="tenant"
+            referencedColumnNames="id"
+            constraintName="fk_api_rl_cfg_tenant"/>
+
+        <rollback>
+            <dropTable tableName="api_rate_limit_config"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

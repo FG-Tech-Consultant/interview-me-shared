@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="20260506065336-1" author="wave-31-impl">
+        <comment>
+            Wave 31 — Job creation wizard + structured salary fields.
+            All columns nullable except salary_publish (NOT NULL DEFAULT true).
+            seed_context column is reserved (UI does not populate in v1, see
+            spec 023 §6.1); column shipped now to avoid a follow-up migration
+            when the v2 "Regenerate from seed" feature lands.
+            salary_currency uses VARCHAR(3) per Wave 30 lesson (CHAR(3) trims
+            inconsistently across drivers).
+        </comment>
+        <addColumn tableName="job_posting">
+            <column name="seed_context" type="TEXT"/>
+            <column name="role_family" type="VARCHAR(32)"/>
+            <column name="seniority" type="VARCHAR(16)"/>
+            <column name="salary_currency" type="VARCHAR(3)"/>
+            <column name="salary_min" type="INTEGER"/>
+            <column name="salary_max" type="INTEGER"/>
+            <column name="salary_publish" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="job_posting" columnName="seed_context"/>
+            <dropColumn tableName="job_posting" columnName="role_family"/>
+            <dropColumn tableName="job_posting" columnName="seniority"/>
+            <dropColumn tableName="job_posting" columnName="salary_currency"/>
+            <dropColumn tableName="job_posting" columnName="salary_min"/>
+            <dropColumn tableName="job_posting" columnName="salary_max"/>
+            <dropColumn tableName="job_posting" columnName="salary_publish"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,31 @@
+{
+  "title": "Gerar rascunho de post no LinkedIn",
+  "subtitle": "{{jobTitle}} — custa 2 moedas por geração",
+  "contactEmail": "E-mail de contato (vai aparecer no post)",
+  "jobUrl": "Link da vaga (preenchido automaticamente)",
+  "tone": {
+    "label": "Tom",
+    "professional": "Profissional",
+    "casual": "Casual",
+    "direct": "Direto"
+  },
+  "length": {
+    "label": "Tamanho",
+    "short": "Curto (~80 palavras)",
+    "standard": "Padrão (~150 palavras)",
+    "long": "Longo (~250 palavras)"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "draftLabel": "Rascunho gerado (editável)",
+  "generate": "Gerar (2 moedas)",
+  "regenerate": "Gerar novamente (2 moedas)",
+  "generating": "Gerando…",
+  "copy": "Copiar",
+  "copied": "Copiado para a área de transferência",
+  "close": "Fechar",
+  "openButton": "Gerar rascunho de post no LinkedIn",
+  "errorInsufficientBalance": "Saldo insuficiente. Adicione moedas à sua carteira.",
+  "errorGeneric": "Falha ao gerar rascunho. Tente novamente."
+}

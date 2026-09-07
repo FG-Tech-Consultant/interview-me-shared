@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 050 — real RAGAS metrics replace the single holistic self-rating.
+
+        Existing columns are deliberately NOT rewritten:
+          faithfulness — same name, now claim-level entailment instead of a model's
+                         overall opinion. Values across the v1.90.0 boundary are not
+                         comparable; group by judge_model to see where it changed.
+          relevance    — now holds RAGAS answer relevancy. Kept rather than renamed so
+                         existing dashboards and the audit console keep resolving.
+          groundedness — legacy axis with no RAGAS counterpart, no longer written.
+                         Historical values stay for reference.
+
+        Backfilling old rows is impossible (the source answers and contexts age out with
+        retention) and faking it would corrupt the baseline the eval suite compares to.
+    -->
+    <changeSet id="20260819033119-1" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="rag_audit" columnName="context_precision"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="rag_audit">
+            <!-- Reference-backed: populated by offline golden-dataset runs only. -->
+            <column name="context_precision" type="DOUBLE PRECISION"/>
+            <column name="context_recall" type="DOUBLE PRECISION"/>
+            <!-- Faithfulness numerator/denominator: 1.0 over 1 claim is much weaker
+                 evidence than 1.0 over 20, and the ratio alone hides that. -->
+            <column name="claims_total" type="INT"/>
+            <column name="claims_supported" type="INT"/>
+            <!-- Which model graded the row, so swapping judges is visible in the trend
+                 rather than looking like a quality change. -->
+            <column name="judge_model" type="VARCHAR(100)"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="rag_audit" columnName="context_precision"/>
+            <dropColumn tableName="rag_audit" columnName="context_recall"/>
+            <dropColumn tableName="rag_audit" columnName="claims_total"/>
+            <dropColumn tableName="rag_audit" columnName="claims_supported"/>
+            <dropColumn tableName="rag_audit" columnName="judge_model"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

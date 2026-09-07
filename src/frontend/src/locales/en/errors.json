@@ -1,0 +1,35 @@
+{
+  "validation": {
+    "profile": {
+      "full_name": {
+        "required": "Full name is required",
+        "max_length": "Full name must not exceed {{max}} characters"
+      },
+      "headline": {
+        "required": "Headline is required",
+        "max_length": "Headline must not exceed {{max}} characters"
+      },
+      "summary": {
+        "max_length": "Summary must not exceed {{max}} characters"
+      }
+    }
+  },
+  "error": {
+    "profile": {
+      "not_found": "Profile not found"
+    },
+    "generic": "An unexpected error occurred",
+    "network": "Unable to connect to the server",
+    "captchaInvalid": "Bot check failed. Please complete the verification and try again."
+  },
+  "boundary": {
+    "title": "Something went wrong",
+    "message": "An unexpected error occurred while displaying this page. Your data is safe — reloading usually fixes it.",
+    "reload": "Reload page"
+  },
+  "errors": {
+    "cpfRequired": "CPF is required",
+    "cpfInvalid": "Invalid CPF — check the digits",
+    "cpfAlreadyRegistered": "This CPF is already registered to another account"
+  }
+}

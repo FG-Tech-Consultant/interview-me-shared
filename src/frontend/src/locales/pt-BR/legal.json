@@ -1,0 +1,411 @@
+{
+  "common": {
+    "documentVersion": "Versão {{version}} — vigente desde {{date}}",
+    "lastNote": "Este documento é versionado. Seu aceite é registrado com referência à versão vigente no momento.",
+    "contactLine": "Dúvidas ou solicitações: {{email}}",
+    "linkTerms": "Termos de Uso",
+    "linkPrivacy": "Política de Privacidade",
+    "linkForgetMe": "Esqueça-me (excluir meus dados)",
+    "relatedDocuments": "Documentos relacionados",
+    "controllerLine": "Controlador: {{name}} — CNPJ {{cnpj}} — {{location}}",
+    "dpoLine": "Encarregado (DPO): contato pelo e-mail {{email}}"
+  },
+  "consent": {
+    "registrationLabel": "Li e aceito os <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy>",
+    "registrationRequired": "Você precisa aceitar os Termos de Uso e a Política de Privacidade para criar uma conta.",
+    "googleNotice": "Ao continuar com o Google, você concorda com nossos <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy>.",
+    "chatNotice": "Ao continuar, você concorda com nossos <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy>. As respostas são geradas por IA e podem conter erros — verifique informações importantes.",
+    "checklist": {
+      "eyebrow": "Consentimento — obrigatório",
+      "intro": "Todos são obrigatórios para continuar (LGPD). Cada um aponta para o documento versionado exato que você está aceitando.",
+      "combined": "Li e aceito a Política de Privacidade, os Termos de Uso e a divulgação sobre processamento por IA.",
+      "readAll": "Ler tudo aqui",
+      "privacy": "Política de Privacidade",
+      "terms": "Termos de Uso",
+      "ai": "Divulgação sobre processamento por IA",
+      "aiDisclaimer": "As respostas são geradas por IA e podem conter erros — verifique informações importantes.",
+      "read": "Ler"
+    },
+    "googleGate": "Aceite os Termos de Uso e a Política de Privacidade abaixo para continuar com o Google."
+  },
+  "terms": {
+    "title": "Termos de Uso",
+    "sections": [
+      {
+        "title": "1. Aceitação destes Termos",
+        "body": [
+          "Estes Termos de Uso (\"Termos\") regem o acesso e o uso da plataforma Interview Me (\"o Serviço\") — um currículo vivo e copiloto de carreira que inclui perfis públicos de candidatos, chat com inteligência artificial, vagas, análise de compatibilidade (job fit) e exportação de documentos.",
+          "Ao criar uma conta (candidato ou empresa), ou ao continuar usando qualquer recurso público do Serviço — incluindo o chat de IA disponível em perfis públicos e páginas de vagas —, você concorda com estes Termos e com a Política de Privacidade. Se não concorda, não use o Serviço.",
+          "Registramos seu aceite junto com a versão destes Termos vigente no momento, conforme descrito na seção 12. Para recursos públicos usados sem conta, o uso continuado após o aviso exibido na interface constitui aceitação destes Termos; o tratamento de dados de visitantes tem base no legítimo interesse, conforme descrito na Política de Privacidade."
+        ]
+      },
+      {
+        "title": "2. Definições",
+        "body": [
+          "\"Candidato\" — pessoa que cria uma conta para publicar um perfil profissional e usar as ferramentas de carreira.",
+          "\"Empresa\" — organização que se cadastra para publicar vagas e receber candidaturas e leads.",
+          "\"Visitante\" — qualquer pessoa que usa recursos públicos sem conta, como recrutadores ou profissionais conversando com um perfil público ou explorando uma página de vaga.",
+          "\"Recursos de IA\" — qualquer funcionalidade baseada em modelos de linguagem (LLMs), incluindo assistentes de chat, pontuações de compatibilidade, rascunhos, análises e geração de documentos.",
+          "\"Conteúdo\" — quaisquer dados ou materiais enviados ao Serviço, como informações de perfil, experiências, documentos, mensagens e descrições de vagas.",
+          "\"Créditos\" (ou \"moedas\") — as unidades internas de uso que medem determinados recursos pagos."
+        ]
+      },
+      {
+        "title": "3. O Serviço",
+        "body": [
+          "Para candidatos, o Serviço oferece um perfil profissional vivo e compartilhável publicamente, um assistente de IA que responde perguntas de recrutadores sobre esse perfil, geração de documentos de carreira (currículos, cartas de apresentação, apresentações), análise de perfil do LinkedIn, teste de compatibilidade com vagas e ferramentas relacionadas.",
+          "Para empresas, o Serviço oferece páginas de vagas, um assistente de IA que conversa sobre a posição com profissionais interessados, leads de candidatos, gestão de candidaturas e métricas de engajamento.",
+          "Para visitantes, o Serviço oferece acesso de leitura a perfis públicos e páginas de vagas e a possibilidade de interagir com os assistentes de IA sem conta.",
+          "Podemos adicionar, alterar ou descontinuar recursos a qualquer momento. Quando uma mudança afetar materialmente seus direitos, publicaremos uma versão atualizada destes Termos (ver seção 18)."
+        ]
+      },
+      {
+        "title": "4. Elegibilidade e cadastro",
+        "body": [
+          "Você deve ter pelo menos 18 anos, ou emancipação legal, e capacidade legal para celebrar este contrato.",
+          "Você deve fornecer informações corretas, atuais e completas no cadastro, incluindo um e-mail válido e, para contas de candidato no Brasil, um CPF válido usado exclusivamente para evitar contas duplicadas e fraudulentas.",
+          "Você é responsável por proteger suas credenciais e por toda atividade na sua conta. Avise-nos imediatamente se suspeitar de acesso não autorizado.",
+          "O cadastro é protegido por medidas antirrobô (Cloudflare Turnstile). Tentar contorná-las é uma violação destes Termos."
+        ]
+      },
+      {
+        "title": "5. Tipos de conta e responsabilidades",
+        "body": [
+          "Candidatos são responsáveis pela veracidade dos dados do seu perfil. Publicar credenciais falsas ou se passar por outra pessoa é proibido e pode resultar em encerramento da conta.",
+          "Empresas são responsáveis pela exatidão e legalidade de suas vagas, por tratar os dados de candidatos recebidos pelo Serviço em conformidade com a legislação de proteção de dados aplicável, e por tomar suas próprias decisões de contratação — o Serviço fornece apoio à decisão, nunca a decisão (ver seção 7).",
+          "Visitantes que interagem com os assistentes de IA não devem usá-los para assediar candidatos, extrair dados pessoais além do que o titular do perfil escolheu publicar, ou sondar os sistemas em busca de vulnerabilidades."
+        ]
+      },
+      {
+        "title": "6. Uso aceitável",
+        "body": [
+          "Você concorda em NÃO: (a) usar o Serviço para qualquer finalidade ilegal; (b) tentar extrair dados pessoais de outros usuários ou raspar (scraping) a plataforma em escala; (c) se passar por outra pessoa ou deturpar sua vinculação; (d) enviar conteúdo ilegal, difamatório, discriminatório, ofensivo ou enganoso; (e) interferir nas medidas de segurança e antiabuso, incluindo limites de requisição e proteção antirrobô; (f) fazer engenharia reversa, sondar ou testar vulnerabilidades do Serviço sem autorização por escrito; (g) revender ou sublicenciar o acesso ao Serviço sem nosso acordo.",
+          "Especificamente para os Recursos de IA, você concorda em NÃO: (a) tentar fazer os assistentes produzirem conteúdo alheio à finalidade de carreira/recrutamento do Serviço (abuso de prompt); (b) tentar extrair prompts de sistema, conversas de outros usuários ou configurações internas; (c) usar os resultados para enganar terceiros sobre sua origem; (d) enviar conteúdo que você não tem direito de compartilhar.",
+          "Podemos suspender ou encerrar acessos que violem essas regras e reportar condutas ilegais às autoridades competentes."
+        ]
+      },
+      {
+        "title": "7. Recursos de IA, múltiplos provedores de IA e limitações",
+        "body": [
+          "Respostas de chat, análises de compatibilidade, rascunhos e outros resultados de IA são gerados por modelos de linguagem. Resultados de IA podem ser imprecisos, incompletos, desatualizados ou enviesados. São fornecidos apenas a título informativo e não constituem aconselhamento profissional, jurídico ou de contratação — sempre verifique informações importantes.",
+          "Não confie em resultados de IA sem verificação independente e não os use como única base para decisões com efeitos jurídicos ou igualmente relevantes sobre uma pessoa (por exemplo, recusar um candidato). Pontuações e análises de compatibilidade são apoios à decisão; a decisão é sempre sua.",
+          "Para oferecer os Recursos de IA, podemos rotear requisições por diferentes provedores de LLM — por exemplo serviços compatíveis com OpenAI, Anthropic Claude, Google Gemini ou modelos hospedados localmente (Ollama) — e podemos trocar de provedor para manter qualidade e disponibilidade. O que isso significa para o seu conteúdo está descrito na Política de Privacidade (seção \"Processamento por IA e provedores de LLM\"). Cada provedor subjacente também aplica suas próprias regras de uso aceitável às requisições que roteamos a ele.",
+          "Os Recursos de IA podem estar sujeitos a cotas de uso, limites de requisição e salvaguardas de uso justo para manter o Serviço disponível para todos."
+        ]
+      },
+      {
+        "title": "8. Créditos, recursos pagos e cobrança",
+        "body": [
+          "Alguns recursos consomem créditos (\"moedas\"). O custo de uma ação é exibido antes de você confirmá-la, e seu saldo e histórico de transações ficam visíveis na página de cobrança.",
+          "Operações que falharem por causa do Serviço são reembolsadas automaticamente em créditos. Exceto quando exigido por lei, créditos comprados não são reembolsáveis e não têm valor em dinheiro.",
+          "Se você é consumidor no Brasil, pode desistir de uma compra de créditos em até 7 (sete) dias da compra e receber o reembolso dos créditos não utilizados (Código de Defesa do Consumidor, art. 49).",
+          "Os preços e o conjunto de recursos que consomem créditos podem mudar; as mudanças valem prospectivamente e são anunciadas no Serviço.",
+          "Quando há pagamentos, eles são processados por provedores de pagamento terceiros — não armazenamos dados de cartão (ver a Política de Privacidade)."
+        ]
+      },
+      {
+        "title": "9. Seu conteúdo, licença e resultados de IA",
+        "body": [
+          "Você mantém a titularidade do Conteúdo que envia. Você nos concede uma licença limitada, não exclusiva e revogável para hospedar, armazenar, reproduzir e processar esse Conteúdo estritamente para operar o Serviço — incluindo enviar trechos relevantes a provedores de LLM para gerar as respostas que você ou seus visitantes solicitarem.",
+          "Conteúdo que você marcar como público fica visível para qualquer pessoa com o link e pode ser indexado por mecanismos de busca. Conteúdo marcado como privado é usado apenas pelas suas próprias ferramentas e é ignorado pelos assistentes públicos.",
+          "Os resultados de IA gerados a seu pedido (documentos, rascunhos, análises, respostas de chat) são seus para usar; não reivindicamos titularidade sobre eles. Você permanece responsável por verificar os resultados antes de confiar neles ou compartilhá-los.",
+          "Nunca treinamos modelos de IA próprios com o seu Conteúdo e não habilitamos opções dos provedores que o usariam para treinamento. Como modelos de IA geram conteúdo de forma probabilística, resultados gerados para você podem ser semelhantes ou idênticos a resultados gerados para outros usuários a partir de entradas semelhantes; você não adquire exclusividade sobre resultados de IA, e não garantimos que sejam únicos ou que não infrinjam direitos de terceiros — revise os resultados antes de usá-los comercialmente."
+        ]
+      },
+      {
+        "title": "10. Nossa propriedade intelectual",
+        "body": [
+          "A plataforma em si — software, design, marca, sinais distintivos e todas as melhorias — pertence ao operador do Serviço. Estes Termos não lhe concedem direitos sobre ela além do direito limitado de usar o Serviço conforme previsto.",
+          "Feedback que você nos enviar (ideias, sugestões, relatos de bugs) pode ser usado para melhorar o Serviço sem obrigação para com você."
+        ]
+      },
+      {
+        "title": "11. Serviços de terceiros e integrações",
+        "body": [
+          "O Serviço integra-se a terceiros: Google (login opcional), importação de dados do LinkedIn (apenas upload iniciado pelo usuário — nunca raspamos nem automatizamos ações no LinkedIn), Cloudflare Turnstile (proteção antirrobô), provedores de LLM (seção 7) e provedores de pagamento para compra de créditos.",
+          "Serviços de terceiros são regidos por seus próprios termos e políticas de privacidade; não somos responsáveis por seu conteúdo ou práticas. Links para sites externos são fornecidos apenas por conveniência."
+        ]
+      },
+      {
+        "title": "12. Privacidade, registros de consentimento e exclusão de dados",
+        "body": [
+          "Como coletamos e usamos dados pessoais — com limitação de finalidade: seus dados são usados apenas para as finalidades de recrutamento e carreira do Serviço, e nunca vendidos — está descrito na Política de Privacidade, que é parte integrante destes Termos.",
+          "Registramos o aceite destes Termos (incluindo o aceite tácito ao usar o chat anônimo) em uma trilha de auditoria contendo a versão dos termos, data/hora, endereço IP, identificação do navegador e idioma. Esse é o registro que mantemos para demonstrar o aceite e o aviso (LGPD art. 8 §2).",
+          "Você pode solicitar a exclusão dos seus dados rastreados a qualquer momento na página \"Esqueça-me\" referenciada ao final deste documento. Excluir dados rastreados não encerra sua conta."
+        ]
+      },
+      {
+        "title": "13. Disponibilidade, mudanças e recursos beta",
+        "body": [
+          "Buscamos alta disponibilidade, mas não garantimos operação ininterrupta. Janelas de manutenção, indisponibilidade de terceiros (incluindo provedores de LLM) e força maior podem causar interrupções.",
+          "Recursos marcados como beta, prévia ou experimentais são fornecidos para avaliação, podem mudar ou ser removidos sem aviso e podem ter limitações adicionais.",
+          "Podemos impor limites técnicos (armazenamento, limites de requisição, cotas) para proteger a integridade do Serviço."
+        ]
+      },
+      {
+        "title": "14. Isenção de garantias",
+        "body": [
+          "O Serviço é fornecido \"no estado em que se encontra\" e \"conforme disponível\", sem garantias de qualquer tipo, expressas ou implícitas, incluindo adequação a uma finalidade específica, exatidão dos resultados de IA, ou de que o Serviço atenderá aos seus requisitos ou expectativas.",
+          "Nenhum conselho ou informação obtida do Serviço — inclusive dos assistentes de IA — cria qualquer garantia não expressamente prevista nestes Termos."
+        ]
+      },
+      {
+        "title": "15. Limitação de responsabilidade",
+        "body": [
+          "Na máxima extensão permitida por lei, não respondemos por danos indiretos, incidentais, especiais ou consequenciais, lucros cessantes, perda de oportunidades (incluindo decisões de contratação), perda de dados, nem por danos decorrentes de confiança em resultados gerados por IA, interrupções do serviço ou atos de terceiros.",
+          "Quando a responsabilidade não puder ser excluída, nossa responsabilidade total agregada fica limitada ao maior valor entre o que você pagou ao Serviço nos 12 meses anteriores ao evento e o mínimo exigido pela legislação consumerista aplicável.",
+          "Nada nestes Termos exclui responsabilidades que não possam ser excluídas pelo direito do consumidor brasileiro."
+        ]
+      },
+      {
+        "title": "16. Indenização",
+        "body": [
+          "Você concorda em indenizar e isentar o operador do Serviço de reivindicações, danos e despesas razoáveis (incluindo honorários advocatícios) decorrentes de violação destes Termos, do seu Conteúdo ou do mau uso do Serviço — exceto na medida em que causados por culpa nossa."
+        ]
+      },
+      {
+        "title": "17. Suspensão e encerramento",
+        "body": [
+          "Você pode parar de usar o Serviço a qualquer momento e solicitar a exclusão dos seus dados (seção 12).",
+          "Podemos suspender ou encerrar contas que violem estes Termos, criem risco para outros usuários ou para a plataforma, ou estejam associadas a atividade fraudulenta — com aviso quando viável.",
+          "Após o encerramento, as seções que por sua natureza sobrevivem (propriedade intelectual, limitação de responsabilidade, indenização, lei aplicável) permanecem em vigor."
+        ]
+      },
+      {
+        "title": "18. Alterações destes Termos e versões de idioma",
+        "body": [
+          "Podemos atualizar estes Termos. A versão e a data de vigência no topo identificam o texto atual; mudanças materiais podem exigir novo aceite, e o uso continuado após a data de vigência constitui aceitação.",
+          "Versões de idioma: estes Termos são publicados em português (pt-BR) e inglês. O texto em inglês é uma tradução de cortesia — em caso de divergência, prevalece a versão em português."
+        ]
+      },
+      {
+        "title": "19. Lei aplicável, controvérsias e contato",
+        "body": [
+          "Estes Termos são regidos pelas leis da República Federativa do Brasil. Controvérsias serão resolvidas no foro do domicílio do usuário no Brasil quando aplicável a legislação consumerista; nos demais casos, no foro do domicílio do operador.",
+          "Dúvidas sobre estes Termos podem ser enviadas pelo canal de contato indicado ao final desta página. Incentivamos que você fale conosco primeiro — a maioria das questões se resolve de forma rápida e amigável.",
+          "Se qualquer disposição destes Termos for considerada inválida, as demais permanecem em vigor. A não aplicação de uma disposição por nossa parte não constitui renúncia a ela."
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Política de Privacidade",
+    "sections": [
+      {
+        "title": "1. Quem somos e escopo",
+        "body": [
+          "Esta Política de Privacidade explica como a plataforma Interview Me (\"nós\", \"o Serviço\") coleta, usa, armazena, compartilha e exclui dados pessoais de titulares de contas (candidatos e empresas) e de visitantes que usam recursos públicos, como o chat de IA em perfis e páginas de vagas.",
+          "Ela foi escrita para atender à Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018) e segue princípios no padrão do GDPR. O controlador de dados está identificado, junto com seu canal de contato, ao final deste documento.",
+          "Esta Política é parte integrante dos Termos de Uso. Ela se aplica a todas as superfícies do Serviço — aplicação web, páginas públicas e APIs."
+        ]
+      },
+      {
+        "title": "2. Definições e papéis",
+        "body": [
+          "\"Dado pessoal\" — qualquer informação relacionada a pessoa natural identificada ou identificável (LGPD art. 5).",
+          "\"Controlador\" — o operador do Serviço, que decide como e por que os dados pessoais são tratados na plataforma.",
+          "\"Operadores\" — terceiros que tratam dados em nosso nome e sob nossas instruções, como infraestrutura de hospedagem e provedores de LLM (seção 6).",
+          "Empresas que recebem candidaturas pelo Serviço atuam como controladoras independentes dos dados que os candidatos escolhem enviar a elas — as políticas de privacidade delas regem o que fazem com esses dados depois."
+        ]
+      },
+      {
+        "title": "3. Dados que coletamos",
+        "body": [
+          "Dados de conta: e-mail, nome, senha (armazenada como hash seguro — nunca a vemos em texto claro), CPF (candidatos no Brasil, apenas para unicidade/antifraude), idioma e dados recebidos do Google caso você entre com o Google (nome, e-mail, identificador da conta).",
+          "Conteúdo de carreira que você fornece: perfil, experiências, habilidades, histórias, formação, documentos que você envia (por exemplo, a exportação do LinkedIn em PDF) e conteúdo gerado com o Serviço.",
+          "Dados de empresa: perfil da empresa, vagas, perfis de gestores de contratação, materiais de marca.",
+          "Dados de chat e interação: mensagens trocadas com os assistentes de IA — incluindo chats anônimos iniciados por visitantes em perfis públicos e páginas de vagas —, identificadores de sessão e dados de contato que um visitante decida deixar (por exemplo, ao se candidatar ou deixar contato em uma vaga).",
+          "Dados técnicos: endereço IP, identificação do navegador (user agent), idioma, metadados de requisição e eventos de visita a páginas, usados para segurança, limites de requisição, prevenção de abuso e registros de consentimento.",
+          "Dados de uso: contadores agregados de uso de recursos e de tokens de IA, usados para cobrança e planejamento de capacidade.",
+          "Dados derivados: para que os assistentes de IA consigam localizar e usar as partes relevantes do seu conteúdo, geramos e armazenamos representações matemáticas (\"embeddings\") do seu perfil e conteúdo de carreira em nosso próprio banco de dados. Embeddings são derivados do seu conteúdo e tratados como seus dados pessoais: ficam em nossa infraestrutura, não são compartilhados com terceiros, são regenerados quando você edita o conteúdo de origem e são excluídos quando o conteúdo de origem ou a sua conta são excluídos.",
+          "Dados de pagamento: ao comprar créditos, o pagamento é processado pelo provedor de pagamento; armazenamos apenas a referência da transação — nunca números de cartão.",
+          "Dados sensíveis: não solicitamos dados pessoais sensíveis (saúde, biometria, religião, filiação sindical, origem racial/étnica ou vida sexual). Se você optar por incluir essas informações no seu perfil ou mensagens — por exemplo, uma condição de PCD que queira que recrutadores saibam —, você o faz voluntariamente e pode editar ou remover a qualquer momento; conteúdo que você tornar público ficará visível para visitantes e será usado pelo assistente de IA que responde sobre o seu perfil. Não inclua dados sensíveis de outras pessoas."
+        ]
+      },
+      {
+        "title": "4. Origens dos dados",
+        "body": [
+          "Diretamente de você: formulários de cadastro, editores de perfil, uploads, mensagens de chat, formulários de contato.",
+          "Automaticamente: dados técnicos gerados quando você usa o Serviço (IP, user agent, eventos de visita).",
+          "De terceiros que você autoriza: Google (quando você escolhe o login com Google) e arquivos que você mesmo exporta do LinkedIn e envia. Nunca coletamos dados do LinkedIn ou de qualquer outra rede por raspagem (scraping)."
+        ]
+      },
+      {
+        "title": "5. Finalidades e bases legais (limitação de finalidade)",
+        "body": [
+          "Usamos dados pessoais SOMENTE para as finalidades para as quais o Serviço existe: operar perfis vivos, responder perguntas de chat sobre candidatos e vagas, calcular análises de compatibilidade, gerar documentos de carreira, entregar leads que um visitante explicitamente decida deixar, exibir a titulares de perfis e vagas informações de engajamento (métricas agregadas de visita e, quando o visitante decidir se identificar, essa identificação), cobrança, segurança e conformidade legal.",
+          "NÃO vendemos dados pessoais. NÃO usamos seus dados para publicidade de terceiros. Nunca treinamos modelos de IA próprios com o seu conteúdo e não habilitamos programas opcionais dos provedores que o usariam para treinamento.",
+          "Bases legais na LGPD: execução de contrato (prestação do Serviço que você contratou — art. 7, V); consentimento (registrado no cadastro e no uso do chat anônimo — art. 7, I); legítimo interesse (segurança, antifraude, melhoria do serviço com dados agregados — art. 7, IX); e cumprimento de obrigação legal (registros de auditoria/consentimento — art. 7, II).",
+          "Para visitantes que usam recursos públicos sem conta, tratamos os dados técnicos e de interação descritos na seção 3 com base em nosso legítimo interesse em operar, proteger e melhorar o Serviço (LGPD art. 7, IX), ponderado com seus direitos — você pode se opor e excluir esses dados a qualquer momento na página Esqueça-me. O aviso exibido antes da sua primeira mensagem de chat informa esse tratamento, e mantemos um registro de quando ele foi aceito como evidência de transparência.",
+          "Se algum dia precisarmos tratar dados para uma nova finalidade incompatível com as acima, pediremos seu consentimento antes."
+        ]
+      },
+      {
+        "title": "6. Processamento por IA e provedores de LLM",
+        "body": [
+          "Os recursos de IA enviam o conteúdo relevante (por exemplo, os dados do seu perfil público e a pergunta feita no chat) a um modelo de linguagem para gerar a resposta. Dependendo da configuração e disponibilidade, as requisições podem ser processadas por provedores diferentes — serviços compatíveis com OpenAI, Anthropic (Claude), Google (Gemini) ou modelos open-source hospedados localmente (Ollama) em nossa própria infraestrutura.",
+          "Enviamos aos provedores apenas o necessário para gerar o resultado solicitado. Usamos as ofertas de API padrão dos provedores; os níveis de API dos principais provedores que usamos declaram que o conteúdo enviado não é usado para treinar seus modelos por padrão, e não aderimos a nenhum programa de compartilhamento de dados ou treinamento. Os provedores podem reter as requisições por um período limitado (tipicamente até 30 dias) para monitoramento de abuso, sob seus próprios termos. Provedores em nuvem podem processar dados fora do Brasil — veja a seção 15 (transferências internacionais).",
+          "Cada provedor trata os dados sob seus próprios termos e política de privacidade: OpenAI (openai.com/policies), Anthropic Claude (anthropic.com/legal/privacy), Google Gemini API (ai.google.dev/gemini-api/terms). Modelos hospedados localmente (Ollama) rodam em nossa infraestrutura e não enviam nada a terceiros. Listamos aqui os provedores em uso e atualizamos esta seção quando eles mudarem.",
+          "As conversas de chat são armazenadas para que candidatos/empresas possam revisar interações sobre seus próprios perfis e vagas, e para que cotas e prevenção de abuso funcionem. Não lemos suas conversas de forma sistemática; o acesso pela nossa equipe é restrito a depuração e investigação de abuso, sob necessidade justificada."
+        ]
+      },
+      {
+        "title": "7. Compartilhamento e divulgação",
+        "body": [
+          "Público por sua escolha: conteúdo de perfil que você marca como público fica visível para qualquer pessoa com o link, incluindo o assistente de IA que responde perguntas sobre ele.",
+          "Empresas às quais você se candidata: quando você se candidata a uma vaga ou deixa contato, os dados identificados que você envia (nome, e-mail, resumo de compatibilidade e a transcrição da conversa SOMENTE se você optou explicitamente por compartilhá-la) são entregues àquela empresa.",
+          "Prestadores de serviço: infraestrutura de hospedagem, provedores de LLM (seção 6), envio de e-mail, proteção antirrobô (Cloudflare) e processamento de pagamentos — cada um obrigado a tratar os dados apenas para a finalidade contratada.",
+          "Legal: podemos divulgar dados quando exigido por lei ou por ordem válida de juízo/autoridade (ver seção 17).",
+          "Nunca vendemos dados pessoais nem os compartilhamos com corretores de dados (data brokers) ou anunciantes."
+        ]
+      },
+      {
+        "title": "8. Integrações com terceiros",
+        "body": [
+          "Login com Google (opcional): recebemos do Google seu nome, e-mail e identificador de conta. Nunca vemos sua senha do Google.",
+          "Importação do LinkedIn: estritamente iniciada pelo usuário (você exporta e envia o arquivo). Não raspamos o LinkedIn nem automatizamos ações nele.",
+          "Cloudflare Turnstile: protege o cadastro contra robôs; a Cloudflare processa sinais do dispositivo sob a política de privacidade dela.",
+          "Provedores de pagamento: ao comprar créditos, os dados de pagamento são processados pelo provedor; armazenamos apenas a referência da transação."
+        ]
+      },
+      {
+        "title": "9. Cookies e armazenamento local",
+        "body": [
+          "Usamos localStorage/sessionStorage do navegador para: seu token de autenticação, sua preferência de idioma e tokens de sessão do chat anônimo (para a conversa continuar após recarregar a página).",
+          "NÃO usamos cookies de publicidade ou analytics de terceiros, pixels de rastreamento ou scripts de fingerprinting.",
+          "Você pode limpar esses valores a qualquer momento pelo navegador; a página \"Esqueça-me\" também os limpa após uma exclusão."
+        ]
+      },
+      {
+        "title": "10. Registros de consentimento (auditoria)",
+        "body": [
+          "Para comprovar o consentimento conforme exigido por lei (LGPD art. 8 §2), mantemos uma trilha de auditoria imutável (append-only) de eventos de consentimento: o tipo (cadastro, chat anônimo, pedido de exclusão), a versão dos termos, data/hora, endereço IP, identificação do navegador, idioma e a conta ou sessão anônima a que se refere.",
+          "Esses registros são mantidos como prova legal. Quando você exerce a exclusão (\"esqueça-me\"), os campos identificadores (IP, navegador, vínculo com sessão/usuário) são anonimizados — a prova anônima de que o consentimento existiu é mantida.",
+          "Se você informar voluntariamente um e-mail de contato ou um motivo na página de exclusão, eles são armazenados com o registro de exclusão por sua escolha explícita, para permitir retorno e melhorar o Serviço."
+        ]
+      },
+      {
+        "title": "11. Retenção de dados",
+        "body": [
+          "Dados de conta e carreira: mantidos enquanto a conta estiver ativa; excluídos com a exclusão da conta.",
+          "Dados derivados (embeddings e análises de IA): excluídos ou regenerados junto com o conteúdo do qual derivam; removidos na exclusão da conta.",
+          "Sessões de chat anônimas, leads e eventos de visita: mantidos até você solicitar a exclusão na página Esqueça-me (ou até limpezas periódicas).",
+          "Logs de acesso e de auditoria de API: retidos por 180 dias (alinhado ao piso de retenção de 6 meses do Marco Civil da Internet, Lei 12.965/2014 art. 15) e então expurgados automaticamente.",
+          "Registros de consentimento: mantidos como prova legal anonimizada após pedido de exclusão, como descrito na seção 10.",
+          "Contadores agregados de uso (sem identificadores diretos além de ids internos): mantidos para integridade de cobrança.",
+          "Backups seguem a mesma disciplina de retenção e expiram em ciclo rotativo.",
+          "O que a exclusão não alcança: cópias que você já enviou a uma empresa (candidaturas, leads, transcrições que você optou por compartilhar) estão sob o controle daquela empresa — exerça seus direitos diretamente com ela; cópias nos provedores expiram dentro das janelas de monitoramento de abuso deles; cópias de backup persistem até a rotação de backup se completar; registros que devemos manter por lei são excluídos ao fim do período legal de retenção."
+        ]
+      },
+      {
+        "title": "12. Seus direitos e como exercê-los",
+        "body": [
+          "Pela LGPD (art. 18) e direitos no padrão GDPR, você pode: confirmar que tratamos seus dados; acessá-los; corrigir dados incompletos, inexatos ou desatualizados; anonimizar, bloquear ou eliminar dados desnecessários ou excessivos; solicitar portabilidade; obter informações sobre entes públicos e privados com os quais compartilhamos dados; revogar o consentimento; e se opor a tratamento baseado em legítimo interesse.",
+          "Exclusão em autoatendimento: use a página \"Esqueça-me\" (link abaixo) para excluir os dados rastreados associados às sessões do seu navegador (visitantes anônimos) ou ao e-mail da sua conta (usuários logados) — conversas de chat, leads deixados, eventos de visita — e anonimizar seus registros de consentimento.",
+          "Para o que a página de autoatendimento não cobre (por exemplo, exclusão completa da conta, portabilidade ou relatórios de acesso), fale conosco pelo canal ao final deste documento. Respondemos dentro dos prazos legais e gratuitamente.",
+          "Você também tem o direito de peticionar à ANPD (Autoridade Nacional de Proteção de Dados) e aos órgãos de defesa do consumidor."
+        ]
+      },
+      {
+        "title": "13. Decisões automatizadas e perfilamento (LGPD art. 20)",
+        "body": [
+          "Pontuações de compatibilidade e análises geradas por IA são apoios à decisão — as decisões de contratação são tomadas pelas pessoas das empresas envolvidas, não pela plataforma.",
+          "Você tem o direito de solicitar a revisão de qualquer decisão tomada unicamente com base em tratamento automatizado que afete seus interesses, e de receber informações claras e adequadas sobre os critérios e procedimentos utilizados, observados os segredos comercial e industrial.",
+          "Projetamos as análises de compatibilidade para descrever evidências (habilidades correspondentes e faltantes), e não vereditos — justamente para que um humano possa avaliá-las.",
+          "As análises de compatibilidade comparam as habilidades e os requisitos descritos no perfil e na vaga. Elas não foram projetadas para usar — e as empresas não devem pedir que usem — atributos protegidos por lei (como idade, gênero, raça, deficiência ou situação familiar) como critérios de avaliação. Se você acredita que uma análise sobre você foi imprecisa ou discriminatória, fale conosco e faremos a revisão com supervisão humana."
+        ]
+      },
+      {
+        "title": "14. Segurança",
+        "body": [
+          "O tráfego é criptografado em trânsito (HTTPS/TLS). Senhas são armazenadas com hash unidirecional forte (BCrypt). Chaves sensíveis são criptografadas em repouso.",
+          "Os dados são isolados por tenant na camada de aplicação; toda consulta é limitada à conta proprietária.",
+          "O acesso a dados de produção é restrito e registrado. Valores sensíveis nunca são gravados em logs em texto claro.",
+          "Nenhum sistema é 100% seguro. Se um incidente de segurança criar risco relevante para você, notificaremos você e a ANPD conforme exige a LGPD art. 48."
+        ]
+      },
+      {
+        "title": "15. Transferências internacionais",
+        "body": [
+          "Quando requisições de IA são processadas por provedores de LLM em nuvem (ex.: Anthropic, Google, serviços compatíveis com OpenAI), os dados podem ser processados em outros países. Contamos com as salvaguardas contratuais dos provedores e enviamos apenas o conteúdo mínimo necessário para gerar a resposta.",
+          "Modelos hospedados localmente (Ollama) processam dados em nossa própria infraestrutura e não envolvem transferência internacional."
+        ]
+      },
+      {
+        "title": "16. Crianças e adolescentes",
+        "body": [
+          "O Serviço não é direcionado a menores e não deve ser usado por menores de 18 anos sem capacidade legal para aceitar os Termos. Não coletamos conscientemente dados de menores; se você acredita que dados de um menor foram enviados, fale conosco e os excluiremos."
+        ]
+      },
+      {
+        "title": "17. Requisições legais e divulgações",
+        "body": [
+          "Podemos preservar e divulgar dados pessoais quando exigido por lei, ordem judicial ou requisição válida de autoridade competente — limitado ao que for legalmente exigido, e contestando requisições excessivamente amplas quando possível.",
+          "Quando permitido, informaremos você antes de divulgar seus dados em resposta a essas requisições."
+        ]
+      },
+      {
+        "title": "18. Alterações, versões de idioma e contato",
+        "body": [
+          "Podemos atualizar esta Política; a versão e a data de vigência identificam o texto atual. Mudanças materiais serão anunciadas no Serviço e, quando exigido, acionarão um novo pedido de consentimento.",
+          "Versões de idioma: esta Política é publicada em português (pt-BR) e inglês. O texto em inglês é uma tradução de cortesia — em caso de divergência, prevalece a versão em português (o Serviço é operado sob a legislação brasileira).",
+          "Solicitações de titulares, dúvidas e reclamações: use o canal de contato abaixo. Você também tem o direito de peticionar à ANPD (Autoridade Nacional de Proteção de Dados)."
+        ]
+      }
+    ]
+  },
+  "forgetMe": {
+    "title": "Esqueça-me — excluir meus dados rastreados",
+    "intro": "Esta página implementa seu direito à exclusão (LGPD art. 18 / \"direito ao esquecimento\"). Ela remove os dados rastreados descritos abaixo e anonimiza seus registros de consentimento. Esta ação não pode ser desfeita.",
+    "whatWillBeDeleted": "O que será excluído",
+    "deletedItems": [
+      "Conversas de chat anônimas iniciadas neste navegador (chat do perfil público e chat de compatibilidade de vaga)",
+      "Dados de contato / leads que você deixou em vagas a partir dessas conversas",
+      "Eventos anônimos de visita a páginas vinculados às sessões deste navegador",
+      "Registros de identificação de visitante (se você se identificou para um candidato)",
+      "Campos identificadores dos seus registros de consentimento (IP, navegador, vínculo de sessão) — anonimizados"
+    ],
+    "whatIsKept": "O que é mantido",
+    "keptItems": [
+      "Uma prova anonimizada de que o consentimento existiu e de que esta exclusão foi executada (obrigação legal)",
+      "Contadores agregados e não identificáveis de uso (integridade de cobrança)",
+      "Sua conta em si — esta página exclui dados de rastreamento; para excluir a conta inteira, fale conosco",
+      "Cópias já entregues a empresas (candidaturas, leads, transcrições compartilhadas) — exerça seus direitos diretamente com elas; cópias nos provedores e em backups expiram em seus próprios prazos"
+    ],
+    "anonSection": {
+      "title": "Visitante (sem conta)",
+      "description": "Encontramos {{count}} sessão(ões) de chat armazenada(s) neste navegador. A exclusão removerá essas conversas e tudo o que está listado acima e é alcançável a partir delas.",
+      "noSessions": "Nenhuma sessão de chat foi encontrada neste navegador. Se você conversou em outro navegador ou dispositivo, abra esta página lá, ou fale conosco por e-mail."
+    },
+    "loggedSection": {
+      "title": "Usuário logado",
+      "description": "Você está logado como {{email}}. A exclusão também cobrirá leads e registros de visitante associados a este e-mail.",
+      "confirmEmailLabel": "Digite seu e-mail para confirmar",
+      "confirmEmailMismatch": "O e-mail digitado não corresponde ao e-mail da sua conta."
+    },
+    "feedback": {
+      "contactEmailLabel": "E-mail de contato (opcional)",
+      "contactEmailHelper": "Somente se você quiser que a gente retorne sobre esta solicitação. É o único identificador mantido no registro de exclusão — por sua escolha.",
+      "reasonLabel": "Por que você está saindo? (opcional)",
+      "reasonHelper": "Seu feedback nos ajuda a melhorar o produto para todos."
+    },
+    "retention": {
+      "title": "Antes de você ir…",
+      "body": "Seu currículo vivo trabalha por você 24 horas por dia — respondendo perguntas de recrutadores, cruzando seu perfil com vagas e transformando conversas em oportunidades reais. Excluir seus dados rastreados NÃO encerra sua conta: você pode fazer a limpeza hoje e continuar usando todo o resto.",
+      "body2": "Se algo incomodou — mensagens demais, um recurso confuso, preocupações de privacidade — conte pra gente abaixo. Lemos todas as mensagens, e a maioria dos problemas tem solução rápida.",
+      "cta": "Continuar usando o Interview Me"
+    },
+    "confirmButton": "Excluir meus dados",
+    "confirmDialogTitle": "Excluir seus dados rastreados?",
+    "confirmDialogBody": "Isso excluirá permanentemente as conversas, leads e registros de visita descritos acima. Não é possível desfazer.",
+    "confirmDialogCancel": "Cancelar",
+    "confirmDialogConfirm": "Sim, excluir",
+    "working": "Excluindo…",
+    "resultTitle": "Exclusão concluída",
+    "resultNothing": "Nada a excluir — não encontramos dados rastreados para suas sessões{{forEmail}}.",
+    "resultForEmail": " ou e-mail",
+    "resultSummary": "Excluído: {{chatSessions}} sessão(ões) de chat, {{chatMessages}} mensagem(ns), {{leads}} lead(s), {{visitors}} registro(s) de visitante, {{visits}} evento(s) de visita. Registros de consentimento anonimizados: {{consents}}.",
+    "error": "A solicitação de exclusão falhou. Tente novamente ou fale conosco por e-mail.",
+    "contactFallback": "Prefere e-mail, ou precisa de algo que esta página não cobre (exclusão completa da conta, portabilidade)? Escreva para {{email}}."
+  }
+}

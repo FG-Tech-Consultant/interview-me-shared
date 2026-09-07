@@ -1,0 +1,400 @@
+{
+  "email": "fernando+1@fgtechconsultant.com",
+  "password": "TestPassword123x",
+  "tenantName": "FG Tech Consultant E2E",
+  "profile": {
+    "fullName": "Fernando Gomes",
+    "headline": "Turning Java expertise into strategic leadership | Leveraging Tech to Empower Financial Institutions | Senior Software Engineer | FinTech Engineer | Java | Spring | Tech Lead | AWS",
+    "summary": "IT professional with 15+ years of experience, now focused on FinTechs. I help financial institutions achieve their goals by designing and implementing secure, performant and scalable solutions. Extensive remote work experience since 2018.\n\nI have expertise in Java, Spring, and cloud distributed systems and have proven ability to deliver solutions across various platforms for diverse companies in many market segments and different sizes.\n\nExtensive leadership experience as an Architect, Team Builder, Tech Lead, and CTO. Continuously learning and improving my skills. Making the most of Agile methodologies (Scrum, Kanban). Passionate about DevSecOps practices.",
+    "location": "Sao Paulo, SP, Brazil",
+    "slug": "fhgomes",
+    "languages": ["Portuguese", "English"],
+    "professionalLinks": {
+      "linkedin": "https://linkedin.com/in/fhgomes",
+      "github": "https://github.com/fhgomes"
+    },
+    "careerPreferences": {},
+    "defaultVisibility": "public"
+  },
+
+  "education": [
+    {
+      "institution": "Federal University of Technology - Parana",
+      "degree": "Technologist",
+      "fieldOfStudy": "Analysis and Development of Information Systems",
+      "startDate": "2006-02-01",
+      "endDate": "2011-12-15",
+      "gpa": "",
+      "notes": "BSc in Analysis and Development of Information Systems. Course Completion Work: Bidirectional Communication between Client and WEB Server Using Ajax Reverse.",
+      "visibility": "public"
+    }
+  ],
+
+  "jobs": [
+    {
+      "company": "InComm Payments",
+      "role": "Senior Software Engineer IV",
+      "startDate": "2024-10-01",
+      "endDate": null,
+      "isCurrent": true,
+      "location": "Remote, USA",
+      "employmentType": "Full-time",
+      "responsibilities": "Developing secure, scalable services focused on gift card launches and processing, with an emphasis on system stability, traceability, and third-party API interoperability.\n\nImproving platform reliability and observability by driving initiatives around error handling, alerting, and logging - especially in systems handling asynchronous flows.\n\nWorking cross-functionally to define architectural guidelines and technical best practices across multiple squads, mentoring engineers and reviewing critical paths.",
+      "achievements": "Modernization of a huge main legacy app from JDK11 and Spring 2.x to Java 21 and Spring 3.x.\nReduced the support tickets and incidents from 30/month to 5/month and zero incidents.\nSpearheading internal tooling improvements and deployment strategies using GitHub Actions, Maven, Docker, and Kubernetes.",
+      "metrics": {
+        "teamSize": 5,
+        "totalEmployees": 3000,
+        "countriesServed": 40,
+        "annualTransactionVolume": "$50B",
+        "distributionPoints": "500K+"
+      },
+      "visibility": "public"
+    },
+    {
+      "company": "Rocket Financial Inc",
+      "role": "Senior Software Development Engineer III",
+      "startDate": "2022-11-01",
+      "endDate": "2024-09-30",
+      "isCurrent": false,
+      "location": "Remote, Canada",
+      "employmentType": "Full-time",
+      "responsibilities": "Delivered high-performance, scalable microservices for a Banking-as-a-Service (BaaS) platform, utilizing a modern tech stack including Spring, Kafka, Kubernetes, and AWS.\n\nDemonstrated versatility and leadership by owning and delivering features across a wide range of platform domains, including Transactions, Domestic Wire Money Transfer, and ACH. Led the design and architecture of numerous implementations.",
+      "achievements": "Recognized for technical expertise and communication skills by being selected to join the platform release team and interviewer team.\nLed as the D.O. for Wire payments domain.",
+      "metrics": {
+        "teamSize": 15,
+        "totalEmployees": 50,
+        "microservicesCount": 25
+      },
+      "visibility": "public"
+    },
+    {
+      "company": "PlayMatch",
+      "role": "Principal Software Engineer and CTO",
+      "startDate": "2021-05-01",
+      "endDate": "2022-11-30",
+      "isCurrent": false,
+      "location": "Remote, Brazil",
+      "employmentType": "Full-time",
+      "responsibilities": "Spearheaded the architecture and development of a high-performance, scalable educational gaming platform, capable of handling 200k up to 2M students. Delivered a full-stack platform in under 3 months.\n\nOversaw all technology aspects, including architecture, hiring, and process definition building a talented team leveraging agile methodologies and microservices.",
+      "achievements": "Built and mentored a high-performing team of 8 engineers (4 backend, 3 frontend, 1 WordPress).\nDelivered full-stack platform in under 3 months.\nAchieved exceptional results, earning recognition from peers, product teams, and leadership.",
+      "metrics": {
+        "teamSize": 8,
+        "totalEmployees": 45,
+        "studentsAtPlatform": "25K+",
+        "schoolsServed": "20K+",
+        "investmentBRL": "2M+"
+      },
+      "visibility": "public"
+    },
+    {
+      "company": "PagSeguro PagBank",
+      "role": "Senior Software Engineer III",
+      "startDate": "2020-07-01",
+      "endDate": "2021-06-30",
+      "isCurrent": false,
+      "location": "Remote, Sao Paulo, Brazil",
+      "employmentType": "Full-time",
+      "responsibilities": "Led a development squad as a technical leader, driving a product lifecycle from architectural design and technical definition to implementation and maintenance.\n\nContributed as a full-stack developer, owning both backend and frontend development across multiple projects. Championed the adoption of TDD and pair programming as best practices.",
+      "achievements": "Successfully led two key projects: a high-performance microservices platform and a strangler pattern migration.\nSignificantly improved development efficiency by revamping the CI/CD pipeline using Jenkins.",
+      "metrics": {
+        "teamSize": 5,
+        "totalMicroservices": 800,
+        "clients": "23.5M+",
+        "paymentOptions": 25,
+        "usersAlreadyUsing": "40M+"
+      },
+      "visibility": "public"
+    },
+    {
+      "company": "DB1 Global Software",
+      "role": "Senior Java Software Engineer / Tech Lead and Architect",
+      "startDate": "2014-01-01",
+      "endDate": "2020-06-30",
+      "isCurrent": false,
+      "location": "Maringa, Brazil",
+      "employmentType": "Full-time",
+      "responsibilities": "Architect and technical leader for a team of 5-10 developers. Pioneered the architecture for ANYMARKET and KONCILI.\n\nDesigned and constructed software products that effectively addressed customer pain points. Performed full-stack development and DevOps responsibilities.",
+      "achievements": "ANYMARKET became the leading marketplace integration hub in Latin America with 80+ marketplaces and 2.5K+ clients.\nKONCILI became a market-leading financial reconciliation platform with 10M+ reconciliations and 450+ clients.",
+      "metrics": {
+        "teamSize": 10,
+        "yearsAtCompany": 6,
+        "anymarketMarketplaces": 80,
+        "anymarketClients": "2.5K+",
+        "anymarketGMV": "10Bi+",
+        "konciliReconciliations": "10M+",
+        "konciliClients": 450
+      },
+      "visibility": "public"
+    },
+    {
+      "company": "Digitaldoc",
+      "role": "Java Tech Lead and Development Team Manager",
+      "startDate": "2010-02-01",
+      "endDate": "2014-07-31",
+      "isCurrent": false,
+      "location": "Medianeira, Parana, Brazil",
+      "employmentType": "Full-time",
+      "responsibilities": "Managed the development team and served as principal engineer within the core business of Document Management. Led analysis, development and maintenance of document management systems.\n\nDrove innovation, market analysis, and product development.",
+      "achievements": "Maintained and evolved 4 products simultaneously.\nLed project development evaluating functionality and measuring product impact and user adoption.",
+      "metrics": {
+        "productsManaged": 4,
+        "yearsAtCompany": 4.5
+      },
+      "visibility": "public"
+    },
+    {
+      "company": "SWA Sistemas para Gestao de Ensino",
+      "role": "Trainee Java Developer",
+      "startDate": "2009-03-01",
+      "endDate": "2009-12-31",
+      "isCurrent": false,
+      "location": "Brazil",
+      "employmentType": "Full-time",
+      "responsibilities": "Java desktop development for Academic System Development reports with JasperReports.\nDevelopment of web modules with VRaptor 2.0 for integration with academic systems.",
+      "achievements": "",
+      "metrics": {},
+      "visibility": "public"
+    }
+  ],
+
+  "skills": [
+    { "name": "Java", "category": "Languages", "proficiencyDepth": 5, "yearsOfExperience": 15, "confidenceLevel": "HIGH" },
+    { "name": "Kotlin", "category": "Languages", "proficiencyDepth": 3, "yearsOfExperience": 3, "confidenceLevel": "MEDIUM" },
+    { "name": "JavaScript", "category": "Languages", "proficiencyDepth": 3, "yearsOfExperience": 10, "confidenceLevel": "MEDIUM" },
+    { "name": "TypeScript", "category": "Languages", "proficiencyDepth": 3, "yearsOfExperience": 5, "confidenceLevel": "MEDIUM" },
+    { "name": "Spring Boot", "category": "Frameworks", "proficiencyDepth": 5, "yearsOfExperience": 12, "confidenceLevel": "HIGH" },
+    { "name": "Spring", "category": "Frameworks", "proficiencyDepth": 5, "yearsOfExperience": 15, "confidenceLevel": "HIGH" },
+    { "name": "Hibernate", "category": "Frameworks", "proficiencyDepth": 4, "yearsOfExperience": 12, "confidenceLevel": "HIGH" },
+    { "name": "React", "category": "Frameworks", "proficiencyDepth": 3, "yearsOfExperience": 4, "confidenceLevel": "MEDIUM" },
+    { "name": "Angular", "category": "Frameworks", "proficiencyDepth": 3, "yearsOfExperience": 3, "confidenceLevel": "MEDIUM" },
+    { "name": "Node.js", "category": "Frameworks", "proficiencyDepth": 2, "yearsOfExperience": 3, "confidenceLevel": "MEDIUM" },
+    { "name": "AWS", "category": "Cloud", "proficiencyDepth": 4, "yearsOfExperience": 8, "confidenceLevel": "HIGH" },
+    { "name": "Azure", "category": "Cloud", "proficiencyDepth": 3, "yearsOfExperience": 2, "confidenceLevel": "MEDIUM" },
+    { "name": "GCP", "category": "Cloud", "proficiencyDepth": 2, "yearsOfExperience": 2, "confidenceLevel": "LOW" },
+    { "name": "Docker", "category": "DevOps", "proficiencyDepth": 4, "yearsOfExperience": 8, "confidenceLevel": "HIGH" },
+    { "name": "Kubernetes", "category": "DevOps", "proficiencyDepth": 4, "yearsOfExperience": 6, "confidenceLevel": "HIGH" },
+    { "name": "Jenkins", "category": "DevOps", "proficiencyDepth": 4, "yearsOfExperience": 8, "confidenceLevel": "HIGH" },
+    { "name": "Terraform", "category": "DevOps", "proficiencyDepth": 3, "yearsOfExperience": 2, "confidenceLevel": "MEDIUM" },
+    { "name": "GitHub Actions", "category": "DevOps", "proficiencyDepth": 3, "yearsOfExperience": 2, "confidenceLevel": "MEDIUM" },
+    { "name": "Kafka", "category": "Messaging", "proficiencyDepth": 4, "yearsOfExperience": 5, "confidenceLevel": "HIGH" },
+    { "name": "RabbitMQ", "category": "Messaging", "proficiencyDepth": 4, "yearsOfExperience": 6, "confidenceLevel": "HIGH" },
+    { "name": "SQS", "category": "Messaging", "proficiencyDepth": 3, "yearsOfExperience": 4, "confidenceLevel": "MEDIUM" },
+    { "name": "PostgreSQL", "category": "Databases", "proficiencyDepth": 4, "yearsOfExperience": 10, "confidenceLevel": "HIGH" },
+    { "name": "MongoDB", "category": "Databases", "proficiencyDepth": 3, "yearsOfExperience": 6, "confidenceLevel": "MEDIUM" },
+    { "name": "Oracle", "category": "Databases", "proficiencyDepth": 3, "yearsOfExperience": 8, "confidenceLevel": "MEDIUM" },
+    { "name": "Redis", "category": "Databases", "proficiencyDepth": 3, "yearsOfExperience": 5, "confidenceLevel": "MEDIUM" },
+    { "name": "MySQL", "category": "Databases", "proficiencyDepth": 3, "yearsOfExperience": 5, "confidenceLevel": "MEDIUM" },
+    { "name": "SQL Server", "category": "Databases", "proficiencyDepth": 3, "yearsOfExperience": 2, "confidenceLevel": "MEDIUM" },
+    { "name": "Microservices", "category": "Architecture", "proficiencyDepth": 5, "yearsOfExperience": 8, "confidenceLevel": "HIGH" },
+    { "name": "Prometheus", "category": "Observability", "proficiencyDepth": 3, "yearsOfExperience": 4, "confidenceLevel": "MEDIUM" },
+    { "name": "Grafana", "category": "Observability", "proficiencyDepth": 3, "yearsOfExperience": 4, "confidenceLevel": "MEDIUM" },
+    { "name": "Splunk", "category": "Observability", "proficiencyDepth": 3, "yearsOfExperience": 3, "confidenceLevel": "MEDIUM" },
+    { "name": "JUnit", "category": "Testing", "proficiencyDepth": 5, "yearsOfExperience": 12, "confidenceLevel": "HIGH" },
+    { "name": "Mockito", "category": "Testing", "proficiencyDepth": 4, "yearsOfExperience": 10, "confidenceLevel": "HIGH" },
+    { "name": "Camunda BPMN", "category": "Libraries", "proficiencyDepth": 3, "yearsOfExperience": 2, "confidenceLevel": "MEDIUM" },
+    { "name": "Serverless Computing", "category": "Cloud", "proficiencyDepth": 3, "yearsOfExperience": 2, "confidenceLevel": "MEDIUM" },
+    { "name": "gRPC", "category": "Architecture", "proficiencyDepth": 2, "yearsOfExperience": 1, "confidenceLevel": "LOW" }
+  ],
+
+  "projects": [
+    {
+      "jobIndex": 0,
+      "title": "Gift Card Platform Modernization",
+      "context": "Legacy monolith application running on JDK 11 and Spring 2.x that needed modernization to Java 21 and Spring 3.x to improve performance, security, and maintainability for the gift card payment processing system.",
+      "role": "Senior Software Engineer IV",
+      "teamSize": 5,
+      "techStack": ["Java 21", "Spring Boot 3", "SQL Server", "Kubernetes", "Azure", "Camunda BPMN", "Splunk", "Prometheus", "GitHub Actions", "Jenkins"],
+      "architectureType": "Monolith + Microservices",
+      "metrics": {
+        "incidentReduction": "from 30/month to 0",
+        "ticketReduction": "from 30/month to 5/month"
+      },
+      "outcomes": "Successfully modernized the main legacy application from JDK 11 / Spring 2.x to Java 21 / Spring 3.x. Reduced support tickets from 30/month to 5/month and achieved zero production incidents.",
+      "visibility": "public"
+    },
+    {
+      "jobIndex": 1,
+      "title": "BaaS Wire Transfer Platform",
+      "context": "Design and implementation of a scalable Banking-as-a-Service platform handling Domestic Wire Money Transfer, ACH, and Transaction services for Rocket Financial Inc.",
+      "role": "Senior Software Engineer III / Domain Owner",
+      "teamSize": 15,
+      "techStack": ["Java 17", "Spring Boot 3", "Kafka", "SQS", "Kubernetes", "AWS", "PostgreSQL", "ArgoCD", "Kibana", "Grafana"],
+      "architectureType": "Microservices",
+      "metrics": {
+        "microservicesCount": 25,
+        "domainsOwned": 3
+      },
+      "outcomes": "Delivered high-performance microservices across multiple payment domains. Selected to join the platform release team and interviewer team due to technical expertise. Led as D.O. for Wire payments domain.",
+      "visibility": "public"
+    },
+    {
+      "jobIndex": 2,
+      "title": "PlayMatch eSports Educational Platform",
+      "context": "Building from scratch the largest student eSports platform in Latin America, capable of handling 200K+ students from 20K+ schools, with approximately BRL 2M investment.",
+      "role": "Principal Software Engineer / CTO",
+      "teamSize": 8,
+      "techStack": ["Java 11", "Spring Boot", "Kubernetes", "RabbitMQ", "AWS", "PostgreSQL", "AWS Lambda", "Serverless", "React JS", "Keycloak", "Terraform"],
+      "architectureType": "Microservices",
+      "metrics": {
+        "studentsOnPlatform": "25K+",
+        "schoolsServed": "20K+",
+        "deliveryTime": "3 months",
+        "investmentBRL": "2M+"
+      },
+      "outcomes": "Delivered a full-stack platform in under 3 months. Built and mentored a high-performing team of 8 engineers. Achieved exceptional results earning recognition from peers, product teams, and leadership.",
+      "visibility": "public"
+    },
+    {
+      "jobIndex": 3,
+      "title": "PagSeguro Monolith-to-Microservices Migration",
+      "context": "Strategic migration of a monolithic payment processing system serving 23.5M+ clients to a microservices architecture using the strangler pattern, while maintaining zero downtime.",
+      "role": "Senior Software Engineer III / Tech Lead",
+      "teamSize": 5,
+      "techStack": ["Java 11", "Kotlin", "Spring Boot", "Kubernetes", "Kafka", "RabbitMQ", "AWS", "Oracle", "React JS", "Jenkins"],
+      "architectureType": "Monolith to Microservices",
+      "metrics": {
+        "clientsServed": "23.5M+",
+        "paymentOptions": 25,
+        "usersOnPlatform": "40M+"
+      },
+      "outcomes": "Successfully executed a strangler pattern migration ensuring seamless transition. Architected a high-performance microservices platform for substantial traffic loads. Revamped CI/CD pipeline benefiting multiple teams.",
+      "visibility": "public"
+    },
+    {
+      "jobIndex": 4,
+      "title": "ANYMARKET - Marketplace Integration Hub",
+      "context": "Architecture and development of ANYMARKET, a leading marketplace integration hub connecting businesses to 80+ Brazilian and international marketplaces, processing 10Bi+ in GMV transactions.",
+      "role": "Architect and Tech Lead",
+      "teamSize": 10,
+      "techStack": ["Java 8", "Spring Boot", "JBoss", "Nginx", "SQS", "AWS", "Oracle", "MongoDB", "AngularJS", "Jenkins"],
+      "architectureType": "Monolith + Services",
+      "metrics": {
+        "marketplacesIntegrated": 80,
+        "clients": "2.5K+",
+        "gmvTransactions": "10Bi+"
+      },
+      "outcomes": "Positioned ANYMARKET as the market-leading marketplace integration hub in Latin America. Successfully integrated 80+ marketplaces and served 2.5K+ clients with 10Bi+ in GMV transactions.",
+      "visibility": "public"
+    },
+    {
+      "jobIndex": 4,
+      "title": "KONCILI - Financial Reconciliation Platform",
+      "context": "Architecture and development of KONCILI, a financial reconciliation hub for marketplace transactions, serving 450+ clients with 10M+ reconciliations and 134% growth.",
+      "role": "Architect and Tech Lead",
+      "teamSize": 8,
+      "techStack": ["Java 8", "Spring Boot", "HashiCorp Consul", "Undertow", "Docker Swarm", "AWS", "Oracle", "MongoDB", "RabbitMQ", "AngularJS"],
+      "architectureType": "Microservices",
+      "metrics": {
+        "reconciliationsProcessed": "10M+",
+        "clients": 450,
+        "growthPercentage": "134%"
+      },
+      "outcomes": "Delivered KONCILI as the Latin American leader in marketplace financial reconciliation. Achieved 134% growth and processed over 10M reconciliations for 450+ clients.",
+      "visibility": "public"
+    }
+  ],
+
+  "stories": [
+    {
+      "projectIndex": 0,
+      "title": "Leading Legacy Modernization Under Pressure",
+      "situation": "At InComm Payments, the main gift card processing monolith was running on JDK 11 with Spring 2.x. The system was experiencing approximately 30 support tickets and multiple production incidents per month, impacting the team's ability to deliver new features and maintain platform reliability for a system handling over $50B in annual transactions.",
+      "task": "Lead the modernization effort to upgrade the application from JDK 11 / Spring 2.x to Java 21 / Spring 3.x, while maintaining zero downtime for the production system that serves 40+ countries and 500K+ distribution points.",
+      "action": "Defined a phased migration strategy that allowed incremental upgrades without disrupting ongoing feature development. Coordinated with cross-functional teams to identify and resolve compatibility issues. Established comprehensive test coverage before migration. Implemented improved error handling, alerting, and logging patterns as part of the modernization.",
+      "result": "Successfully completed the modernization with zero downtime. Reduced support tickets from 30/month to 5/month. Achieved zero production incidents post-migration. Improved developer efficiency through modern framework features and better observability tooling.",
+      "metrics": {
+        "ticketsBefore": 30,
+        "ticketsAfter": 5,
+        "incidentsAfter": 0
+      },
+      "visibility": "public"
+    },
+    {
+      "projectIndex": 1,
+      "title": "Taking Ownership of Wire Transfer Domain",
+      "situation": "At Rocket Financial Inc, the Banking-as-a-Service platform needed to rapidly expand its Domestic Wire Transfer capabilities. The domain required a strong technical leader who could own feature delivery end-to-end across a distributed microservices platform with 25-30 services.",
+      "task": "Step up as the Domain Owner (D.O.) for Wire payments, leading the design and architecture of the wire transfer features while coordinating with 15-20 developers across multiple service domains.",
+      "action": "Took ownership of the Wire payments domain and led the architectural design for new wire transfer features. Formulated and reviewed architectural designs across the platform. Collaborated closely with the Product Owner to translate business requirements into technical implementations. Demonstrated technical expertise that earned recognition from VP of Engineering.",
+      "result": "Successfully delivered all Wire payment features on schedule. Was selected to join both the platform release team and the interviewer team. Received strong recommendations from VP of Engineering, Product Owner, HR Manager, and Director of DevOps.",
+      "metrics": {
+        "domainOwnership": "Wire Payments",
+        "teamsCoordinated": 4
+      },
+      "visibility": "public"
+    },
+    {
+      "projectIndex": 2,
+      "title": "Building an eSports Platform from Scratch in 3 Months",
+      "situation": "PlayMatch needed to build the largest student eSports platform in Latin America from the ground up, with an initial target of supporting 20K-200K students. The company had secured BRL 2M in investment and needed a production-ready platform delivered in an aggressive timeline.",
+      "task": "As the newly appointed CTO, architect and deliver a complete full-stack platform (backend, web, and mobile) in under 3 months, including hiring and building the engineering team from scratch.",
+      "action": "Designed a clean, scalable microservices architecture using Java 11, Spring Boot, Kubernetes, and AWS. Hired and built a team of 8 engineers (4 backend, 3 frontend, 1 WordPress). Established agile methodologies (Scrum and Kanban) and fostered a collaborative culture. Implemented CI/CD pipelines with Jenkins and Terraform for infrastructure-as-code.",
+      "result": "Delivered the full-stack platform in under 3 months. The platform successfully onboarded 25K+ students from 20K+ schools. Built a high-performing team that earned recognition from the General Director and Innovation Projects lead.",
+      "metrics": {
+        "deliveryTimeMonths": 3,
+        "teamBuiltFromScratch": 8,
+        "studentsOnboarded": "25K+",
+        "schoolsOnboarded": "20K+"
+      },
+      "visibility": "public"
+    },
+    {
+      "projectIndex": 3,
+      "title": "Executing Strangler Pattern Migration at Scale",
+      "situation": "At PagSeguro PagBank, the pioneer and leader in the Brazilian online payment market serving 23.5M+ clients with 40M+ users, a critical monolithic system needed to be migrated to a microservices architecture to handle growing traffic demands. Any migration downtime could directly impact millions of users and 25+ payment options.",
+      "task": "Plan and execute a strangler pattern migration from the monolith to microservices while maintaining zero downtime and continuing to deliver new business features to the 40M+ user base.",
+      "action": "Strategically planned the strangler pattern migration, identifying bounded contexts and defining the migration sequence. Led the architecture of the new high-performance microservices platform. Continued delivering business features in parallel with migration work. Revamped CI/CD pipelines with Jenkins to support both monolith and microservices deployments. Championed TDD and pair programming across teams.",
+      "result": "Completed the strangler pattern migration with a seamless transition and zero downtime. The new microservices platform successfully handled substantial traffic loads. CI/CD pipeline improvements benefited not just the direct team but multiple engineering teams across the organization.",
+      "metrics": {
+        "clientsServed": "23.5M+",
+        "usersImpacted": "40M+",
+        "paymentOptions": 25,
+        "downtime": "zero"
+      },
+      "visibility": "public"
+    },
+    {
+      "projectIndex": 4,
+      "title": "Scaling ANYMARKET to Latin American Market Leader",
+      "situation": "DB1 Global Software needed to expand ANYMARKET from a small marketplace integration hub into the leading e-commerce integration platform in Latin America. The system needed to support integration with dozens of marketplaces, each with different APIs, data formats, and business rules.",
+      "task": "Architect and lead the development of a scalable platform capable of integrating with 80+ marketplaces while maintaining data consistency and supporting 2.5K+ clients processing billions in GMV.",
+      "action": "Designed and implemented a flexible integration architecture using Java 8, Spring Boot, and AWS. Built a centralized system that maintained data consistency across multiple marketplace APIs. Led a team of 5-10 developers through multiple integration cycles. Facilitated connections between ANYMARKET and various e-commerce platforms (Magento) and ERP systems (KPL, Bling, Tiny).",
+      "result": "ANYMARKET became the leading marketplace integration hub in Latin America, supporting 80+ marketplaces, serving 2.5K+ clients, and processing 10Bi+ in GMV transactions.",
+      "metrics": {
+        "marketplaces": 80,
+        "clients": "2.5K+",
+        "gmv": "10Bi+"
+      },
+      "visibility": "public"
+    },
+    {
+      "projectIndex": 5,
+      "title": "Delivering KONCILI as the Reconciliation Market Leader",
+      "situation": "Marketplace sellers in Brazil lacked a reliable way to reconcile financial transactions from multiple platforms. Manual reconciliation was error-prone, time-consuming, and could not scale with the rapid growth of e-commerce in Latin America.",
+      "task": "Architect and deliver a financial reconciliation platform capable of processing millions of reconciliations across multiple marketplaces, achieving market leadership in the Latin American financial reconciliation space.",
+      "action": "Designed a microservices architecture using Java 8, Spring Boot, Docker Swarm, and HashiCorp Consul for service discovery. Built robust data processing pipelines to handle reconciliation logic across different marketplace financial models. Led a team of 5-10 developers through iterative delivery cycles using agile methodologies.",
+      "result": "KONCILI became the Latin American leader in marketplace financial reconciliation, processing 10M+ reconciliations for 450+ clients, achieving 134% year-over-year growth.",
+      "metrics": {
+        "reconciliationsProcessed": "10M+",
+        "clients": 450,
+        "yoyGrowth": "134%"
+      },
+      "visibility": "public"
+    }
+  ],
+
+  "certifications": [
+    "Scrum Foundation Professional Certificate - SFPC (2020)",
+    "JustJava 2013",
+    "Campus Party 2017",
+    "PG Day 2012",
+    "Campus Party 2013",
+    "Latinoware 2012"
+  ],
+
+  "publications": [
+    "Microservicos e pra mim? Como comecar?",
+    "Escopo e nivel de acessos no C#",
+    "JUnit 5 - Diferencas para o JUnit 4 e novas features",
+    "Microsservicos sao para mim? Como comecar?"
+  ]
+}

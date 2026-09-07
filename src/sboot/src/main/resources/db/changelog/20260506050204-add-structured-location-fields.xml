@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 30 / Spec 022 — structured location fields on job_posting,
+        profile, and company.
+
+        Existing free-text `location` (VARCHAR(255)) is preserved unchanged
+        for backward compat with rows seeded before Wave 30. New nullable
+        columns (`country_iso2`, `admin1_code`, `city_geonames_id`,
+        `latitude`, `longitude`) are populated alongside the free-text
+        when the user picks an autocomplete suggestion.
+
+        Backfill is a future opt-in operation, not part of Wave 30.
+    -->
+
+    <changeSet id="20260506050204-1" author="im-dev">
+        <addColumn tableName="job_posting">
+            <column name="country_iso2" type="VARCHAR(2)"/>
+            <column name="admin1_code" type="VARCHAR(20)"/>
+            <column name="city_geonames_id" type="BIGINT"/>
+            <column name="latitude" type="NUMERIC(9,6)"/>
+            <column name="longitude" type="NUMERIC(9,6)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="job_posting" columnName="country_iso2"/>
+            <dropColumn tableName="job_posting" columnName="admin1_code"/>
+            <dropColumn tableName="job_posting" columnName="city_geonames_id"/>
+            <dropColumn tableName="job_posting" columnName="latitude"/>
+            <dropColumn tableName="job_posting" columnName="longitude"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050204-2" author="im-dev">
+        <addColumn tableName="profile">
+            <column name="country_iso2" type="VARCHAR(2)"/>
+            <column name="admin1_code" type="VARCHAR(20)"/>
+            <column name="city_geonames_id" type="BIGINT"/>
+            <column name="latitude" type="NUMERIC(9,6)"/>
+            <column name="longitude" type="NUMERIC(9,6)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="profile" columnName="country_iso2"/>
+            <dropColumn tableName="profile" columnName="admin1_code"/>
+            <dropColumn tableName="profile" columnName="city_geonames_id"/>
+            <dropColumn tableName="profile" columnName="latitude"/>
+            <dropColumn tableName="profile" columnName="longitude"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260506050204-3" author="im-dev">
+        <addColumn tableName="company">
+            <column name="country_iso2" type="VARCHAR(2)"/>
+            <column name="admin1_code" type="VARCHAR(20)"/>
+            <column name="city_geonames_id" type="BIGINT"/>
+            <column name="latitude" type="NUMERIC(9,6)"/>
+            <column name="longitude" type="NUMERIC(9,6)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="company" columnName="country_iso2"/>
+            <dropColumn tableName="company" columnName="admin1_code"/>
+            <dropColumn tableName="company" columnName="city_geonames_id"/>
+            <dropColumn tableName="company" columnName="latitude"/>
+            <dropColumn tableName="company" columnName="longitude"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

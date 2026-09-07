@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Wave 24 / Spec 016 — Adds llm_source discriminator to chat_message
+        rows so the audit trail can distinguish 'PLATFORM_PROXY' (existing
+        default-routed traffic) from 'BYOK_USER' (per-user BYOK-routed
+        traffic). Legacy rows stay NULL — the column is informational and
+        nullable. New rows always set it from LlmRouterService output.
+    -->
+    <changeSet id="20260506024100-1" author="im-dev">
+        <addColumn tableName="chat_message">
+            <column name="llm_source" type="VARCHAR(16)"/>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="chat_message" columnName="llm_source"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
