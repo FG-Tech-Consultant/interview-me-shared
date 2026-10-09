@@ -3,9 +3,6 @@ package com.interviewme.service;
 import com.interviewme.billing.model.CoinTransaction;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.exception.*;
 import com.interviewme.linkedin.dto.*;
 import com.interviewme.linkedin.model.*;
@@ -14,6 +11,7 @@ import com.interviewme.linkedin.repository.LinkedInSectionScoreRepository;
 import com.interviewme.linkedin.service.LinkedInPdfParserService;
 import com.interviewme.model.Profile;
 import com.interviewme.repository.ProfileRepository;
+import com.interviewme.springai.structured.LinkedInChatCalls;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -26,6 +24,10 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Spec 053 S-065 — main's 18 cases; the LLM collaborator is {@link LinkedInChatCalls}
+ * (Spring AI {@code ChatClient}) instead of the legacy common {@code LlmClient}.
+ */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("LinkedInAnalysisService")
 class LinkedInAnalysisServiceTest {
@@ -34,7 +36,7 @@ class LinkedInAnalysisServiceTest {
     @Mock private LinkedInSectionScoreRepository sectionScoreRepository;
     @Mock private LinkedInPdfParserService pdfParserService;
     @Mock private LinkedInPromptService promptService;
-    @Mock private LlmClient llmClient;
+    @Mock private LinkedInChatCalls linkedInChatCalls;
     @Mock private CoinWalletService coinWalletService;
     @Mock private ProfileRepository profileRepository;
 

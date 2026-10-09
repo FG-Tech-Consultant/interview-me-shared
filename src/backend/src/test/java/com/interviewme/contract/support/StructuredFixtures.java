@@ -2,16 +2,12 @@ package com.interviewme.contract.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import com.interviewme.aichat.client.LlmCompletionResult;
-import com.interviewme.aichat.client.LlmRequest;
-import com.interviewme.aichat.client.LlmResponse;
-import com.interviewme.aichat.client.LlmSource;
+import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
-import com.interviewme.common.dto.ai.LlmClient;
 import com.interviewme.common.util.TenantContext;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
@@ -37,6 +33,11 @@ import com.interviewme.service.JobPostingAiService;
 import com.interviewme.service.LinkedInDraftService;
 import com.interviewme.service.LinkedInPromptService;
 import com.interviewme.service.LocaleResolverService;
+import com.interviewme.springai.structured.JobPostingChatCalls;
+import com.interviewme.springai.structured.LinkedInChatCalls;
+import com.interviewme.springai.structured.SalaryChatCalls;
+import com.interviewme.springai.structured.ScriptedChatModel;
+import com.interviewme.springai.structured.SkillExtractionChatCalls;
 
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -58,7 +60,10 @@ import static org.mockito.Mockito.when;
  *
  * <p>The public API is part of the contract and must stay the same on every branch.
  *
- * <p>main: each service over a router / client mock that returns {@code raw}.
+ * <p>impl/spring-ai: each service over its {@code *ChatCalls} and a real {@code ChatClient}
+ * (from a mocked {@code LlmRouterService.chatClient(null, null)}) whose model answers
+ * {@code raw}; the reply goes through {@code entity(..)} and, when it does not bind, main's
+ * parser. {@code null} = the model throws {@link LlmUnavailableException}.
  */
 public final class StructuredFixtures {
 
@@ -75,7 +80,8 @@ public final class StructuredFixtures {
         when(byok.userHasByok(anyLong(), anyLong())).thenReturn(false);
         SalarySuggestionService service = new SalarySuggestionService(router(raw), byok,
                 Caffeine.newBuilder().maximumSize(10).build(), new IsoCurrency(),
-                new SalaryBoundsValidator(Map.of("BR", 200_000, "default", 50_000)));
+                new SalaryBoundsValidator(Map.of("BR", 200_000, "default", 50_000)),
+                new SalaryChatCalls(new AiProperties()));
         return service.suggest(TENANT_ID, USER_ID, new SalarySuggestRequest("Backend", "Senior", "BR", null, "Remote", null));
     }
 
@@ -85,7 +91,8 @@ public final class StructuredFixtures {
         when(prompts.resolve(anyLong(), any())).thenReturn("You write job postings.");
         LocaleResolverService locales = mock(LocaleResolverService.class);
         when(locales.resolve(anyLong(), nullable(Long.class))).thenReturn("en");
-        JobPostingAiService service = new JobPostingAiService(router(raw), mock(ByokAwareLlmRouter.class), prompts, locales);
+        JobPostingAiService service = new JobPostingAiService(router(raw), mock(ByokAwareLlmRouter.class), prompts, locales,
+                new JobPostingChatCalls(new AiProperties()));
         return service.generateJobDescription(TENANT_ID, null, new AiJobDescriptionRequest(
                 "Backend Engineer", "SENIOR", "REMOTE", List.of("Java", "Kafka"), null,
                 null, null, null, null, null, null, null, null, "en"));
@@ -101,14 +108,17 @@ public final class StructuredFixtures {
             s.setId(ids.incrementAndGet());
             return s;
         });
-        SkillExtractionService service = new SkillExtractionService(router(raw), skills, mock(GraphSkillSyncService.class));
+        LlmRouterService router = router(raw);
+        SkillExtractionService service = new SkillExtractionService(router, skills, mock(GraphSkillSyncService.class),
+                new SkillExtractionChatCalls(router, new AiProperties()));
         return service.extractAndSync(TENANT_ID, "Candidate Alpha builds Kafka streaming pipelines in Java.");
     }
 
     /** LinkedIn profile scoring result parsed from {@code raw}. */
     public static LinkedInLlmResult linkedInScore(String raw) {
-        LinkedInPromptService service = new LinkedInPromptService(mock(AiPromptResolverService.class));
-        return service.parseScoringResponse(new com.interviewme.common.dto.ai.LlmResponse(raw, 100, 5L));
+        LinkedInPromptService prompts = new LinkedInPromptService(mock(AiPromptResolverService.class));
+        LinkedInChatCalls calls = new LinkedInChatCalls(router(raw), new AiProperties());
+        return calls.score("Score the synthetic profile of Candidate Alpha.", prompts::parseScoringResponse);
     }
 
     /** LinkedIn inbox draft for a synthetic recruiter message (free tier). */
@@ -126,10 +136,9 @@ public final class StructuredFixtures {
         when(profiles.findByIdAndTenantId(PROFILE_ID, TENANT_ID)).thenReturn(Optional.of(profile));
         FreeTierService freeTier = mock(FreeTierService.class);
         when(freeTier.tryConsumeFreeTier(anyLong(), any())).thenReturn(true);
-        LlmClient client = mock(LlmClient.class);
-        when(client.complete(any())).thenReturn(new com.interviewme.common.dto.ai.LlmResponse(raw, 100, 5L));
+        LinkedInChatCalls calls = new LinkedInChatCalls(router(raw), new AiProperties());
 
-        LinkedInDraftService service = new LinkedInDraftService(drafts, profiles, client, freeTier,
+        LinkedInDraftService service = new LinkedInDraftService(drafts, profiles, calls, freeTier,
                 mock(CoinWalletService.class), new ObjectMapper());
         Long previous = TenantContext.getTenantId();
         TenantContext.setTenantId(TENANT_ID);
@@ -144,16 +153,10 @@ public final class StructuredFixtures {
 
     private static LlmRouterService router(String raw) {
         LlmRouterService router = mock(LlmRouterService.class);
-        var stub = when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
-                nullable(String.class), nullable(String.class), nullable(String.class), any()));
-        if (raw == null) {
-            stub.thenThrow(new LlmUnavailableException("AI service temporarily unavailable"));
-        } else {
-            stub.thenReturn(new LlmCompletionResult(
-                    new LlmRequest("system", List.of(), 800, 0.3),
-                    new LlmResponse(raw, 100, 20, 120, "contract", "contract-model", 5L),
-                    LlmSource.PLATFORM_PROXY));
-        }
+        ScriptedChatModel model = raw == null
+                ? ScriptedChatModel.failing(new LlmUnavailableException("AI service temporarily unavailable"))
+                : ScriptedChatModel.replying(raw);
+        when(router.chatClient(isNull(), isNull())).thenAnswer(inv -> model.client());
         return router;
     }
 }

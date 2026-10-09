@@ -3,8 +3,6 @@ package com.interviewme.salary.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
-import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.salary.dto.SalarySuggestRequest;
@@ -12,12 +10,13 @@ import com.interviewme.salary.dto.SalarySuggestion;
 import com.interviewme.salary.dto.SalarySuggestion.Source;
 import com.interviewme.salary.validation.IsoCurrency;
 import com.interviewme.salary.validation.SalaryBoundsValidator;
+import com.interviewme.springai.structured.SalaryChatCalls;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,6 +33,11 @@ import java.util.regex.Pattern;
  *
  * <p>See spec 023 §0 design notes for cache-key rationale (admin1Code
  * intentionally excluded — collapses cache hit rate otherwise).
+ *
+ * <p>Spec 053 S-062 — the call and the JSON binding go through {@link SalaryChatCalls}
+ * ({@code ChatClient...call().entity(..)}) on the platform client or the user's BYOK client
+ * ({@link ByokAwareLlmRouter#chatClientForUser}). {@link #parseLlmJson} is main's parser and
+ * stays the fallback for replies that do not bind; bounds and fallbacks are unchanged.
  */
 @Service
 @Slf4j
@@ -47,18 +51,21 @@ public class SalarySuggestionService {
     private final Cache<String, SalarySuggestion> cache;
     private final IsoCurrency isoCurrency;
     private final SalaryBoundsValidator bounds;
+    private final SalaryChatCalls chatCalls;
 
     public SalarySuggestionService(
             LlmRouterService llmRouter,
             ByokAwareLlmRouter byokAwareRouter,
             Cache<String, SalarySuggestion> salarySuggestionCache,
             IsoCurrency isoCurrency,
-            SalaryBoundsValidator bounds) {
+            SalaryBoundsValidator bounds,
+            SalaryChatCalls chatCalls) {
         this.llmRouter = llmRouter;
         this.byokAwareRouter = byokAwareRouter;
         this.cache = salarySuggestionCache;
         this.isoCurrency = isoCurrency;
         this.bounds = bounds;
+        this.chatCalls = chatCalls;
     }
 
     @Transactional(readOnly = true)
@@ -82,8 +89,7 @@ public class SalarySuggestionService {
 
         SalarySuggestion result;
         try {
-            String content = callLlm(tenantId, userId, byokActive, req);
-            SalarySuggestion parsed = parseLlmJson(content);
+            SalarySuggestion parsed = callLlm(tenantId, userId, byokActive, req);
             if (parsed == null) {
                 return SalarySuggestion.fallback("LLM response unparseable — manual entry required");
             }
@@ -120,20 +126,20 @@ public class SalarySuggestionService {
             + req.workModel().toLowerCase(Locale.ROOT).trim();
     }
 
-    private String callLlm(Long tenantId, Long userId, boolean byokActive, SalarySuggestRequest req) {
+    private SalarySuggestion callLlm(Long tenantId, Long userId, boolean byokActive, SalarySuggestRequest req) {
         String userMsg = SalaryPrompts.userTemplate(req);
-        List<LlmChatMessage> history = List.of(new LlmChatMessage("user", userMsg));
         // Wave 39 — tag with SALARY_SUGGESTION so admin token rollups can
         // see how much the salary suggester is consuming.
-        LlmCompletionResult result = byokActive
-            ? byokAwareRouter.completeForUser(userId, tenantId, "SALARY_SUGGESTION", null, null, SalaryPrompts.SYSTEM_PROMPT, history)
-            : llmRouter.completeWithRequestAudited(tenantId, userId, "SALARY_SUGGESTION", null, null, SalaryPrompts.SYSTEM_PROMPT, history);
-        log.info("salary_suggest llm_call tenant={} byok={} tokens={} source={}",
-            tenantId, byokActive, result.response().tokensUsed(), result.source());
-        return result.response().content();
+        ChatClient client = byokActive
+            ? byokAwareRouter.chatClientForUser(tenantId, userId, SalaryChatCalls.REQUEST_KIND)
+            : llmRouter.chatClient(null, null);
+        SalarySuggestion parsed = chatCalls.suggest(client, tenantId, userId, SalaryPrompts.SYSTEM_PROMPT, userMsg,
+            this::parseLlmJson);
+        log.info("salary_suggest llm_call tenant={} byok={} parsed={}", tenantId, byokActive, parsed != null);
+        return parsed;
     }
 
-    SalarySuggestion parseLlmJson(String content) {
+    public SalarySuggestion parseLlmJson(String content) {
         if (content == null || content.isBlank()) return null;
         String json = content.trim();
         // Strip markdown fences if the model added them.

@@ -1,9 +1,8 @@
 package com.interviewme.service;
 
-import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.aichat.service.LlmRouterService;
+import com.interviewme.aichat.springai.structured.StructuredCall;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
@@ -14,14 +13,15 @@ import com.interviewme.model.JobPosting;
 import com.interviewme.model.JobPostingStatus;
 import com.interviewme.repository.CompanyRepository;
 import com.interviewme.repository.JobPostingRepository;
+import com.interviewme.springai.structured.LinkedInPostChatCalls;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -40,6 +40,10 @@ import java.util.Map;
  *
  * <p>Job must be {@link JobPostingStatus#ACTIVE} (not draft) — otherwise
  * 409 / 404. Cross-tenant access is 404 (we don't leak existence).
+ *
+ * <p>Spec 053 S-062 — the call goes through {@link LinkedInPostChatCalls} on the platform
+ * client or the user's BYOK client ({@link ByokAwareLlmRouter#chatClientForUser}); the reply
+ * is free text, returned with its tracked token count and source as on main.
  */
 @Service
 @RequiredArgsConstructor
@@ -52,6 +56,7 @@ public class LinkedInPostDraftService {
     private final LlmRouterService llmRouter;
     private final ByokAwareLlmRouter byokAwareRouter;
     private final CoinWalletService coinWalletService;
+    private final LinkedInPostChatCalls chatCalls;
 
     @Value("${billing.costs.LINKEDIN_POST_DRAFT:2}")
     private int linkedInPostDraftCost;
@@ -87,15 +92,14 @@ public class LinkedInPostDraftService {
         String userMessage = buildUserMessage(job, companyName, companyTagline, request);
 
         // 3) Call LLM (with refund-on-failure semantics)
-        LlmCompletionResult result;
+        StructuredCall.TextReply result;
         try {
             // Wave 39 — tag with LINKEDIN_POST_DRAFT (recruiter-side LinkedIn
             // post generation; coin-gated, refund-on-failure).
-            result = (userId != null)
-                ? byokAwareRouter.completeForUser(userId, tenantId, "LINKEDIN_POST_DRAFT", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)))
-                : llmRouter.completeWithRequestAudited(tenantId, null, "LINKEDIN_POST_DRAFT", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)));
+            ChatClient client = (userId != null)
+                ? byokAwareRouter.chatClientForUser(tenantId, userId, LinkedInPostChatCalls.REQUEST_KIND)
+                : llmRouter.chatClient(null, null);
+            result = chatCalls.draft(client, tenantId, userId, systemPrompt, userMessage);
         } catch (RuntimeException e) {
             log.warn("LinkedIn draft LLM call failed — refunding coins. tenantId={} jobId={} err={}",
                 tenantId, jobId, e.getMessage());

@@ -1,16 +1,15 @@
 package com.interviewme.service;
 
-import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
-import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
 import com.interviewme.model.AiPromptSlot;
+import com.interviewme.springai.structured.JobPostingChatCalls;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +18,15 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * AI job-description generation for the company job wizard.
+ *
+ * <p>Spec 053 S-062 — the call goes through {@link JobPostingChatCalls}
+ * ({@code ChatClient...call().entity(..)} with main's tag parser as the converter) on the
+ * platform client or, for a signed-in user, {@link ByokAwareLlmRouter#chatClientForUser}.
+ * Prompt resolution, locale, {@link #sanitizeSeedContext} and the Spec 038 graceful fallback
+ * are unchanged.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -39,6 +47,7 @@ public class JobPostingAiService {
     private final ByokAwareLlmRouter byokAwareRouter;
     private final AiPromptResolverService promptResolver;
     private final LocaleResolverService localeResolver;
+    private final JobPostingChatCalls chatCalls;
 
     @Transactional(readOnly = true)
     public AiJobDescriptionResponse generateJobDescription(Long tenantId, AiJobDescriptionRequest request) {
@@ -70,18 +79,15 @@ public class JobPostingAiService {
         try {
             // Wave 39 — tag llm_usage_event rows with JOB_POSTING_AI (company-side
             // wizard-driven AI job description generation).
-            LlmCompletionResult result = (userId != null)
-                ? byokAwareRouter.completeForUser(userId, tenantId, "JOB_POSTING_AI", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)))
-                : llmRouter.completeWithRequestAudited(tenantId, null, "JOB_POSTING_AI", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)));
-            LlmResponse response = result.response();
-            String content = response.content();
+            ChatClient client = (userId != null)
+                ? byokAwareRouter.chatClientForUser(tenantId, userId, JobPostingChatCalls.REQUEST_KIND)
+                : llmRouter.chatClient(null, null);
+            AiJobDescriptionResponse response = chatCalls.generate(client, tenantId, userId, systemPrompt,
+                userMessage, this::parseResponse);
 
-            log.info("AI job description generated for '{}' tokens={} source={}",
-                request.title(), response.tokensUsed(), result.source());
+            log.info("AI job description generated for '{}' byokAware={}", request.title(), userId != null);
 
-            return parseResponse(content);
+            return response;
         } catch (LlmUnavailableException ex) {
             // Spec 038 / ADR-008 — GRACEFUL_FALLBACK: wizard must complete.
             // Return degraded DTO so the recruiter can write the description
@@ -212,7 +218,7 @@ public class JobPostingAiService {
             .replace("[/USER_CONTEXT_END]", "[/user_context_end]");
     }
 
-    private AiJobDescriptionResponse parseResponse(String content) {
+    public AiJobDescriptionResponse parseResponse(String content) {
         String description = extractSection(DESCRIPTION_PATTERN, content, content);
         String requirements = extractSection(REQUIREMENTS_PATTERN, content, "");
         String benefits = extractSection(BENEFITS_PATTERN, content, "");

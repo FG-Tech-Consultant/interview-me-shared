@@ -7,9 +7,6 @@ import com.interviewme.billing.model.FeatureType;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.exception.ProfileNotFoundException;
 import com.interviewme.common.exception.ValidationException;
 import com.interviewme.common.util.TenantContext;
@@ -22,6 +19,8 @@ import com.interviewme.model.DraftStatus;
 import com.interviewme.model.LinkedInDraft;
 import com.interviewme.repository.LinkedInDraftRepository;
 import com.interviewme.repository.ProfileRepository;
+import com.interviewme.springai.structured.LinkedInChatCalls;
+import com.interviewme.springai.structured.LinkedInChatCalls.DraftReply;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +31,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
+/**
+ * LinkedIn inbox drafts: categorise a received message and draft a reply.
+ *
+ * <p>Spec 053 S-063 (C20) — the call goes through {@link LinkedInChatCalls#draft}
+ * ({@code ChatClient...call().entity(..)}) instead of the legacy common {@code LlmClient},
+ * keeping the generic system prompt, request kind {@code UNSPECIFIED}, the tenant from
+ * {@code TenantContext} and the manual 3-try retry loop. {@link #parseDraft} is main's parser
+ * and stays the fallback.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -39,7 +47,7 @@ public class LinkedInDraftService {
 
     private final LinkedInDraftRepository draftRepository;
     private final ProfileRepository profileRepository;
-    private final LlmClient llmClient;
+    private final LinkedInChatCalls linkedInChatCalls;
     private final FreeTierService freeTierService;
     private final CoinWalletService coinWalletService;
     private final ObjectMapper objectMapper;
@@ -69,28 +77,17 @@ public class LinkedInDraftService {
 
         // Build prompt and call LLM
         String tone = request.tone() != null ? request.tone() : "professional";
-        LlmRequest llmRequest = buildDraftPrompt(request.originalMessage(), tone);
-        LlmResponse llmResponse = callLlmWithRetry(llmRequest);
+        String prompt = buildDraftPrompt(request.originalMessage(), tone);
+        DraftReply reply = callLlmWithRetry(prompt);
 
-        // Parse LLM response
-        DraftCategory category = DraftCategory.OTHER;
-        String suggestedReply = llmResponse.content();
-
+        // Category from the reply; anything unknown is OTHER
+        DraftCategory category;
         try {
-            String cleaned = cleanJsonResponse(llmResponse.content());
-            JsonNode root = objectMapper.readTree(cleaned);
-
-            String categoryStr = root.path("category").asText("OTHER");
-            try {
-                category = DraftCategory.valueOf(categoryStr.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                category = DraftCategory.OTHER;
-            }
-
-            suggestedReply = root.path("suggestedReply").asText(llmResponse.content());
-        } catch (JsonProcessingException e) {
-            log.warn("Failed to parse LLM draft response as JSON, using raw content", e);
+            category = DraftCategory.valueOf(reply.category().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            category = DraftCategory.OTHER;
         }
+        String suggestedReply = reply.suggestedReply();
 
         // Save draft
         LinkedInDraft draft = new LinkedInDraft();
@@ -154,7 +151,7 @@ public class LinkedInDraftService {
         return LinkedInDraftMapper.toResponse(updated);
     }
 
-    private LlmRequest buildDraftPrompt(String originalMessage, String tone) {
+    private String buildDraftPrompt(String originalMessage, String tone) {
         String prompt = """
             You are a LinkedIn messaging expert. Analyze the following LinkedIn message and:
             1. Categorize it as one of: RECRUITER, AGENCY, FOUNDER, SPAM, OTHER
@@ -182,15 +179,15 @@ public class LinkedInDraftService {
             - Match the requested tone (%s)
             """.formatted(tone, originalMessage, tone);
 
-        return new LlmRequest(prompt, "LINKEDIN_DRAFT");
+        return prompt;
     }
 
-    private LlmResponse callLlmWithRetry(LlmRequest request) {
+    private DraftReply callLlmWithRetry(String prompt) {
         Exception lastException = null;
 
         for (int attempt = 0; attempt < MAX_RETRIES; attempt++) {
             try {
-                return llmClient.complete(request);
+                return linkedInChatCalls.draft(prompt, this::parseDraft);
             } catch (Exception e) {
                 lastException = e;
                 log.warn("LLM call attempt {}/{} failed: {}", attempt + 1, MAX_RETRIES, e.getMessage());
@@ -207,6 +204,21 @@ public class LinkedInDraftService {
         }
 
         throw new RuntimeException("LLM call failed after " + MAX_RETRIES + " attempts", lastException);
+    }
+
+    /** Main's parser: JSON category/suggestedReply, or the raw reply as an OTHER draft. */
+    public DraftReply parseDraft(String content) {
+        String category = "OTHER";
+        String suggestedReply = content;
+        try {
+            String cleaned = cleanJsonResponse(content);
+            JsonNode root = objectMapper.readTree(cleaned);
+            category = root.path("category").asText("OTHER");
+            suggestedReply = root.path("suggestedReply").asText(content);
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to parse LLM draft response as JSON, using raw content", e);
+        }
+        return new DraftReply(category, suggestedReply);
     }
 
     private String cleanJsonResponse(String response) {
