@@ -1,7 +1,7 @@
 # Tasks: AI framework variants (LangChain4j vs Spring AI)
 
 **Feature ID:** 053-ai-framework-variants
-**Status:** In Progress (C-001…C-012 done on main)
+**Status:** In Progress (C-001…C-013 done on main)
 **Created:** 2026-10-09
 **Last Updated:** 2026-10-09
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
@@ -192,10 +192,11 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
     - Recommendation.
   - Pre-fill the "Stays custom in both" list and the known asymmetries from the spec Notes.
 
-- [ ] **C-013** [TEST] Verify `main`
+- [X] **C-013** [TEST] Verify `main`
   - `bootJar -x test`, `test -PexcludeDocker`, and `--tests 'com.interviewme.contract.*'`, all green.
   - Run a data-rule grep over the new files (no real names, employers or emails).
   - Commit (one commit or a short series) on `main`.
+  - **Done (2026-10-10):** `clean :sboot:bootJar test -PexcludeDocker` green: ai-chat 25 classes / 229 tests, backend 188 / 766, linkedin 1 / 4, sboot 9 / 30, all 0 failures, 0 errors, 0 skipped. Contract run (`:ai-chat:test :backend:test --tests 'com.interviewme.contract.*'`): 16 classes, 165 tests, 0 failures. Data-rule grep over lines added since the pre-053 baseline: only synthetic data (`*@example.test`, Candidate Alpha/Beta). `.worktrees/` added to `.gitignore` before the fork. This commit is the fork point for C-014.
 
 - [ ] **C-014** [PARITY] Fork
   - `git branch impl/langchain4j <C-013 sha>` and `git branch impl/spring-ai <C-013 sha>`.

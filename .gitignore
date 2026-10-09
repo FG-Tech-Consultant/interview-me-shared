@@ -6,6 +6,8 @@
 # Agent worktrees are full repo copies — a `git add -A` at the root would commit
 # their contents (including any .env that lands there). Branches survive removal.
 .claude/worktrees/
+# Spec 053 impl-branch worktrees (impl/langchain4j, impl/spring-ai) live here.
+.worktrees/
 
 # /remember session logs and scratch
 .remember/
