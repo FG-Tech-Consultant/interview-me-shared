@@ -15,6 +15,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
@@ -35,6 +38,10 @@ import java.util.List;
  * (status in the message) and Gemini as a genai {@code ApiException}; the probe rethrows
  * them as Spring's {@link HttpClientErrorException} / {@link HttpServerErrorException} with
  * the same status, which is what the caller's error-code mapping has always caught.
+ * Any other {@code RestClientException} (transport, unknown status code, unreadable body)
+ * leaves as a {@link ResourceAccessException}, so the caller catches exactly
+ * {@code HttpClientErrorException}, {@code HttpServerErrorException} and
+ * {@code ResourceAccessException}, as on {@code impl/langchain4j} (C-017).
  */
 @Component
 public class ByokConnectionProbe {
@@ -64,7 +71,7 @@ public class ByokConnectionProbe {
         Integer status = null;
         for (Throwable t = e; t != null && status == null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof RestClientResponseException) {
-                return e;
+                return transportUnlessStatus(e);
             }
             if (t instanceof NonTransientAiException || t instanceof TransientAiException) {
                 status = SpringAiErrorClassifier.statusOf(t.getMessage());
@@ -73,7 +80,7 @@ public class ByokConnectionProbe {
             }
         }
         if (status == null || status < 400) {
-            return e;
+            return transportUnlessStatus(e);
         }
         HttpStatusCode code = HttpStatusCode.valueOf(status);
         RuntimeException mapped = status >= 500
@@ -81,5 +88,22 @@ public class ByokConnectionProbe {
                 : HttpClientErrorException.create(code, "provider error", null, null, null);
         mapped.initCause(e);
         return mapped;
+    }
+
+    /**
+     * Spring web-client errors that carry no usable HTTP status (an unknown status code, an
+     * unreadable response body) become a {@link ResourceAccessException}, which the caller maps
+     * to PROVIDER_UNREACHABLE as it always did for {@code RestClientException}. Status errors
+     * and transport errors pass through unchanged; anything else is not a web-client error.
+     */
+    static RuntimeException transportUnlessStatus(RuntimeException e) {
+        if (e instanceof RestClientException
+                && !(e instanceof HttpStatusCodeException)
+                && !(e instanceof ResourceAccessException)) {
+            ResourceAccessException mapped = new ResourceAccessException("provider error");
+            mapped.initCause(e);
+            return mapped;
+        }
+        return e;
     }
 }
