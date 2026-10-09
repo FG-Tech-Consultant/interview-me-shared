@@ -1,27 +1,43 @@
 package com.interviewme.contract.support;
 
 import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
-import com.interviewme.aichat.client.LlmRequest;
-import com.interviewme.aichat.client.LlmResponse;
-import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.dto.RagOptions;
-import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.model.RagStrategy;
 import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.service.LlmRouterService;
+import com.interviewme.aichat.service.LlmUsageTrackingService;
 import com.interviewme.aichat.service.RagService;
 import com.interviewme.aichat.service.RagTrace;
+import com.interviewme.aichat.springai.model.ChatModelRegistry;
+import com.interviewme.aichat.springai.model.ProviderChatModel;
+import com.interviewme.aichat.springai.model.ProviderInfo;
+import com.interviewme.aichat.springai.model.ProviderKind;
+import com.interviewme.aichat.springai.routing.LlmAdvisorContext;
 import com.interviewme.service.TenantSettingsService;
-import com.interviewme.service.chat.ManualProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatPromptAssembler;
+import com.interviewme.springai.chat.SpringAiProfileChatEngine;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -50,8 +66,14 @@ import static org.mockito.Mockito.when;
  *
  * <p>The public API is part of the contract and must stay the same on every branch.
  *
- * <p>main: {@link ManualProfileChatEngine} over a {@link RagService} mock and an
- * {@link LlmRouterService} mock.
+ * <p>impl/spring-ai (S-045): the real {@link SpringAiProfileChatEngine} over a
+ * {@link RagService} mock and the REAL {@link LlmRouterService} facade (routed
+ * {@code ChatClient}: {@code RoutingChatModel} + {@code UsageTrackingAdvisor} +
+ * {@code FakeLlmAdvisor}) whose only provider is a scripted Spring AI {@link ChatModel}
+ * (reported verbatim: 120 / 30 / 150 tokens). Each call is recorded by a
+ * {@link CallAdvisor} placed between usage tracking and the model, so it sees the prompt
+ * exactly as the model receives it (after memory, guardrails, retrieval and the reminder)
+ * plus the attribution params; a scripted {@link #LLM_DOWN} makes the model throw.
  */
 public final class EngineFixtures {
 
@@ -141,35 +163,73 @@ public final class EngineFixtures {
                     return retrievedContext;
                 });
 
-        LlmRouterService router = mock(LlmRouterService.class);
-        when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
-                nullable(String.class), nullable(String.class), nullable(String.class), any()))
-                .thenAnswer(inv -> {
-                    Long tenantId = inv.getArgument(0);
-                    Long userId = inv.getArgument(1);
-                    String kind = inv.getArgument(2);
-                    String system = inv.getArgument(5);
-                    List<LlmChatMessage> history = List.copyOf(inv.<List<LlmChatMessage>>getArgument(6));
-                    calls.add(new LlmCall(tenantId, userId, kind, system, history));
-                    String answer;
-                    synchronized (script) {
-                        answer = script.isEmpty() ? "" : script.pollFirst();
-                    }
-                    if (LLM_DOWN.equals(answer)) {
-                        throw new LlmUnavailableException("AI service temporarily unavailable");
-                    }
-                    return new LlmCompletionResult(
-                            new LlmRequest(system, history, 800, 0.3, null, kind, userId, tenantId),
-                            new LlmResponse(answer, 120, 30, 150, PROVIDER, MODEL, 5L),
-                            LlmSource.PLATFORM_PROXY);
-                });
+        ChatModel scripted = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                String answer;
+                synchronized (script) {
+                    answer = script.isEmpty() ? "" : script.pollFirst();
+                }
+                if (LLM_DOWN.equals(answer)) {
+                    throw new IllegalStateException("scripted provider outage");
+                }
+                return new ChatResponse(List.of(new Generation(new AssistantMessage(answer))),
+                        ChatResponseMetadata.builder().usage(new DefaultUsage(120, 30, 150)).build());
+            }
+        };
+        AiProperties props = new AiProperties();
+        props.setDefaultProvider(PROVIDER);
+        ChatModelRegistry registry = new ChatModelRegistry(List.of(new ProviderChatModel(
+                new ProviderInfo(PROVIDER, "http://contract.invalid", MODEL, ProviderKind.OLLAMA), scripted)), props);
+        CallAdvisor recorder = new CallAdvisor() {
+            @Override
+            public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
+                Map<String, Object> ctx = request.context();
+                calls.add(new LlmCall(LlmAdvisorContext.tenantId(ctx), LlmAdvisorContext.userId(ctx),
+                        LlmAdvisorContext.requestKind(ctx), systemText(request.prompt()),
+                        historyOf(request.prompt())));
+                return chain.nextCall(request);
+            }
+
+            @Override
+            public String getName() {
+                return "ContractRecorder";
+            }
+
+            @Override
+            public int getOrder() {
+                return 5;
+            }
+        };
+        LlmRouterService router = new LlmRouterService(registry, props, mock(LlmUsageTrackingService.class),
+                event -> { }, 4, 10_000L) {
+            @Override
+            public ChatClient chatClient(String provider, String model) {
+                return super.chatClient(provider, model).mutate().defaultAdvisors(recorder).build();
+            }
+        };
 
         TenantSettingsService settings = mock(TenantSettingsService.class);
         when(settings.getAiProvider(anyLong())).thenReturn(Optional.empty());
         when(settings.getAiChatModel(anyLong())).thenReturn(Optional.empty());
 
-        ProfileChatEngine engine = new ManualProfileChatEngine(rag, router, settings, messages, new AiProperties(),
+        ProfileChatEngine engine = new SpringAiProfileChatEngine(rag, router, settings, messages, new AiProperties(),
                 assembler);
         return new Harness(engine, assembler, calls, queries);
+    }
+
+    private static String systemText(Prompt prompt) {
+        for (Message m : prompt.getInstructions()) {
+            if (m instanceof SystemMessage system) return system.getText();
+        }
+        return null;
+    }
+
+    private static List<LlmChatMessage> historyOf(Prompt prompt) {
+        List<LlmChatMessage> out = new ArrayList<>();
+        for (Message m : prompt.getInstructions()) {
+            if (!(m instanceof SystemMessage)) out.add(new LlmChatMessage(m.getMessageType().getValue(), m.getText()));
+        }
+        return List.copyOf(out);
     }
 }
