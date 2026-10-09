@@ -79,6 +79,38 @@ class FakeLlmConfigurationProdGuardrailIntegrationTest {
         }
     }
 
+    /**
+     * Spec 053 S-012 — impl/spring-ai uses Spring AI NON-starter modules only. With the full
+     * Boot auto-configuration pipeline running (as in this test), nothing may auto-create a
+     * {@code ChatModel}, {@code EmbeddingModel} or {@code VectorStore}: every model on this
+     * branch is built explicitly in {@code com.interviewme.aichat.springai.*}. A starter or
+     * autoconfigure jar sneaking onto the classpath would fail this test.
+     */
+    @Test
+    void boot_createsNoAutoConfiguredSpringAiBeans() throws Exception {
+        SpringApplication app = new SpringApplication(TestBootApp.class);
+        app.setWebApplicationType(WebApplicationType.NONE);
+        app.setAdditionalProfiles("dev");
+        app.setDefaultProperties(java.util.Map.of(
+            "app.test.llm-fake.enabled", "true",
+            // Keys that a Spring AI starter would react to, if one were present.
+            "spring.ai.openai.api-key", "sk-synthetic",
+            "spring.ai.ollama.base-url", "http://127.0.0.1:1"));
+
+        try (ConfigurableApplicationContext ctx = app.run()) {
+            for (String type : java.util.List.of(
+                    "org.springframework.ai.chat.model.ChatModel",
+                    "org.springframework.ai.embedding.EmbeddingModel",
+                    "org.springframework.ai.vectorstore.VectorStore",
+                    "org.springframework.ai.chat.client.ChatClient$Builder")) {
+                Class<?> cls = Class.forName(type);
+                assertThat(ctx.getBeanNamesForType(cls)).as(type).isEmpty();
+            }
+            assertThat(ctx.getBeanDefinitionNames())
+                .noneMatch(name -> name.toLowerCase(java.util.Locale.ROOT).contains("springframework.ai"));
+        }
+    }
+
     @SpringBootApplication(exclude = {
         DataSourceAutoConfiguration.class,
         HibernateJpaAutoConfiguration.class,

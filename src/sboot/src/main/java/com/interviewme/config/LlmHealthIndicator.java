@@ -1,8 +1,8 @@
 package com.interviewme.config;
 
-import com.interviewme.aichat.client.LlmClient;
-import com.interviewme.aichat.client.LlmClientRegistry;
 import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.springai.model.ChatModelRegistry;
+import com.interviewme.aichat.springai.model.ProviderInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.actuate.health.Health;
@@ -15,18 +15,24 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+/**
+ * Actuator health for the default LLM provider: a HEAD to its base URL.
+ *
+ * <p>Spec 053 S-012 — provider presence, model and base URL come from the Spring AI
+ * {@link ChatModelRegistry}'s {@link ProviderInfo} (the base URL exactly as configured).
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class LlmHealthIndicator implements HealthIndicator {
 
     private final AiProperties aiProperties;
-    private final LlmClientRegistry registry;
+    private final ChatModelRegistry registry;
 
     @Override
     public Health health() {
         String provider = aiProperties.getDefaultProvider();
-        LlmClient client = registry.get(provider);
+        ProviderInfo client = registry.info(provider);
 
         if (client == null) {
             return Health.down()
@@ -35,11 +41,11 @@ public class LlmHealthIndicator implements HealthIndicator {
                     .build();
         }
 
-        String baseUrl = resolveBaseUrl(provider);
+        String baseUrl = client.baseUrl();
         if (baseUrl == null || baseUrl.isBlank()) {
             return Health.down()
                     .withDetail("provider", provider)
-                    .withDetail("model", client.getModel())
+                    .withDetail("model", client.model())
                     .withDetail("error", "No base URL configured")
                     .build();
         }
@@ -52,14 +58,14 @@ public class LlmHealthIndicator implements HealthIndicator {
             if (reachable) {
                 return Health.up()
                         .withDetail("provider", provider)
-                        .withDetail("model", client.getModel())
+                        .withDetail("model", client.model())
                         .withDetail("baseUrl", baseUrl)
                         .withDetail("responseTimeMs", latency)
                         .build();
             } else {
                 return Health.down()
                         .withDetail("provider", provider)
-                        .withDetail("model", client.getModel())
+                        .withDetail("model", client.model())
                         .withDetail("baseUrl", baseUrl)
                         .withDetail("error", "Provider not reachable")
                         .build();
@@ -68,7 +74,7 @@ public class LlmHealthIndicator implements HealthIndicator {
             log.warn("LLM health check failed for provider={}: {}", provider, e.getMessage());
             return Health.down()
                     .withDetail("provider", provider)
-                    .withDetail("model", client.getModel())
+                    .withDetail("model", client.model())
                     .withDetail("error", e.getMessage())
                     .build();
         }
@@ -89,19 +95,5 @@ public class LlmHealthIndicator implements HealthIndicator {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    private String resolveBaseUrl(String provider) {
-        return switch (provider.toLowerCase()) {
-            case "openai" -> aiProperties.getOpenai().getBaseUrl();
-            case "gemini" -> aiProperties.getGemini().getBaseUrl();
-            case "claude" -> aiProperties.getClaude().getBaseUrl();
-            case "ollama" -> aiProperties.getOllama().getBaseUrl();
-            default -> {
-                // Spec 048 — extra providers carry their own base-url in config.
-                AiProperties.ExtraProviderConfig extra = aiProperties.getExtraProviders().get(provider);
-                yield extra != null ? extra.getBaseUrl() : null;
-            }
-        };
     }
 }

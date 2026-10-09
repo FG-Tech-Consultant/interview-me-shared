@@ -1,13 +1,53 @@
 package com.interviewme.aichat.client;
 
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.prompt.Prompt;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-final class OpenAiUsage {
+/**
+ * Token-count normalisation for OpenAI-protocol providers. The claude-proxy bridge reports
+ * implausible prompt-token counts (2 for an 800-char prompt, or cache-inflated tens of
+ * thousands), so an implausible figure is replaced with a chars/4 estimate of the prompt.
+ *
+ * <p>Spec 053 S-008 — public on this branch, with a Spring AI overload
+ * {@link #normalise(Usage, Prompt)} used by {@code UsageTrackingAdvisor}. Both entry points
+ * share one algorithm.
+ */
+public final class OpenAiUsage {
 
     private static final double CHARS_PER_TOKEN = 4.0;
 
     private OpenAiUsage() {}
+
+    /**
+     * Spec 053 S-008 — the Spring AI overload. {@code usage} is the provider-reported
+     * {@link Usage} (null or empty when the provider sent none); {@code prompt} is the
+     * exact prompt that was sent (system + history), whose text is the estimate's input.
+     */
+    public static Tokens normalise(Usage usage, Prompt prompt) {
+        Map<String, Object> raw = null;
+        if (usage != null) {
+            raw = new LinkedHashMap<>();
+            raw.put("prompt_tokens", usage.getPromptTokens() != null ? usage.getPromptTokens() : 0);
+            raw.put("completion_tokens", usage.getCompletionTokens() != null ? usage.getCompletionTokens() : 0);
+            raw.put("total_tokens", usage.getTotalTokens() != null ? usage.getTotalTokens() : 0);
+        }
+        List<Map<String, String>> messages = new ArrayList<>();
+        if (prompt != null) {
+            for (Message m : prompt.getInstructions()) {
+                Map<String, String> entry = new LinkedHashMap<>();
+                entry.put("role", m.getMessageType().getValue());
+                entry.put("content", m.getText());
+                messages.add(entry);
+            }
+        }
+        return from(raw, messages);
+    }
 
     static Tokens from(Map<String, Object> usage, List<Map<String, String>> messages) {
         int promptTokens = 0;
@@ -55,5 +95,5 @@ final class OpenAiUsage {
         return reported < (estimated / 2) || reported > (estimated * 10);
     }
 
-    record Tokens(int promptTokens, int completionTokens, int totalTokens) {}
+    public record Tokens(int promptTokens, int completionTokens, int totalTokens) {}
 }

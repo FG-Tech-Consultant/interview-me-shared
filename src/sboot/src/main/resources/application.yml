@@ -40,6 +40,16 @@ spring:
             # which matches the /login/oauth2/code/** filter chain.
             redirect-uri: "{baseScheme}://{baseHost}{basePort}/interviewme-app/login/oauth2/code/{registrationId}"
             client-authentication-method: client_secret_post
+  # Spec 053 S-002 — defence in depth. This branch uses Spring AI non-starter modules only,
+  # so no auto-configuration reads these keys today. They keep a transitive starter, should
+  # one ever appear, from creating its own ChatModel / EmbeddingModel or retrying calls.
+  # All models are built explicitly in com.interviewme.aichat.springai.*.
+  ai:
+    model:
+      chat: none
+      embedding: none
+    retry:
+      max-attempts: 1
 
 server:
   port: 8080

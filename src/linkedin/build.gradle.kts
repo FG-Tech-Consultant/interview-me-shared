@@ -14,6 +14,8 @@ java {
 dependencyManagement {
     imports {
         mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        // Spec 053 S-001 — resolves the version-less Spring AI modules :ai-chat brings in.
+        mavenBom("org.springframework.ai:spring-ai-bom:1.1.8")
     }
 }
 

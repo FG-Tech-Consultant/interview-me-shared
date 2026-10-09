@@ -14,6 +14,8 @@ java {
 dependencyManagement {
     imports {
         mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        // Spec 053 S-001 — same Spring AI line as :ai-chat.
+        mavenBom("org.springframework.ai:spring-ai-bom:1.1.8")
     }
 }
 
@@ -30,6 +32,10 @@ dependencies {
     implementation(project(":ai-chat"))
     implementation(project(":exports"))
     implementation(project(":linkedin"))
+    // Spec 053 S-001 — ChatClient / ChatModel / entity(..) types for the structured callers
+    // and the Spring AI chat engine (ai-chat's own deps are not exported to consumers).
+    implementation("org.springframework.ai:spring-ai-model")
+    implementation("org.springframework.ai:spring-ai-client-chat")
 
     // Spring Boot Starters (provided by sboot at runtime)
     implementation("org.springframework.boot:spring-boot-starter-web")

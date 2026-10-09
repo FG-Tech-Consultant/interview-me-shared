@@ -11,6 +11,16 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
 }
 
+// Spec 053 S-001 — :ai-chat / :backend declare Spring AI modules without versions (their own
+// BOM import resolves them there). A consuming module resolves those coordinates with ITS
+// dependency management, so the runtime classpath here (bootJar, tests) needs the same BOM.
+dependencyManagement {
+    imports {
+        mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        mavenBom("org.springframework.ai:spring-ai-bom:1.1.8")
+    }
+}
+
 configurations {
     compileOnly {
         extendsFrom(configurations.annotationProcessor.get())
@@ -60,6 +70,8 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
     testRuntimeOnly("com.h2database:h2")
+    // Spec 053 S-012 — the branch validator test compiles against ChatClient.
+    testImplementation("org.springframework.ai:spring-ai-client-chat")
 }
 
 

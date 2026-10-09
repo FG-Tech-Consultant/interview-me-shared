@@ -1,11 +1,14 @@
 package com.interviewme.aichat.resilience;
 
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClientResponseException;
+import com.interviewme.aichat.springai.routing.SpringAiErrorClassifier;
 
 /**
- * Spec 048 — maps raw client exceptions to {@link LlmErrorCategory}. Kept static
- * and dependency-free so both the router and tests can use it directly.
+ * Spec 048 — maps raw provider exceptions to {@link LlmErrorCategory}. Kept static and
+ * dependency-free so both the router and tests can use it directly.
+ *
+ * <p>Spec 053 S-006 — on {@code impl/spring-ai} the mapping lives in
+ * {@link SpringAiErrorClassifier} (Spring AI exception types); this class keeps its public
+ * API for existing callers ({@code ByokAwareLlmRouter.mapErrorCode}, the router).
  */
 public final class LlmErrorClassifier {
 
@@ -13,23 +16,6 @@ public final class LlmErrorClassifier {
     }
 
     public static LlmErrorCategory classify(Throwable error) {
-        Throwable current = error;
-        while (current != null) {
-            if (current instanceof RestClientResponseException http) {
-                int status = http.getStatusCode().value();
-                if (status == 429) return LlmErrorCategory.RATE_LIMIT_QUOTA;
-                if (status == 401 || status == 403) return LlmErrorCategory.AUTH;
-                if (status >= 500) return LlmErrorCategory.SERVER;
-                if (status >= 400) return LlmErrorCategory.CLIENT;
-            }
-            if (current instanceof ResourceAccessException
-                    || current instanceof java.net.SocketTimeoutException
-                    || current instanceof java.net.ConnectException
-                    || current instanceof java.util.concurrent.TimeoutException) {
-                return LlmErrorCategory.TIMEOUT;
-            }
-            current = current.getCause() == current ? null : current.getCause();
-        }
-        return LlmErrorCategory.UNKNOWN;
+        return SpringAiErrorClassifier.classify(error);
     }
 }

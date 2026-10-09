@@ -1,6 +1,5 @@
 package com.interviewme.contract.support;
 
-import com.interviewme.aichat.client.LlmClientRegistry;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.event.LlmProviderFailureEvent;
 import com.interviewme.aichat.model.LlmUsageEvent;
@@ -9,12 +8,12 @@ import com.interviewme.aichat.resilience.LlmErrorCategory;
 import com.interviewme.aichat.service.LlmPricingService;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.LlmUsageTrackingService;
+import com.interviewme.aichat.springai.model.ChatModelRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -31,8 +30,11 @@ import static org.mockito.Mockito.when;
  * <p>The public API of this class (method names, signatures, the nested types) is part of
  * the contract and must stay the same on every branch; only the bodies change.
  *
- * <p>main: the hand-rolled {@code OpenAiCompatibleLlmClient} registered as an extra
- * provider; the real {@code LlmUsageTrackingService} over a capturing repository mock.
+ * <p>impl/spring-ai (S-013): the provider is a Spring AI {@code OpenAiChatModel} registered
+ * as an extra provider in {@link ChatModelRegistry} (same {@code ai.extra-providers} path as
+ * production), called through the routed {@code ChatClient} ({@code RoutingChatModel} +
+ * {@code UsageTrackingAdvisor} + {@code FakeLlmAdvisor}); the real
+ * {@code LlmUsageTrackingService} over a capturing repository mock.
  */
 public final class RouterFixtures {
 
@@ -105,7 +107,7 @@ public final class RouterFixtures {
         LlmUsageTrackingService tracking = new LlmUsageTrackingService(repo, new LlmPricingService(props), meters);
 
         List<LlmProviderFailureEvent> failures = new CopyOnWriteArrayList<>();
-        LlmClientRegistry registry = new LlmClientRegistry(Map.of(), props);
+        ChatModelRegistry registry = new ChatModelRegistry(List.of(), props);
         LlmRouterService router = new LlmRouterService(registry, props, tracking, event -> {
             if (event instanceof LlmProviderFailureEvent f) failures.add(f);
         }, 4, 10_000L);
