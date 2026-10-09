@@ -381,3 +381,10 @@ alerts:
     cooldown-minutes: ${AI_ALERT_COOLDOWN_MINUTES:30}
   credits:
     cooldown-minutes: ${CREDITS_ALERT_COOLDOWN_MINUTES:60}
+
+# Spec 053 (impl/spring-ai): BeanOutputConverter logs the raw model reply at ERROR when
+# binding fails. Replies can carry visitor/profile text, and the structured callers fall
+# back to main's parsers anyway, so the converter's own log is silenced.
+logging:
+  level:
+    org.springframework.ai.converter.BeanOutputConverter: "OFF"

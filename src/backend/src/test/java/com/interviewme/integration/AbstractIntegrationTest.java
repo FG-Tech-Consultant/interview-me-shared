@@ -1,8 +1,6 @@
 package com.interviewme.integration;
 
 import org.junit.jupiter.api.Tag;
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.util.TenantContext;
 import com.interviewme.security.jwk.DatabaseJwkSource;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -86,11 +84,6 @@ public abstract class AbstractIntegrationTest {
         @Bean
         public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
             return config.getAuthenticationManager();
-        }
-
-        @Bean
-        public LlmClient llmClient() {
-            return request -> new LlmResponse("test response", 10, 100L);
         }
 
         @Bean

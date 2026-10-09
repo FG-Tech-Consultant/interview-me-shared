@@ -488,191 +488,194 @@ Abbreviations as in Track L. Task numbers mirror Track L (`S-0xx` ↔ `L-0xx`).
 
 Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, `AC/config/**`, `AC/client/**`, `AC/service/LlmRouterService.java`, `AC/resilience/**`, `AC/testharness/**`, `AC/byok/**`, `AC/telemetry/**` (existing), `AC/springai/{model,routing,byok,embedding,telemetry,fake}/**`, `SB/config/LlmHealthIndicator.java`, `SB/config/llmfake/**`, `ACT/aichat/{service/LlmRouterService*Test.java,testharness/**,client/**}`, `ACT/aichat/springai/{model,routing,byok,embedding,telemetry,fake}/**`, `ACT/contract/support/RouterFixtures.java`, `src/sboot/src/test/**`.
 
-- [ ] **S-001** [AI] Dependencies + alignment check
+- [x] **S-001** [AI] Dependencies + alignment check
   - `ai-chat` (and `backend`, for `ChatClient` / `entity(..)`) import `org.springframework.ai:spring-ai-bom:1.1.8`. This is the 1.x line; 2.x needs Boot 4.
   - **Non-starter** modules only: `spring-ai-model`, `-client-chat`, `-rag`, `-vector-store`, `-openai`, `-anthropic`, `-ollama`, `-google-genai`. No autoconfigure jars.
   - Remove the LangChain4j `1.11.0` dependencies once `QueryRoutingConfig` is gone. That deletion happens in S-WP-RAG, so in this task keep them, and remove them in S-081 (integration owns the gradle cleanup).
   - Run `dependencyInsight` for Jackson and pgjdbc.
   - If `spring-ai-google-genai` conflicts (Guava / Jackson), use `OpenAiChatModel` against Gemini's OpenAI-compatible endpoint, and record it for COMPARISON.
 
-- [ ] **S-002** [SECURITY] `application.yml`: `spring.ai.model.chat=none`, `spring.ai.model.embedding=none`, `spring.ai.retry.max-attempts=1` (defence in depth). Leave `logging.level.org.springframework.ai` at INFO.
+- [x] **S-002** [SECURITY] `application.yml`: `spring.ai.model.chat=none`, `spring.ai.model.embedding=none`, `spring.ai.retry.max-attempts=1` (defence in depth). Leave `logging.level.org.springframework.ai` at INFO.
 
-- [ ] **S-003** [AI] `springai.model.LlmMessageMapper`: `LlmRequest` / `LlmChatMessage` ↔ `Prompt` / `Message`, and `ChatResponse` → `LlmResponse` / `LlmCompletionResult`.
+- [x] **S-003** [AI] `springai.model.LlmMessageMapper`: `LlmRequest` / `LlmChatMessage` ↔ `Prompt` / `Message`, and `ChatResponse` → `LlmResponse` / `LlmCompletionResult`.
 
-- [ ] **S-004** [AI] C1/C2 provider models
+- [x] **S-004** [AI] C1/C2 provider models
   - `springai.model.ChatModelRegistryConfig` has one conditional `@Bean` per provider: `OpenAiChatModel` (via `OpenAiApi.builder().baseUrl(..)`; set `completionsPath("/chat/completions")` when the base already ends in `/v1`, which is the claude-proxy case), `AnthropicChatModel`, `OllamaChatModel` and `GoogleGenAiChatModel`.
   - Each uses `retryTemplate(NoRetry.TEMPLATE)` and a `RestClient.Builder` with a `SimpleClientHttpRequestFactory` (connect 5 s, read from the existing property).
   - Extra providers get an `OpenAiChatModel` each.
   - `ChatModelRegistry` holds a `Map<String, ChatModel>` plus `ProviderInfo`.
   - `ProviderModelFactory` is shared with BYOK.
 
-- [ ] **S-005** [TEST] C19 fakes
+- [x] **S-005** [TEST] C19 fakes
   - `springai.fake.FakeChatModel implements ChatModel`, porting `FakeLlmClient.synthesize`.
   - `FakeEmbeddingModel`, using the same SHA-256 → 768-d algorithm as the LangChain4j branch.
   - `FakeLlmAdvisor implements CallAdvisor` (order 10) short-circuits with a synthetic `ChatClientResponse` when `FakeLlmHolder` is set.
 
-- [ ] **S-006** [AI] C4 `springai.routing.SpringAiErrorClassifier`
+- [x] **S-006** [AI] C4 `springai.routing.SpringAiErrorClassifier`
   - `NonTransientAiException` with a message starting `401` / `403` → AUTH, `429` → RATE_LIMIT_QUOTA, other 4xx → CLIENT.
   - `TransientAiException` → SERVER.
   - `ResourceAccessException` caused by `SocketTimeoutException` → TIMEOUT.
   - Anything else → UNKNOWN.
   - Called by `LlmErrorClassifier`.
 
-- [ ] **S-007** [AI] [EVENTS] C4 `springai.routing.RoutingChatModel implements ChatModel`
+- [x] **S-007** [AI] [EVENTS] C4 `springai.routing.RoutingChatModel implements ChatModel`
   - Same algorithm as L-007 in `call(Prompt)`: gate, WRR, single-pass failover on the routed path, events, `LlmUnavailableException`.
   - `LlmAdvisorContext` defines the advisor-context keys `tenantId`, `userId`, `requestKind`, `source` and `ragOptions`.
   - The routed `ChatClient.Builder` has `defaultAdvisors(UsageTrackingAdvisor (order 0), FakeLlmAdvisor (order 10))`.
 
-- [ ] **S-008** [OBSERV] C17 `springai.telemetry.UsageTrackingAdvisor implements CallAdvisor` (outermost)
+- [x] **S-008** [OBSERV] C17 `springai.telemetry.UsageTrackingAdvisor implements CallAdvisor` (outermost)
   - It reads `ChatResponse.getMetadata().getUsage()` and the `LlmAdvisorContext` params, normalises them via the new `OpenAiUsage.normalise(Usage, Prompt)` overload, and calls `track(..)` once.
   - It also tracks fake responses.
 
-- [ ] **S-009** [AI] `LlmRouterService` becomes a facade
+- [x] **S-009** [AI] `LlmRouterService` becomes a facade
   - All public methods are unchanged. **Every** call goes through the routed `ChatClient`, so the advisors always apply.
   - Branch-only accessors: `ChatClient chatClient(String provider, String model)` and `ChatClient.Builder chatClientBuilder()` (routed, with default advisors), for the RAG side-calls and the structured callers.
 
-- [ ] **S-010** [SECURITY] C3 `springai.byok.ByokChatModelFactory` + `ByokModelCache`
+- [x] **S-010** [SECURITY] C3 `springai.byok.ByokChatModelFactory` + `ByokModelCache`
   - The factory builds `OpenAiApi` / `AnthropicApi` / the genai client plus the model per spec, with the same cache rules as L-010.
   - Delete `AC/byok/ByokLlmClientFactory`.
 
-- [ ] **S-011** [AI] C5 embeddings
+- [x] **S-011** [AI] C5 embeddings
   - `springai.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (`OpenAiEmbeddingOptions.dimensions(768)`).
   - The `NomicPrefix` helper is consumed later by the `VectorStore` adapter in S-020.
   - `EmbeddingClientPortAdapter implements EmbeddingClient` is a raw passthrough.
   - Delete `OllamaEmbeddingClient` and `OpenAiEmbeddingClient`.
 
-- [ ] **S-012** [OBSERV] C21: `LlmHealthIndicator` reads from `springai.model.ChatModelRegistry`. Add `LlmResilienceContractValidatorBranchTest`, the twin of L-012.
+- [x] **S-012** [OBSERV] C21: `LlmHealthIndicator` reads from `springai.model.ChatModelRegistry`. Add `LlmResilienceContractValidatorBranchTest`, the twin of L-012.
   - Extend the `FakeLlmConfigurationProdGuardrailIntegrationTest` context assertion: no auto-configured `ChatModel`, `EmbeddingModel` or `VectorStore` bean.
 
-- [ ] **S-013** [TEST] Port the router tests to `SpringAiRoutingChatModelTest` and `FakeChatModelTest`.
+- [x] **S-013** [TEST] Port the router tests to `SpringAiRoutingChatModelTest` and `FakeChatModelTest`.
   - New tests: `SpringAiErrorClassifierTest` (real exception instances), `SpringAiChatModelRegistryConfigTest`, `ByokChatModelFactoryTest` (no key in `toString` or the cache key), `NomicPrefixTest`, `UsageTrackingAdvisorTest`.
   - Add `OpenAiUsageTest` cases for `Usage`.
   - Rewrite `contract/support/RouterFixtures`.
 
-- [ ] **S-014** [SIMPLE] Delete the hand-rolled LLM clients and `FakeLlmClient`. The list is the same as L-014.
+- [x] **S-014** [SIMPLE] Delete the hand-rolled LLM clients and `FakeLlmClient`. The list is the same as L-014.
 
-- [ ] **S-015** [TEST] Verify (`bootJar`, `test -PexcludeDocker`, contract tests) and commit on `impl/spring-ai`. This SHA is the fork point.
+- [x] **S-015** [TEST] Verify (`bootJar`, `test -PexcludeDocker`, contract tests) and commit on `impl/spring-ai`. This SHA is the fork point.
 
 ### S-WP-RAG — Retrieval, ingestion, RAG orchestration (parallel)
 
 Owned: `AC/springai/{ingestion,retrieval,query,rerank,rag}/**`, `AC/service/{RagService,EmbeddingService,ChunkingService,HybridRetrievalService,MultiQueryExpander,HyDEService,ReRankingService,ContextualCompressionService,ProfileContentRetriever}.java`, `AC/config/QueryRoutingConfig.java` (delete only), `AC/service/reference/**`, `ACT/aichat/springai/{ingestion,retrieval,query,rerank,rag}/**`, `ACT/aichat/service/reference/**`, `ACT/contract/support/RagFixtures.java`.
 
-- [ ] **S-020** [DATA] C7 `VectorStore` adapters with mandatory tenant filter
+- [x] **S-020** [DATA] C7 `VectorStore` adapters with mandatory tenant filter
   - `springai.retrieval.ContentEmbeddingVectorStore implements VectorStore` and `DocumentChunkVectorStore`.
   - `FilterExpressionTranslator` walks `Filter.Expression` (`EQ tenant_id`, `NE content_type`, `EQ` / `IN content_type`, `AND`). Without `tenant_id ==` it throws `MissingTenantFilterException`. It dispatches to the existing repository methods.
   - The `NomicPrefix` is applied inside the adapter: `add` → document, `similaritySearch` → query.
   - `TenantFilterExpressions.candidateChat(t)` / `ofType(t, T)`. The filter is passed per call through `VectorStoreDocumentRetriever.FILTER_EXPRESSION` in the advisor context.
   - `delete(ALL)` maps to the explicit admin `purgeAll` only.
 
-- [ ] **S-021** [ASYNC] C6 ingestion
+- [x] **S-021** [ASYNC] C6 ingestion
   - `springai.ingestion.ParentChildTextSplitter` (a `DocumentTransformer` reusing `ChunkingService.splitText`).
   - `TenantMetadataEnricher` sets the same metadata keys and ids as L-021.
   - `ContentEtlPipeline` → `VectorStore.add`. Parents are stored through `addParent` without an embedding.
   - The `EmbeddingService` / `ChunkingService` bodies use the pipeline; their public API is unchanged.
 
-- [ ] **S-022** [DATA] C8 hybrid retrieval
+- [x] **S-022** [DATA] C8 hybrid retrieval
   - `springai.retrieval.Bm25DocumentRetriever` ×2 (CHUNK / CE; the tenant comes from the query context, and it throws if absent) and `VectorStoreDocumentRetriever` ×2.
   - `HybridDocumentRetriever` fans out to the 4 lanes, because `RetrievalAugmentationAdvisor` accepts a single retriever.
-  - Custom `RrfDocumentJoiner` (k=60, tie-break `docKey` ascending). Spring AI has no RRF joiner.
+  - Custom `RrfDocumentJoiner` (k=60). Spring AI has no RRF joiner.
+  - Done note: the tie-break is first-seen lane order (lexical before vector, chunks before content rows), not `docKey` ascending. That is what main's stable sort does and what the byte-identical `HybridRrfOrderContractTest` requires; `SpringAiRrfJoinerTest` pins it. The `docKey` wording here and in plan.md (tie-break parity) is wrong.
   - `ParentExpansionPostProcessor` (a `DocumentPostProcessor`) plus dedup.
 
-- [ ] **S-023** [AI] C9 query transformation
+- [x] **S-023** [AI] C9 query transformation
   - `springai.query.QueryExpanders`: `MultiQueryExpander.builder().chatClientBuilder(router.chatClientBuilder()).promptTemplate(<main's exact text>).numberOfQueries(3).includeOriginal(true)`.
   - `HydeQueryTransformer implements QueryTransformer` sets `query.context().put("hyde", true)`.
 
-- [ ] **S-024** [AI] C10 query routing
+- [x] **S-024** [AI] C10 query routing
   - `springai.query.routing.ContentTypeRoutingDocumentRetriever implements DocumentRetriever`: `chatClient.prompt().system(<routing text identical to LangChain4j's LanguageModelQueryRouter template>).user(q).call().entity(ContentTypeSelection.class)` → `tenant_id == t && content_type IN [...]`.
   - On a parse failure or an empty selection, route to all 7 types.
   - Delete `QueryRoutingConfig` and `ProfileContentRetriever`.
   - This is the documented asymmetry: Spring AI has no `QueryRouter`.
 
-- [ ] **S-025** [AI] C11 rerank and compression
+- [x] **S-025** [AI] C11 rerank and compression
   - `springai.rerank.LlmRerankPostProcessor implements DocumentPostProcessor`: same prompt, regex and RRF fallback as main.
   - `CompressionPostProcessor` returns one synthesized `Document`, with the sentinel and empty-result fallback to the raw docs.
 
-- [ ] **S-026** [OBSERV] C12 orchestration
+- [x] **S-026** [OBSERV] C12 orchestration
   - `springai.rag.AdvisorRegistry` holds a `Map<RagStrategy, RetrievalAugmentationAdvisor>`.
   - `FallbackDocumentRetriever` encodes the chain.
   - `SystemPromptQueryAugmenter implements QueryAugmenter` renders the same block string plus graph context plus the sentinel into the advisor context (`"rag_context"`), leaves the user text unchanged, and replaces `ContextualQueryAugmenter`'s empty-context text with main's sentinel.
   - `TracingDocumentRetriever` emits the same stage names.
   - `SpringAiRagPipeline` backs `RagService` (public API unchanged). To obtain the context without a model call, it runs the advisor's components (or `advisor.before(..)` on a synthetic request). Record which approach was used for COMPARISON.
 
-- [ ] **S-027** [TEST] Reference twin: `SpringAiHybridRerankRagService` + `SpringAiHybridRerankRagServiceTest`, with the same fixture and order as `BasicHybridRerankRagServiceTest`.
+- [x] **S-027** [TEST] Reference twin: `SpringAiHybridRerankRagService` + `SpringAiHybridRerankRagServiceTest`, with the same fixture and order as `BasicHybridRerankRagServiceTest`.
 
-- [ ] **S-028** [TEST] [DATA] RAG tests
+- [x] **S-028** [TEST] [DATA] RAG tests
   - `SpringAiTenantFilterTest`: the expression equals `new FilterExpressionBuilder().and(eq("tenant_id",7L), ne("content_type","JOB_POSTING")).build()`; the store throws without a tenant.
   - A two-tenant test on the stock `SimpleVectorStore` (with `FakeEmbeddingModel`).
   - RRF order; `SpringAiRerankFallbackTest`; `SpringAiQueryTransformerTest`; `SpringAiQueryRoutingTest`; an ingestion test.
   - A `{` / `}` in the context does not break `StTemplateRenderer`.
   - Rewrite `contract/support/RagFixtures`.
 
-- [ ] **S-029** [SIMPLE] Delete `HybridRetrievalService`, `MultiQueryExpander`, `HyDEService`, `ReRankingService` and `ContextualCompressionService`.
+- [x] **S-029** [SIMPLE] Delete `HybridRetrievalService`, `MultiQueryExpander`, `HyDEService`, `ReRankingService` and `ContextualCompressionService`.
 
-- [ ] **S-030** [TEST] WP verify and commit on `wip/impl-spring-ai/wp-rag`, then report.
+- [x] **S-030** [TEST] WP verify and commit on `wip/impl-spring-ai/wp-rag`, then report.
 
 ### S-WP-PROMPT — Prompts, guardrails, memory, chat engine, streaming (parallel)
 
 Owned: `AC/springai/{prompt,guardrail,memory,streaming}/**`, `BE/springai/chat/**`, `BE/service/chat/ProfileChatPromptAssembler.java`, `BE/service/chat/ManualProfileChatEngine.java` (delete), `ACT/aichat/springai/{prompt,guardrail,memory,streaming}/**`, `BET/springai/chat/**`, `BET/contract/support/EngineFixtures.java`.
 
-- [ ] **S-040** [AI] C13 templates
+- [x] **S-040** [AI] C13 templates
   - `springai.prompt.RagInstructionsTemplates`: `PromptTemplate` / `SystemPromptTemplate` per block.
   - `SpringAiPromptAssemblerDelegate` composes the blocks behind `ProfileChatPromptAssembler`.
   - Values only, never template text; `StTemplateRenderer` must not see raw `{` / `}` from content.
   - `SystemPromptGoldenTest` must be byte-identical.
 
-- [ ] **S-041** [SECURITY] C14 guardrails
+- [x] **S-041** [SECURITY] C14 guardrails
   - `springai.guardrail.GuardrailCallAdvisor implements CallAdvisor` (order 100):
     - before: input policies. `Block` returns a synthetic `ChatClientResponse` carrying the reply text; `Rewrite` mutates only the outgoing prompt copy.
     - after: output policies.
   - `TurnReminderAdvisor`, ordered after the memory advisor, rewrites only the outgoing last user turn.
   - `SafeGuardAdvisorConfig` is **showcase-only, off by default**, unless main gets an equivalent keyword policy.
 
-- [ ] **S-042** [AI] C15 memory
+- [x] **S-042** [AI] C15 memory
   - `springai.memory.ChatMessageMemoryRepository implements ChatMemoryRepository` is read-only: `findByConversationId` → `HistoryWindow.select`; `saveAll` / `deleteByConversationId` are no-ops.
   - `MessageWindowChatMemory` + `MessageChatMemoryAdvisor`, with the conversation id = the session token. `freshContext` → the advisor is omitted.
 
-- [ ] **S-043** [AI] [BILLING] `BE/springai/chat/SpringAiProfileChatEngine implements ProfileChatEngine`
+- [x] **S-043** [AI] [BILLING] `BE/springai/chat/SpringAiProfileChatEngine implements ProfileChatEngine`
   - `router.chatClient(..).prompt().system(assembled).user(question).advisors(memory, reminder, guardrail, context params).call()`.
   - RAG goes through `RagService`. Exceptions are mapped to `LlmUnavailableException`. `LlmCompletionResult` carries the exact request.
   - Delete `ManualProfileChatEngine`.
 
-- [ ] **S-044** [SIMPLE] C16 `springai.streaming.ChatClientStreamShowcase` (unwired) plus a fake `StreamingChatModel` test.
+- [x] **S-044** [SIMPLE] C16 `springai.streaming.ChatClientStreamShowcase` (unwired) plus a fake `StreamingChatModel` test.
 
-- [ ] **S-045** [TEST] `SpringAiChatMemoryTest`, `SpringAiGuardrailWiringTest` (the advisor short-circuits; the rewrite is not stored), an engine test; rewrite `contract/support/EngineFixtures`.
+- [x] **S-045** [TEST] `SpringAiChatMemoryTest`, `SpringAiGuardrailWiringTest` (the advisor short-circuits; the rewrite is not stored), an engine test; rewrite `contract/support/EngineFixtures`.
 
-- [ ] **S-046** [TEST] WP verify and commit on `wip/impl-spring-ai/wp-prompt`, then report.
+- [x] **S-046** [TEST] WP verify and commit on `wip/impl-spring-ai/wp-prompt`, then report.
 
 ### S-WP-CALLERS — Structured output, legacy port, BYOK accessor (parallel)
 
 Owned: `AC/springai/structured/**`, `AC/eval/JudgeClient.java`, `BE/springai/structured/**`, `BE/service/{LinkedInAnalysisService,LinkedInDraftService,LinkedInPostDraftService,LinkedInPromptService,JobPostingAiService}.java`, `BE/salary/service/SalarySuggestionService.java`, `BE/graph/SkillExtractionService.java`, `BE/byok/service/ByokAwareLlmRouter.java`, `src/common/src/main/java/com/interviewme/common/dto/ai/**` (delete), `SB/config/LlmClientAdapter.java` (delete), `ACT/aichat/eval/JudgeClientTest.java`, `ACT/aichat/springai/structured/**`, `BET/springai/structured/**`, `BET/service/{LinkedInAnalysisServiceTest,JobPostingAiService*Test}.java`, `BET/salary/**`, `BET/contract/support/StructuredFixtures.java`, `ACT/contract/support/StructuredFixtures.java`.
 
-- [ ] **S-060** [AI] C18 structured calls
+- [x] **S-060** [AI] C18 structured calls
   - `BE/springai/structured/{SalaryChatCalls, JobPostingChatCalls, SkillExtractionChatCalls, LinkedInChatCalls, LinkedInPostChatCalls}` and `AC/springai/structured/JudgeChatCalls`.
   - Each uses `ChatClient...call().entity(Record.class)` (`BeanOutputConverter`; lists via `ParameterizedTypeReference`).
   - On a conversion exception, fall back to `StructuredOutputParsers.*(content)` and then to main's fallback.
 
-- [ ] **S-061** [AI] `JudgeClient` uses `JudgeChatCalls`. `null` still means "not measured".
+- [x] **S-061** [AI] `JudgeClient` uses `JudgeChatCalls`. `null` still means "not measured".
 
-- [ ] **S-062** [AI] [BILLING] Port Salary, JobPosting and SkillExtraction as in L-062, through `ByokAwareLlmRouter.chatClientForUser(..)`.
+- [x] **S-062** [AI] [BILLING] Port Salary, JobPosting and SkillExtraction as in L-062, through `ByokAwareLlmRouter.chatClientForUser(..)`.
 
-- [ ] **S-063** [AI] C20 legacy port: the LinkedIn services use `LinkedInChatCalls` / `LinkedInPostChatCalls`, keeping the same quirks. Delete `common/dto/ai/*` and `LlmClientAdapter`.
+- [x] **S-063** [AI] C20 legacy port: the LinkedIn services use `LinkedInChatCalls` / `LinkedInPostChatCalls`, keeping the same quirks. Delete `common/dto/ai/*` and `LlmClientAdapter`.
 
-- [ ] **S-064** [AI] `ByokAwareLlmRouter.chatClientForUser(tenantId, userId, requestKind)`: a BYOK or platform routed `ChatClient`, with the same cap and recording.
+- [x] **S-064** [AI] `ByokAwareLlmRouter.chatClientForUser(tenantId, userId, requestKind)`: a BYOK or platform routed `ChatClient`, with the same cap and recording.
 
-- [ ] **S-065** [TEST] Port the same tests as L-065 (fake model plus `ChatClient.builder(fake)`), add `SpringAiStructuredOutputTest`, and rewrite `contract/support/StructuredFixtures`.
+- [x] **S-065** [TEST] Port the same tests as L-065 (fake model plus `ChatClient.builder(fake)`), add `SpringAiStructuredOutputTest`, and rewrite `contract/support/StructuredFixtures`.
 
-- [ ] **S-066** [TEST] WP verify and commit on `wip/impl-spring-ai/wp-callers`, then report.
+- [x] **S-066** [TEST] WP verify and commit on `wip/impl-spring-ai/wp-callers`, then report.
 
 ### S-WP-INTEG — Integration (serial, last)
 
-- [ ] **S-080** [PARITY] Merge wp-rag, wp-prompt and wp-callers into `impl/spring-ai`, then run the merge-verify loop.
-- [ ] **S-081** [SIMPLE] Remove dead code.
+- [x] **S-080** [PARITY] Merge wp-rag, wp-prompt and wp-callers into `impl/spring-ai`, then run the merge-verify loop.
+- [x] **S-081** [SIMPLE] Remove dead code.
   - Remove the LangChain4j dependencies from `ai-chat/build.gradle.kts`: no `dev.langchain4j` may remain on this branch (`grep -rn "dev.langchain4j" src` is empty).
   - Run the `RestClient` and `common.dto.ai` grep gates.
-- [ ] **S-082** [TEST] Run `bootJar -x test` and `test -PexcludeDocker` until green. The byte-identical test list in L-082 must pass unmodified.
-- [ ] **S-083** [PARITY] Parity diffs, as in L-083.
-- [ ] **S-084** [OBSERV] Report for C-015: the path map, `cloc` per `springai.*` package, gaps (no QueryRouter, no RRF joiner, no reranker, no guardrail API, status only in exception text), dependency notes.
-- [ ] **S-085** [TEST] Commit on `impl/spring-ai` (no push), then clean up the worktrees and WP branches after verification.
+- [x] **S-082** [TEST] Run `bootJar -x test` and `test -PexcludeDocker` until green. The byte-identical test list in L-082 must pass unmodified.
+- [x] **S-083** [PARITY] Parity diffs, as in L-083.
+- [x] **S-084** [OBSERV] Report for C-015: the path map, `cloc` per `springai.*` package, gaps (no QueryRouter, no RRF joiner, no reranker, no guardrail API, status only in exception text), dependency notes.
+- [x] **S-085** [TEST] Commit on `impl/spring-ai` (no push), then clean up the worktrees and WP branches after verification.
+  - Done note (S-080..S-085): wp-rag `5e1192e`, wp-prompt `8a3038e` and wp-callers `9442406` merged with `--no-ff` without conflicts; all three are ancestors of `impl/spring-ai`. Integration fixes: `dev.langchain4j` lines dropped from `ai-chat/build.gradle.kts`; `common/dto/ai/*` deleted together with the dead `LlmClient` bean in `AbstractIntegrationTest`; `LlmResilienceContractValidatorTypeMatchTest` points at `SpringAiProfileChatEngine`; `BeanOutputConverter`'s raw-reply ERROR log set to OFF in `application.yml`.
+  - Gate notes: the `RestClient` grep matches only `catch (RestClientException e)` in `UserLlmConfigService.testConnection` (shared main code mapping the probe's rethrown Spring HTTP exceptions to UI codes; no raw provider HTTP). `grep -rnw RestClient` over the same paths is empty. The `*/dto/*` parity diff shows only the deletion of `common/dto/ai` that S-063 requires.
 
 ---
 

@@ -55,11 +55,6 @@ dependencies {
     implementation("org.springframework.ai:spring-ai-ollama")
     implementation("org.springframework.ai:spring-ai-google-genai")
 
-    // LangChain4j for query routing and embeddings. Kept until QueryRoutingConfig goes
-    // (S-WP-RAG); the integration package (S-081) removes these two lines.
-    implementation("dev.langchain4j:langchain4j:1.11.0")
-    implementation("dev.langchain4j:langchain4j-ollama:1.11.0")
-
     // LadybugDB Embedded Graph Database
     implementation("com.ladybugdb:lbug:${property("ladybugDbVersion")}")
 
