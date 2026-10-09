@@ -1,7 +1,7 @@
 # Tasks: AI framework variants (LangChain4j vs Spring AI)
 
 **Feature ID:** 053-ai-framework-variants
-**Status:** Not Started
+**Status:** In Progress (C-001…C-009 done on main)
 **Created:** 2026-10-09
 **Last Updated:** 2026-10-09
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
@@ -86,54 +86,61 @@ flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew <tasks> --no-daemon --max-
 
 Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/track0` branch merged with a fast-forward). Every step keeps `main` compiling and its unit suite green. **No behaviour change** except the three changes the plan explicitly approves: OpenAI `dimensions=768`, `SkillExtraction` `requestKind`, and the code-level guardrail policies.
 
-- [ ] **C-001** [TEST] Docker test tag and `-PexcludeDocker`
+- [X] **C-001** [TEST] Docker test tag and `-PexcludeDocker`
   - Add `@Tag("docker")` to `backend/src/test/java/com/interviewme/integration/AbstractIntegrationTest.java` (`@Tag` is `@Inherited`).
   - Add it to every test class that uses Testcontainers directly: `grep -rlE "AbstractIntegrationTest|PostgreSQLContainer|@Testcontainers" src/*/src/test`.
   - In `src/build.gradle.kts` `subprojects {}`: `tasks.withType<Test>().configureEach { useJUnitPlatform { if (project.hasProperty("excludeDocker")) excludeTags("docker") } }`.
   - The modules' own `useJUnitPlatform()` calls (ai-chat, backend, sboot, linkedin) must not reset the tag filter. Either remove them or move the filter into each module, and verify it with `--dry-run` and a test report.
   - Done when `./gradlew test -PexcludeDocker` reports zero Testcontainers classes executed.
 
-- [ ] **C-002** [MODULAR] [PARITY] Extract `RetrievedDocument` to a top-level record
+- [X] **C-002** [MODULAR] [PARITY] Extract `RetrievedDocument` to a top-level record
   - Create `ai-chat/.../aichat/service/RetrievedDocument.java`, with the same components as `HybridRetrievalService.RetrievedDocument`.
   - Update its imports in `RagTrace`, `RagTraceTest`, `HybridRetrievalService`, `RagService` and `BasicHybridRerankRagService`.
   - Why: `RagTrace` and `RagTraceTest` must stay byte-identical across branches, and the impl branches delete `HybridRetrievalService`.
+  - Done note: kept as a (mutable) class, not a record — RRF ranks/scores and parent text are set after construction. Factories and rank setters made public for adapters.
 
-- [ ] **C-003** [MODULAR] [PARITY] Extract `ProfileChatPromptAssembler` + `ProfilePromptFacts`
+- [X] **C-003** [MODULAR] [PARITY] Extract `ProfileChatPromptAssembler` + `ProfilePromptFacts`
   - Location: `backend/.../service/chat/`.
   - Pure function. `systemPrompt(ProfilePromptFacts, String context, Set<String> disabled, String experimental)` is moved from `ChatService.buildSystemPrompt`. `withTurnReminder(List<LlmChatMessage>)` holds the sandwich logic. `templateHash()` returns the SHA of `rag-instructions.json`.
   - `ProfilePromptFacts` is a record.
   - Byte-identical output to today.
+  - Done note: also `withTurnReminder(history, disabled)` (Spec 045 gating), `offTopicResponse()`, `fromJson(raw)` for fixtures, and `hasBeyondWorkBlock` moved here.
 
-- [ ] **C-004** [MODULAR] `HistoryWindow`
+- [X] **C-004** [MODULAR] `HistoryWindow`
   - Place it in **`ai-chat`** at `com.interviewme.aichat.history.HistoryWindow`, not in `backend` as the plan says. The framework memory stores live in `ai-chat` and must call it; `ChatMessage` is already an `ai-chat` type.
   - Signature: `List<LlmChatMessage> select(List<ChatMessage> recent, int n, boolean freshContext, String question)`.
   - Rules: last N, FAILED turns skipped, `freshContext` = only the question.
 
-- [ ] **C-005** [MODULAR] [PARITY] `ProfileChatEngine` seam
+- [X] **C-005** [MODULAR] [PARITY] `ProfileChatEngine` seam
   - In `backend/.../service/chat/`, create `ProfileChatEngine`, `ProfileChatTurn`, `ProfileChatOutcome` and `ManualProfileChatEngine`. The engine holds RAG, prompt assembly, history and the LLM call extracted from `ChatService.doProcessInternal`.
   - `ChatService` keeps billing, session, persistence and the degraded fallback, and delegates to the engine.
   - Re-enable the two `@Disabled` `ChatServiceTest` happy-path tests against an engine mock.
   - After this task, `ChatService.java` must never change on an impl branch.
+  - Done note: an LLM outage is returned as `ProfileChatOutcome.degraded()` (not thrown) so ChatService can still audit retrieval. All three `@Disabled` processMessage tests re-enabled (the refund one now asserts the degraded turn).
 
-- [ ] **C-006** [AI] [SECURITY] Neutral BYOK seam + router API cleanup
+- [X] **C-006** [AI] [SECURITY] Neutral BYOK seam + router API cleanup
   - Add the `ByokModelSpec` record `(provider, baseUrl, model, char[] apiKey, String configHash)`. It lives in `ai-chat` `com.interviewme.aichat.byok`, and its `toString` redacts the key.
   - Add `LlmRouterService.completeWithByokModel(Long tenantId, Long userId, String requestKind, ByokModelSpec spec, String system, List<LlmChatMessage> history)`.
   - Move `backend/.../byok/service/ByokLlmClientFactory` to `ai-chat/.../aichat/byok/ByokLlmClientFactory`. This is a package move, so the router (in `ai-chat`) can build the client. Callers (`ByokAwareLlmRouter`, `UserLlmConfigService.testConnection`) switch to `completeWithByokModel` and stop importing `aichat.client.LlmClient`.
   - Remove `completeWithByokClient(LlmClient, ..)`.
   - Move `SkillExtractionService` to `completeWithRequestAudited(.., "SKILL_EXTRACTION", ..)` and delete the deprecated `complete(..)`.
   - `ByokAwareLlmRouter.mapErrorCode` uses `LlmErrorCategory` from `LlmErrorClassifier` instead of string matching.
+  - Done note: `testConnection` uses `aichat.byok.ByokConnectionProbe` (not the router) — keeps the probe untracked/unalerted as before and keeps the BYOK settings controllers outside the resilience validator. `LlmClientAdapter` (sboot) was a second caller of `complete(..)`; it now uses `completeWithRequest(..).response()` (identical). mapErrorCode: AUTH→INVALID_API_KEY, CLIENT→MODEL_NOT_FOUND, RATE_LIMIT_QUOTA→RATE_LIMITED, else PROVIDER_UNREACHABLE (a non-404 4xx now reads MODEL_NOT_FOUND).
 
-- [ ] **C-007** [SECURITY] [PARITY] Shared guardrail policies (REQ-014)
+- [X] **C-007** [SECURITY] [PARITY] Shared guardrail policies (REQ-014)
   - In `ai-chat/.../aichat/guardrail/policy/`, create the sealed `GuardrailVerdict` (`Pass | Block(reason, replyText) | Rewrite(newText)`) and the policies `AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy` and `NoMarkdownPolicy`, each exposing `GuardrailVerdict check(String text)`.
   - Wire them manually in `ManualProfileChatEngine`:
     - input: anti-injection, scope, PII;
     - output: identity, no-markdown, PII.
   - A `Rewrite` changes only the outgoing request and is never persisted.
   - Keep the policies conservative (high-precision patterns) so behaviour on real traffic barely changes. List each one in COMPARISON.md as new behaviour on all three branches.
+  - Done note: toggles: antiInjection, scope/offTopic, personalData, identity, noMarkdown. Input block skips RAG + LLM and answers with provider `guardrail`. Output PII redacts CPF/card only (candidates may publish email/phone). Trace warnings `guardrail:<policy>:<block|rewrite>`.
 
-- [ ] **C-008** [AI] `OpenAiEmbeddingClient` sends `dimensions: 768` (parity fix, plan C5).
+- [X] **C-008** [AI] `OpenAiEmbeddingClient` sends `dimensions: 768` (parity fix, plan C5).
+  - Done note: sends `ai.embedding.dimension` (default 768).
 
-- [ ] **C-009** [AI] Add `"ProfileChatEngine"` to `LlmResilienceContractValidator.LLM_ENTRYPOINT_SIMPLE_NAMES`.
+- [X] **C-009** [AI] Add `"ProfileChatEngine"` to `LlmResilienceContractValidator.LLM_ENTRYPOINT_SIMPLE_NAMES`.
+  - Done note: the constant is `LLM_TYPES`; matching now also checks implemented interface simple names (the bean class is `ManualProfileChatEngine`).
 
 - [ ] **C-010** [TEST] [PARITY] Framework-agnostic contract tests + per-branch fixtures
   - Test locations:
