@@ -2,6 +2,8 @@
 
 > **AI agents — start here:** the harness routing hub is [`../docs/ai/README.md`](../docs/ai/README.md) (task routing + [golden examples](../docs/ai/golden-examples.md)); verified build/test/lint commands are in [`../docs/ai/verified-commands.md`](../docs/ai/verified-commands.md). This file remains the canonical home for the `src/` build/deploy/migration rules below.
 
+> **Three-branch repo (Spec 053):** `main` (manual reference), `impl/langchain4j`, `impl/spring-ai` must stay functionally identical. Before touching AI plumbing, shared seams, migrations or `contract/` tests, read **Branch model & replication** in [`../CLAUDE.md`](../CLAUDE.md#branch-model--replication) / [`../AGENTS.md`](../AGENTS.md#branch-model--replication).
+
 ## Environments (Docker Compose)
 
 - **PROD:** `docker-compose.yml` (root) — Production environment. Only update after everything is implemented and tested.

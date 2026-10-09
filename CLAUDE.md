@@ -4,6 +4,8 @@ This workspace contains two related projects for the **Interview Me** platform (
 
 > **AI agents — start here:** the harness routing hub is [`docs/ai/README.md`](docs/ai/README.md). It maps your task to the right doc + a real [golden-example file](docs/ai/golden-examples.md), and [`docs/ai/verified-commands.md`](docs/ai/verified-commands.md) has the verified build/test/lint commands. This `CLAUDE.md` remains the canonical home for the deploy workflow + hard rules below.
 
+> **This branch: `main`** — the manual reference implementation (hand-rolled AI plumbing). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+
 ## Projects
 
 | Project | Path | Tech Stack | Purpose |
@@ -401,6 +403,91 @@ Single-paste boot order for any new Claude/Codex session:
 | **Portfolio entry (vault)** | `/home/unando/.openclaw/vault/knowledge/15_Portfolio/projects/interview-me-features-roundup.md` | "What does Interview Me do today?" canonical answer with shipped feature matrix |
 
 **Discipline reminders for migrations** (constitution v2.5.0 Principle 15): every `<addColumn>` / `<createTable>` SHOULD wrap with `<preConditions onFail="MARK_RAN"><not>...</not></preConditions>` so changesets re-run safely on partially-applied schemas. Hotfix v1.56.1 was forced by skipping this — don't repeat.
+
+## Branch model & replication
+
+This repository keeps **three long-lived branches** of the same product. They are functionally identical; only the AI plumbing differs. Full rules: [`specs/053-ai-framework-variants/spec.md`](specs/053-ai-framework-variants/spec.md) (§ The 3-Branch Model, § Concern Matrix). The side-by-side analysis lives in [`docs/ai-frameworks/COMPARISON.md`](docs/ai-frameworks/COMPARISON.md).
+
+| Branch | Role | AI plumbing |
+|---|---|---|
+| `main` | **Manual reference implementation** and source of truth for product features | Hand-rolled HTTP clients, `LlmRouterService`, native-SQL RAG, code-level guardrail policies |
+| `impl/langchain4j` | Framework variant A | LangChain4j (BOM `1.22.0`, beta modules `1.22.0-beta32`), no LangChain4j Spring Boot starters |
+| `impl/spring-ai` | Framework variant B | Spring AI (BOM `1.1.8`, the newest line compatible with Boot 3.5), auto-config disabled |
+
+The line *"This branch: …"* near the top of this file is the only branch-specific text; this section is byte-identical in `CLAUDE.md` and `AGENTS.md` on all three branches.
+
+### Parity rule (summary)
+
+The three branches MUST produce, for the same inputs and a deterministic fake model:
+
+1. the **same behavior** — HTTP responses, persisted rows (`chat_message`, `llm_usage_event`, `rag_audit`, billing ledgers), events, degraded/fallback paths;
+2. the **same public surface** — REST endpoints, DTOs, status codes, error mappings (`@LlmResilience`, 503 + `Retry-After`), `ai.*` config keys, env vars;
+3. the **same DB schema** — the Liquibase changelog set is byte-identical;
+4. the **same contract tests** — `*/src/test/java/com/interviewme/contract/**` passes on every branch without edits.
+
+Also: domain code (billing, audit persistence, consent/forget-me, BYOK storage, pricing, GraphRAG queries) stays untouched outside caller injection points; **no one-branch features** (unless marked showcase-only and unreachable from public callers, e.g. token streaming) and **no one-branch fixes** (pre-existing quirks are kept everywhere or fixed everywhere).
+
+### Replicating a change
+
+- **A change to a feature on any branch MUST be mirrored on the other two** — in the same PR batch or a tracked follow-up — **before any of them is tagged.**
+- **Framework-agnostic changes** (domain logic, DTOs, migrations, frontend, prompts in `rag-instructions.json`, bug fixes that are not plumbing) are made on **`main` first**, then merged down. A non-plumbing fix discovered on an impl branch also goes to `main` first.
+- **Syncing `main` into an impl branch** — merge, never rebase (the branches are long-lived and shared):
+
+  ```bash
+  git checkout impl/langchain4j && git merge main   # then the same for impl/spring-ai
+  # conflicts in AI plumbing: re-implement the change idiomatically for that framework,
+  # do not paste main's hand-rolled code into the framework packages
+  cd src
+  ./gradlew :sboot:bootJar -x test
+  ./gradlew test -PexcludeDocker
+  ```
+
+- **Framework-specific changes** (a change inside `aichat.lc4j.*` or `aichat.springai.*`, a dependency bump that alters behavior) MUST be mirrored on the sibling impl branch — and on `main` with a manual equivalent when the behavior changes — **in the same session**.
+- **Contract tests are edited only on `main`** and reach the impl branches by merge. Only `contract/support/**` (the per-branch fixture builders) may differ between branches.
+- `ChatService.java`, the shared ports (`ProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, `aichat.guardrail.policy.*`, and any shared parser listed under "Shared on all three branches" in the plan) and `LlmRouterService`'s public API are shared seams: change them on `main` only.
+
+### Where each concern lives
+
+| Concern | `main` | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|---|
+| Model access, proxy (C1, C2) | `aichat.client` (`LlmClient` impls, `LlmClientRegistry`) | `aichat.lc4j.model` | `aichat.springai.model` |
+| BYOK (C3) | `aichat.byok`, `backend .. byok.service.ByokAwareLlmRouter` | `aichat.lc4j.byok` | `aichat.springai.byok` |
+| Routing, failover, gate, health (C4, C21) | `aichat.service.LlmRouterService`, `aichat.resilience`, `sboot .. config.LlmHealthIndicator` / `LlmResilienceContractValidator` | `aichat.lc4j.routing` | `aichat.springai.routing` |
+| Embeddings, ingestion (C5, C6) | `aichat.service.EmbeddingService`, `ChunkingService` | `aichat.lc4j.embedding`, `.ingestion` | `aichat.springai.embedding`, `.ingestion` |
+| Retrieval + tenant isolation, BM25 + RRF (C7, C8) | `aichat.service.HybridRetrievalService`, `aichat.repository` | `aichat.lc4j.retrieval` | `aichat.springai.retrieval` |
+| Query transformation and routing (C9, C10) | `MultiQueryExpander`, `HyDEService`, `aichat.config.QueryRoutingConfig` | `aichat.lc4j.query`, `.query.routing` | `aichat.springai.query`, `.query.routing` |
+| Rerank, compression (C11) | `ReRankingService`, `ContextualCompressionService` | `aichat.lc4j.rerank` | `aichat.springai.rerank` |
+| RAG orchestration + trace (C12) | `aichat.service.RagService`, `RagTrace` | `aichat.lc4j.rag` | `aichat.springai.rag` |
+| System prompts (C13) | `backend .. service.chat.ProfileChatPromptAssembler` + `sboot` `rag-instructions.json` | `aichat.lc4j.prompt` | `aichat.springai.prompt` |
+| Guardrails (C14) | `aichat.guardrail.policy` wired in `ManualProfileChatEngine` | `aichat.lc4j.guardrail` | `aichat.springai.guardrail` |
+| Chat memory (C15) | `aichat.history.HistoryWindow` | `aichat.lc4j.memory` | `aichat.springai.memory` |
+| Streaming showcase (C16) | none (stage events only) | `aichat.lc4j.streaming` | `aichat.springai.streaming` |
+| Usage / telemetry (C17) | `LlmUsageTrackingService`, `aichat.client.OpenAiUsage`, `aichat.telemetry` | `aichat.lc4j.routing` listener, `.telemetry` | `aichat.springai.telemetry` |
+| Structured output, legacy port (C18, C20) | fence-strip / regex parsing in the `backend` callers, `sboot .. config.LlmClientAdapter` | `aichat.lc4j.structured` | `aichat.springai.structured` |
+| Fake model / chaos harness (C19) | `aichat.testharness` | `aichat.lc4j.fake` | `aichat.springai.fake` |
+| Profile chat engine | `backend .. service.chat.ManualProfileChatEngine` | `com.interviewme.lc4j.chat.Lc4jProfileChatEngine` | `com.interviewme.springai.chat.SpringAiProfileChatEngine` |
+
+`aichat.*` is `src/ai-chat/src/main/java/com/interviewme/aichat/`. The authoritative mapping is the Concern Matrix in the spec; the per-branch file lists and LOC are in `COMPARISON.md`.
+
+### Gates (run on every branch before merging or tagging)
+
+Docker is not always available; Testcontainers classes carry `@Tag("docker")` and `-PexcludeDocker` skips them. On the shared host every Gradle call is throttled:
+
+```bash
+cd src
+flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew :sboot:bootJar -x test --no-daemon --max-workers=2
+flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew test -PexcludeDocker --no-daemon --max-workers=2 \
+  -x :frontend:npmInstall -x :frontend:npmBuild
+flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew test -PexcludeDocker --tests 'com.interviewme.contract.*' \
+  --no-daemon --max-workers=2 -x :frontend:npmInstall -x :frontend:npmBuild
+#   <branch> = main | impl-langchain4j | impl-spring-ai
+```
+
+Never build under `sudo`. A branch is green when `bootJar` succeeds, the contract suite passes, and `test -PexcludeDocker` has no failures.
+
+### Data rule
+
+Outsiders read this repository. Every fixture, snippet, doc line and commit message on every branch is **synthetic** (`Candidate Alpha (tenant 1)`, `Candidate Beta (tenant 2)`, `alpha@example.test`). Nothing is copied from `rag_audit`, `chat_message`, `visitor` or eval exports. See the data exposure section below.
 
 ## 🚨 Data exposure review before widening access (MANDATORY)
 

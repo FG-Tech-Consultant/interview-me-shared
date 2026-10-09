@@ -4,6 +4,8 @@ Repository-level guidance for any AI coding agent working on the `src/` module, 
 
 > **Start at the harness hub** [`../docs/ai/README.md`](../docs/ai/README.md) — task routing + [golden-example files](../docs/ai/golden-examples.md) + [verified commands](../docs/ai/verified-commands.md). This `AGENTS.md` is the canonical home for the hard rules below.
 
+> **Three-branch repo (Spec 053):** `main` (manual reference), `impl/langchain4j`, `impl/spring-ai` must stay functionally identical. Before touching AI plumbing, shared seams, migrations or `contract/` tests, read **Branch model & replication** in [`../CLAUDE.md`](../CLAUDE.md#branch-model--replication) / [`../AGENTS.md`](../AGENTS.md#branch-model--replication).
+
 ## Read first
 
 1. `.specify/memory/project-overview.md` — what the product does, where it stands (currently v1.39.0 PROD)
