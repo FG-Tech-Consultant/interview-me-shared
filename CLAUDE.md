@@ -4,7 +4,7 @@ This workspace contains two related projects for the **Interview Me** platform (
 
 > **AI agents — start here:** the harness routing hub is [`docs/ai/README.md`](docs/ai/README.md). It maps your task to the right doc + a real [golden-example file](docs/ai/golden-examples.md), and [`docs/ai/verified-commands.md`](docs/ai/verified-commands.md) has the verified build/test/lint commands. This `CLAUDE.md` remains the canonical home for the deploy workflow + hard rules below.
 
-> **This branch: `main`** — the manual reference implementation (hand-rolled AI plumbing). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+> **This branch: `impl/langchain4j`** — the LangChain4j implementation of the AI plumbing (forked from `main` at C-014; merge `main` in, never rebase). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
 
 ## Projects
 
