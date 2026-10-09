@@ -1,7 +1,7 @@
 # Tasks: AI framework variants (LangChain4j vs Spring AI)
 
 **Feature ID:** 053-ai-framework-variants
-**Status:** In Progress (C-001…C-009 done on main)
+**Status:** In Progress (C-001…C-012 done on main)
 **Created:** 2026-10-09
 **Last Updated:** 2026-10-09
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
@@ -142,7 +142,7 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
 - [X] **C-009** [AI] Add `"ProfileChatEngine"` to `LlmResilienceContractValidator.LLM_ENTRYPOINT_SIMPLE_NAMES`.
   - Done note: the constant is `LLM_TYPES`; matching now also checks implemented interface simple names (the bean class is `ManualProfileChatEngine`).
 
-- [ ] **C-010** [TEST] [PARITY] Framework-agnostic contract tests + per-branch fixtures
+- [X] **C-010** [TEST] [PARITY] Framework-agnostic contract tests + per-branch fixtures
   - Test locations:
     - `ai-chat/src/test/java/com/interviewme/contract/`: `HistoryWindowContractTest`, `RagTenantIsolationContractTest`, `HybridRrfOrderContractTest`, `LlmErrorMappingContractTest`, `UsageTrackingContractTest`, `GuardrailPolicyContractTest`, `JudgeParsingContractTest`.
     - `backend/src/test/java/com/interviewme/contract/`: `SystemPromptGoldenTest` (golden files under `backend/src/test/resources/contract/prompt/*.txt`, including a context with `{ } {{x}} <x>`), `ChatDegradedContractTest`, `StructuredOutputContractTest`, `GuardrailEngineContractTest` (the rewrite is not stored).
@@ -157,6 +157,15 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
 
   - Only `contract/support/**` may differ between branches. Everything else under `contract/` is byte-identical.
   - Fixtures use synthetic tenants Alpha (1) and Beta (2) only. No Docker, no Spring context with a DataSource.
+  - Done note: 165 contract tests (ai-chat 97, backend 68), green on main. Deviations:
+    - Router tests run the facade over a real HTTP client against `contract/OpenAiStubServer` (in-process JDK `HttpServer`, OpenAI wire format), so each branch's own client and exception stack is exercised. `RouterFixtures` exposes `openAiCompatible(baseUrl)` → `Harness(router, usage(), failures())` instead of `scriptedRouter(..)` / `failingRouter(kind)`; the failure kind is the stub's reply. "Timeout" is a refused connection (category TIMEOUT); a real read timeout is not tested (the read timeout is env-only on main).
+    - `StructuredFixtures` has one typed method per caller (`salary`, `jobPosting`, `skills`, `linkedInScore`, `linkedInDraft`; ai-chat: `judge`) instead of `structured(caller, raw)`. `raw == null` means the LLM call failed (not used for the two LinkedIn callers, whose retry path sleeps 6 s).
+    - `EngineFixtures.engine(instructionsJson, messageRepo, retrievedContext, answers...)` (answer `LLM_DOWN` = that call fails) plus `promptAssembler(json)`; `SystemPromptGoldenTest` builds the assembler through it.
+    - Byte-identical shared helpers outside `support/`: `ContractCorpus`, `ContractEmbeddings`, `OpenAiStubServer` (ai-chat); `ContractInstructions`, `ContractChat`, `InMemoryChatMessages` (backend).
+    - Extra class `EngineTurnContractTest` (prompt/history/reminder sent to the model, empty-context fallback, degraded outcome not thrown).
+    - Golden prompts use the real `sboot/.../rag-instructions.json`: editing it requires regenerating `backend/src/test/resources/contract/prompt/*.txt` on main (mismatches are written to `backend/build/contract-golden/`). Verified the assembler body against the pre-C-003 `ChatService.buildSystemPrompt`: identical.
+    - Pinned main behaviours worth a COMPARISON.md line: prose-wrapped JSON falls back for LinkedIn score (no balanced-brace extraction) and is kept verbatim as an OTHER draft; salary/skills/judge extract it.
+    - Gap seen, not fixed (out of scope): input PII redaction rewrites only the current question; an email from an earlier turn is sent unredacted on later turns (stored history keeps the original).
 
 - [X] **C-011** [PARITY] "Branch model & replication" section in `CLAUDE.md` and `AGENTS.md`
   - Put identical text in the repo root `CLAUDE.md` and `AGENTS.md`, and a one-line pointer in `src/CLAUDE.md` / `src/AGENTS.md`.
