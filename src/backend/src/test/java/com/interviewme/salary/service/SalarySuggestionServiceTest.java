@@ -9,6 +9,8 @@ import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
+import com.interviewme.lc4j.structured.FacadeChatModel;
+import com.interviewme.lc4j.structured.ScriptedChatModel;
 import com.interviewme.salary.dto.SalarySuggestRequest;
 import com.interviewme.salary.dto.SalarySuggestion;
 import com.interviewme.salary.dto.SalarySuggestion.Source;
@@ -66,19 +68,33 @@ class SalarySuggestionServiceTest {
         return new SalarySuggestRequest("Backend", "Senior", "BR", null, "Remote", null);
     }
 
+    /** Spec 053 L-065 — the routed platform model answers {@code json} (synthetic). */
+    private ScriptedChatModel platformReturning(String json) {
+        ScriptedChatModel model = ScriptedChatModel.replying(json);
+        when(llmRouter.chatModel(null, null)).thenReturn(model);
+        return model;
+    }
+
+    /** The user's BYOK model (via chatModelForUser) answers {@code json}, through a facade completion. */
+    private FacadeChatModel byokModel(LlmCompletionResult result, RuntimeException failure) {
+        return new FacadeChatModel(LlmSource.BYOK_USER, (system, history) -> {
+            if (failure != null) throw failure;
+            return result;
+        });
+    }
+
     private LlmCompletionResult llmReturning(String json) {
         LlmResponse resp = new LlmResponse(json, 100, "test-provider", "test-model", 5L);
         return new LlmCompletionResult(
             new LlmRequest("sys", List.of(), 800, 0.0, "test-model"),
             resp,
-            LlmSource.PLATFORM_PROXY);
+            LlmSource.BYOK_USER);
     }
 
     @Test
     void suggest_happyPath_returnsLlmAndCaches() {
-        when(llmRouter.completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"BRL\",\"min\":15000,\"max\":22000,\"reasoning\":\"market data\"}"));
+        ScriptedChatModel model = platformReturning(
+                "{\"currency\":\"BRL\",\"min\":15000,\"max\":22000,\"reasoning\":\"market data\"}");
 
         SalarySuggestion result = service.suggest(TENANT, USER, brSeniorBackendRemote());
 
@@ -92,24 +108,22 @@ class SalarySuggestionServiceTest {
 
     @Test
     void suggest_secondCall_hitsCacheAndDoesNotCallLlm() {
-        when(llmRouter.completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"BRL\",\"min\":15000,\"max\":22000,\"reasoning\":\"x\"}"));
+        ScriptedChatModel model = platformReturning(
+                "{\"currency\":\"BRL\",\"min\":15000,\"max\":22000,\"reasoning\":\"x\"}");
 
         service.suggest(TENANT, USER, brSeniorBackendRemote());
         SalarySuggestion second = service.suggest(TENANT, USER, brSeniorBackendRemote());
 
         assertThat(second.fromCache()).isTrue();
         assertThat(second.source()).isEqualTo(Source.LLM);
-        verify(llmRouter, times(1)).completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any());
+        assertThat(model.requests()).hasSize(1);
     }
 
     @Test
     void suggest_outOfBounds_returnsFallbackAndDoesNotCache() {
         // max > 10*min trips the hallucination guard.
-        when(llmRouter.completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"BRL\",\"min\":1,\"max\":9999999,\"reasoning\":\"hallucinated\"}"));
+        ScriptedChatModel model = platformReturning(
+                "{\"currency\":\"BRL\",\"min\":1,\"max\":9999999,\"reasoning\":\"hallucinated\"}");
 
         SalarySuggestion result = service.suggest(TENANT, USER, brSeniorBackendRemote());
 
@@ -120,14 +134,13 @@ class SalarySuggestionServiceTest {
 
         // Second call must hit LLM again (no cache poisoning).
         service.suggest(TENANT, USER, brSeniorBackendRemote());
-        verify(llmRouter, times(2)).completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any());
+        assertThat(model.requests()).hasSize(2);
     }
 
     @Test
     void suggest_invalidCurrency_returnsFallback() {
-        when(llmRouter.completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"XYZ\",\"min\":10000,\"max\":20000,\"reasoning\":\"\"}"));
+        ScriptedChatModel model = platformReturning(
+                "{\"currency\":\"XYZ\",\"min\":10000,\"max\":20000,\"reasoning\":\"\"}");
 
         SalarySuggestion result = service.suggest(TENANT, USER, brSeniorBackendRemote());
 
@@ -137,9 +150,8 @@ class SalarySuggestionServiceTest {
     @Test
     void suggest_perCountryCeiling_brOverlimit_returnsFallback() {
         // BR ceiling = 200_000 BRL/month. 500_000 trips it.
-        when(llmRouter.completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"BRL\",\"min\":50000,\"max\":500000,\"reasoning\":\"\"}"));
+        ScriptedChatModel model = platformReturning(
+                "{\"currency\":\"BRL\",\"min\":50000,\"max\":500000,\"reasoning\":\"\"}");
 
         SalarySuggestion result = service.suggest(TENANT, USER, brSeniorBackendRemote());
 
@@ -149,25 +161,24 @@ class SalarySuggestionServiceTest {
     @Test
     void suggest_byokActive_bypassesCacheAndCallsByokRouter() {
         when(byokAwareRouter.userHasByok(USER, TENANT)).thenReturn(true);
-        when(byokAwareRouter.completeForUser(eq(USER), eq(TENANT), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"BRL\",\"min\":15000,\"max\":22000,\"reasoning\":\"byok\"}"));
+        when(byokAwareRouter.chatModelForUser(TENANT, USER, "SALARY_SUGGESTION"))
+            .thenReturn(byokModel(llmReturning(
+                "{\"currency\":\"BRL\",\"min\":15000,\"max\":22000,\"reasoning\":\"byok\"}"), null));
 
         service.suggest(TENANT, USER, brSeniorBackendRemote());
         // Second call also bypasses cache — both invocations hit byok router.
         service.suggest(TENANT, USER, brSeniorBackendRemote());
 
-        verify(byokAwareRouter, times(2))
-            .completeForUser(eq(USER), eq(TENANT), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any());
-        verify(llmRouter, never()).completeWithRequestAudited(anyLong(), any(), anyString(), any(), any(), anyString(), any());
+        verify(byokAwareRouter, times(2)).chatModelForUser(TENANT, USER, "SALARY_SUGGESTION");
+        verify(llmRouter, never()).chatModel(any(), any());
         assertThat(cache.estimatedSize()).isZero();
     }
 
     @Test
     void suggest_byokFails_returnsFallback() {
         when(byokAwareRouter.userHasByok(USER, TENANT)).thenReturn(true);
-        when(byokAwareRouter.completeForUser(eq(USER), eq(TENANT), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenThrow(new RuntimeException("Bad API key"));
+        when(byokAwareRouter.chatModelForUser(TENANT, USER, "SALARY_SUGGESTION"))
+            .thenReturn(byokModel(null, new RuntimeException("Bad API key")));
 
         SalarySuggestion result = service.suggest(TENANT, USER, brSeniorBackendRemote());
 
@@ -177,9 +188,8 @@ class SalarySuggestionServiceTest {
 
     @Test
     void cacheKeyIsolation_differentTuples_getDifferentEntries() {
-        when(llmRouter.completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any()))
-            .thenReturn(llmReturning(
-                "{\"currency\":\"BRL\",\"min\":10000,\"max\":15000,\"reasoning\":\"\"}"));
+        ScriptedChatModel model = platformReturning(
+                "{\"currency\":\"BRL\",\"min\":10000,\"max\":15000,\"reasoning\":\"\"}");
 
         SalarySuggestRequest backend = new SalarySuggestRequest("Backend", "Senior", "BR", null, "Remote", null);
         SalarySuggestRequest frontend = new SalarySuggestRequest("Frontend", "Senior", "BR", null, "Remote", null);
@@ -187,7 +197,7 @@ class SalarySuggestionServiceTest {
         service.suggest(TENANT, USER, backend);
         service.suggest(TENANT, USER, frontend);
 
-        verify(llmRouter, times(2)).completeWithRequestAudited(eq(TENANT), any(), eq("SALARY_SUGGESTION"), any(), any(), anyString(), any());
+        assertThat(model.requests()).hasSize(2);
         assertThat(cache.estimatedSize()).isEqualTo(2);
     }
 
@@ -198,7 +208,7 @@ class SalarySuggestionServiceTest {
         SalarySuggestion result = service.suggest(TENANT, USER, req);
 
         assertThat(result.source()).isEqualTo(Source.FALLBACK);
-        verify(llmRouter, never()).completeWithRequestAudited(anyLong(), any(), anyString(), any(), any(), anyString(), any());
+        verify(llmRouter, never()).chatModel(any(), any());
     }
 
     @Test

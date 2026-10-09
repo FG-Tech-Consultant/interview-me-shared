@@ -1,14 +1,16 @@
 package com.interviewme.service;
 
-import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
-import com.interviewme.aichat.client.LlmResponse;
+import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
+import com.interviewme.lc4j.structured.FacadeChatModel;
+import com.interviewme.lc4j.structured.JobPostingAssistant;
+import com.interviewme.lc4j.structured.StructuredCalls;
 import com.interviewme.model.AiPromptSlot;
+import dev.langchain4j.model.chat.ChatModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,8 @@ public class JobPostingAiService {
         "\\[SUGGESTED_SKILLS:([^]]*)]");
     private static final Pattern NICE_PATTERN = Pattern.compile(
         "\\[NICE_TO_HAVE:([^]]*)]");
+
+    private static final String REQUEST_KIND = "JOB_POSTING_AI";
 
     private final LlmRouterService llmRouter;
     private final ByokAwareLlmRouter byokAwareRouter;
@@ -70,16 +74,15 @@ public class JobPostingAiService {
         try {
             // Wave 39 — tag llm_usage_event rows with JOB_POSTING_AI (company-side
             // wizard-driven AI job description generation).
-            LlmCompletionResult result = (userId != null)
-                ? byokAwareRouter.completeForUser(userId, tenantId, "JOB_POSTING_AI", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)))
-                : llmRouter.completeWithRequestAudited(tenantId, null, "JOB_POSTING_AI", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)));
-            LlmResponse response = result.response();
-            String content = response.content();
+            // Spec 053 L-062 — a LangChain4j AiServices call; BYOK-aware when the caller is known.
+            ChatModel model = (userId != null)
+                ? byokAwareRouter.chatModelForUser(tenantId, userId, REQUEST_KIND)
+                : StructuredCalls.attributed(llmRouter.chatModel(null, null), tenantId, null, REQUEST_KIND);
+            String content = StructuredCalls.assistant(JobPostingAssistant.class, model)
+                .write(systemPrompt, userMessage);
 
-            log.info("AI job description generated for '{}' tokens={} source={}",
-                request.title(), response.tokensUsed(), result.source());
+            log.info("AI job description generated for '{}' source={}", request.title(),
+                model instanceof FacadeChatModel facade ? facade.source() : LlmSource.PLATFORM_PROXY);
 
             return parseResponse(content);
         } catch (LlmUnavailableException ex) {

@@ -3,10 +3,12 @@ package com.interviewme.byok.service;
 import com.interviewme.aichat.byok.ByokModelSpec;
 import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmCompletionResult;
+import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.exception.ByokBudgetExceededException;
 import com.interviewme.aichat.resilience.LlmErrorClassifier;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.UsageQueryService;
+import com.interviewme.lc4j.structured.FacadeChatModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -76,33 +78,69 @@ public class ByokAwareLlmRouter {
             Optional<DecryptedByokConfig> byok = configService.resolveForCall(userId, tenantId);
             if (byok.isPresent()) {
                 enforceByokBudget(userId);
-                DecryptedByokConfig cfg = byok.get();
-                ByokModelSpec spec = ByokModelSpec.of(cfg.provider(), cfg.customBaseUrl(),
-                    cfg.model(), cfg.apiKey());
-                try {
-                    LlmCompletionResult result = llmRouter.completeWithByokModel(
-                        tenantId, userId, requestKind, spec, systemPrompt, history);
-                    configService.recordTestResult(userId, true, null);
-                    return result;
-                } catch (RuntimeException e) {
-                    if (e instanceof ByokBudgetExceededException) {
-                        // Don't flag the BYOK config as failed — the provider was never contacted.
-                        throw e;
-                    }
-                    // Mark the BYOK config as failing so the UI shows the warning banner.
-                    String code = mapErrorCode(e);
-                    configService.recordTestResult(userId, false, code);
-                    throw e;
-                }
+                return completeWithByok(tenantId, userId, requestKind, specOf(byok.get()), systemPrompt, history);
             }
         }
         return llmRouter.completeWithRequestAudited(tenantId, userId, requestKind,
             providerOverride, modelOverride, systemPrompt, history);
     }
 
+    /**
+     * Spec 053 L-064 — branch-only accessor for LangChain4j callers (AiServices): the model to
+     * use for this user's call. Resolved now, with {@link #completeForUser}'s rules:
+     *
+     * <ul>
+     *   <li>user with an active BYOK config (tenant-checked by {@code resolveForCall}) → the
+     *       monthly cap is enforced here ({@link ByokBudgetExceededException}), and the returned
+     *       model calls {@code completeWithByokModel}, recording the test result (ok / mapped
+     *       error code) on each call;</li>
+     *   <li>otherwise (or {@code userId == null}) → the routed platform path
+     *       ({@code completeWithRequestAudited}, no provider/model override).</li>
+     * </ul>
+     *
+     * Both run through the facade, so gate, fake harness, audit and usage tracking are the same
+     * as {@code completeForUser}; {@link FacadeChatModel#source()} tells which path was taken.
+     */
+    public FacadeChatModel chatModelForUser(Long tenantId, Long userId, String requestKind) {
+        if (userId != null) {
+            Optional<DecryptedByokConfig> byok = configService.resolveForCall(userId, tenantId);
+            if (byok.isPresent()) {
+                enforceByokBudget(userId);
+                ByokModelSpec spec = specOf(byok.get());
+                return new FacadeChatModel(LlmSource.BYOK_USER, (systemPrompt, history) ->
+                    completeWithByok(tenantId, userId, requestKind, spec, systemPrompt, history));
+            }
+        }
+        return new FacadeChatModel(LlmSource.PLATFORM_PROXY, (systemPrompt, history) ->
+            llmRouter.completeWithRequestAudited(tenantId, userId, requestKind, null, null, systemPrompt, history));
+    }
+
     public boolean userHasByok(Long userId, Long tenantId) {
         if (userId == null) return false;
         return configService.resolveForCall(userId, tenantId).isPresent();
+    }
+
+    private LlmCompletionResult completeWithByok(Long tenantId, Long userId, String requestKind, ByokModelSpec spec,
+                                                 String systemPrompt, List<LlmChatMessage> history) {
+        try {
+            LlmCompletionResult result = llmRouter.completeWithByokModel(
+                tenantId, userId, requestKind, spec, systemPrompt, history);
+            configService.recordTestResult(userId, true, null);
+            return result;
+        } catch (RuntimeException e) {
+            if (e instanceof ByokBudgetExceededException) {
+                // Don't flag the BYOK config as failed — the provider was never contacted.
+                throw e;
+            }
+            // Mark the BYOK config as failing so the UI shows the warning banner.
+            String code = mapErrorCode(e);
+            configService.recordTestResult(userId, false, code);
+            throw e;
+        }
+    }
+
+    private static ByokModelSpec specOf(DecryptedByokConfig cfg) {
+        return ByokModelSpec.of(cfg.provider(), cfg.customBaseUrl(), cfg.model(), cfg.apiKey());
     }
 
     /**

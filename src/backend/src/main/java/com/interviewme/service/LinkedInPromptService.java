@@ -3,8 +3,6 @@ package com.interviewme.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.linkedin.dto.LinkedInLlmResult;
 import com.interviewme.linkedin.model.ProfileSection;
 import com.interviewme.model.AiPromptSlot;
@@ -23,6 +21,10 @@ import java.util.Map;
  * {@link AiPromptSlot#LINKEDIN_PROFILE_SCORER} slot, making it tenant-overridable through
  * the AI Prompts admin UI. The profile content is injected via the {{profileContent}}
  * placeholder defined in the slot default.
+ *
+ * <p>Spec 053 L-063 — prompts are plain strings (the common {@code LlmRequest} is gone; its
+ * {@code actionType} was never sent) and replies are parsed from the raw text the
+ * {@code LinkedInAssistant} returns.
  */
 @Service
 @RequiredArgsConstructor
@@ -32,7 +34,7 @@ public class LinkedInPromptService {
     private final AiPromptResolverService promptResolver;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public LlmRequest buildScoringPrompt(Long tenantId, Map<ProfileSection, String> sections) {
+    public String buildScoringPrompt(Long tenantId, Map<ProfileSection, String> sections) {
         StringBuilder content = new StringBuilder();
         for (ProfileSection section : ProfileSection.values()) {
             String sectionContent = sections.getOrDefault(section, "");
@@ -45,13 +47,12 @@ public class LinkedInPromptService {
         }
 
         String template = promptResolver.resolve(tenantId, AiPromptSlot.LINKEDIN_PROFILE_SCORER);
-        String prompt = template.replace("{{profileContent}}", content.toString());
-        return new LlmRequest(prompt, "ANALYZE_LINKEDIN_PROFILE");
+        return template.replace("{{profileContent}}", content.toString());
     }
 
     /** Backward-compat overload for callers that don't have tenantId readily available.
      *  Uses the platform-default prompt (no tenant override lookup). */
-    public LlmRequest buildScoringPrompt(Map<ProfileSection, String> sections) {
+    public String buildScoringPrompt(Map<ProfileSection, String> sections) {
         StringBuilder content = new StringBuilder();
         for (ProfileSection section : ProfileSection.values()) {
             String sectionContent = sections.getOrDefault(section, "");
@@ -64,11 +65,10 @@ public class LinkedInPromptService {
         }
 
         String template = AiPromptDefaults.defaultFor(AiPromptSlot.LINKEDIN_PROFILE_SCORER);
-        String prompt = template.replace("{{profileContent}}", content.toString());
-        return new LlmRequest(prompt, "ANALYZE_LINKEDIN_PROFILE");
+        return template.replace("{{profileContent}}", content.toString());
     }
 
-    public LlmRequest buildAdditionalSuggestionsPrompt(String sectionName, String rawContent,
+    public String buildAdditionalSuggestionsPrompt(String sectionName, String rawContent,
                                                         List<String> existingSuggestions, int count) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("You are a LinkedIn profile optimization expert.\n\n");
@@ -96,12 +96,13 @@ public class LinkedInPromptService {
                 }
                 """);
 
-        return new LlmRequest(prompt.toString(), "GENERATE_LINKEDIN_SUGGESTIONS");
+        return prompt.toString();
     }
 
-    public LinkedInLlmResult parseScoringResponse(LlmResponse response) {
+    /** Main's strict parser: fences stripped, then the whole reply must be JSON (prose → fallback). */
+    public LinkedInLlmResult parseScoringResponse(String reply) {
         try {
-            String content = cleanJsonResponse(response.content());
+            String content = cleanJsonResponse(reply);
             JsonNode root = objectMapper.readTree(content);
 
             // Support both legacy format (overallScore) and new Module 30 format
@@ -147,9 +148,9 @@ public class LinkedInPromptService {
         }
     }
 
-    public List<String> parseAdditionalSuggestions(LlmResponse response) {
+    public List<String> parseAdditionalSuggestions(String reply) {
         try {
-            String content = cleanJsonResponse(response.content());
+            String content = cleanJsonResponse(reply);
             JsonNode root = objectMapper.readTree(content);
             JsonNode suggestionsNode = root.path("suggestions");
 

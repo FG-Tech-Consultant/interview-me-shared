@@ -1,19 +1,19 @@
 package com.interviewme.service;
 
-import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
-import com.interviewme.aichat.client.LlmResponse;
-import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.LinkedInPostDraftRequest;
 import com.interviewme.dto.job.LinkedInPostDraftResponse;
+import com.interviewme.lc4j.structured.FacadeChatModel;
+import com.interviewme.lc4j.structured.LinkedInPostAssistant;
+import com.interviewme.lc4j.structured.StructuredCalls;
 import com.interviewme.model.AiPromptSlot;
 import com.interviewme.model.JobPosting;
 import com.interviewme.model.JobPostingStatus;
 import com.interviewme.repository.CompanyRepository;
 import com.interviewme.repository.JobPostingRepository;
+import dev.langchain4j.service.Result;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -49,7 +48,6 @@ public class LinkedInPostDraftService {
     private final JobPostingRepository jobPostingRepository;
     private final CompanyRepository companyRepository;
     private final AiPromptResolverService promptResolver;
-    private final LlmRouterService llmRouter;
     private final ByokAwareLlmRouter byokAwareRouter;
     private final CoinWalletService coinWalletService;
 
@@ -87,15 +85,16 @@ public class LinkedInPostDraftService {
         String userMessage = buildUserMessage(job, companyName, companyTagline, request);
 
         // 3) Call LLM (with refund-on-failure semantics)
-        LlmCompletionResult result;
+        // Spec 053 L-062 — a LangChain4j AiServices call. chatModelForUser gives the user's BYOK
+        // model or the routed platform path (also for userId == null), with main's cap, audit and
+        // tracking; the reported token usage is the tracked one.
+        Result<String> result;
+        FacadeChatModel model;
         try {
             // Wave 39 — tag with LINKEDIN_POST_DRAFT (recruiter-side LinkedIn
             // post generation; coin-gated, refund-on-failure).
-            result = (userId != null)
-                ? byokAwareRouter.completeForUser(userId, tenantId, "LINKEDIN_POST_DRAFT", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)))
-                : llmRouter.completeWithRequestAudited(tenantId, null, "LINKEDIN_POST_DRAFT", null, null, systemPrompt,
-                    List.of(new LlmChatMessage("user", userMessage)));
+            model = byokAwareRouter.chatModelForUser(tenantId, userId, "LINKEDIN_POST_DRAFT");
+            result = StructuredCalls.assistant(LinkedInPostAssistant.class, model).draft(systemPrompt, userMessage);
         } catch (RuntimeException e) {
             log.warn("LinkedIn draft LLM call failed — refunding coins. tenantId={} jobId={} err={}",
                 tenantId, jobId, e.getMessage());
@@ -106,17 +105,18 @@ public class LinkedInPostDraftService {
             throw e;
         }
 
-        LlmResponse response = result.response();
+        int tokensUsed = result.tokenUsage() != null && result.tokenUsage().totalTokenCount() != null
+            ? result.tokenUsage().totalTokenCount() : 0;
 
         log.info("linkedin_post_draft generated tenant_id={} job_id={} tokens={} source={}",
-            tenantId, jobId, response.tokensUsed(), result.source());
+            tenantId, jobId, tokensUsed, model.source());
 
         return new LinkedInPostDraftResponse(
-            response.content().trim(),
-            response.tokensUsed(),
+            result.content().trim(),
+            tokensUsed,
             linkedInPostDraftCost,
             null, // walletBalanceAfter — read in controller for fresh value
-            result.source().name()
+            model.source().name()
         );
     }
 

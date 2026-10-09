@@ -3,21 +3,21 @@ package com.interviewme.salary.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
-import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
+import com.interviewme.lc4j.structured.SalaryAssistant;
+import com.interviewme.lc4j.structured.StructuredCalls;
 import com.interviewme.salary.dto.SalarySuggestRequest;
 import com.interviewme.salary.dto.SalarySuggestion;
 import com.interviewme.salary.dto.SalarySuggestion.Source;
 import com.interviewme.salary.validation.IsoCurrency;
 import com.interviewme.salary.validation.SalaryBoundsValidator;
+import dev.langchain4j.model.chat.ChatModel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,6 +40,7 @@ import java.util.regex.Pattern;
 public class SalarySuggestionService {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String REQUEST_KIND = "SALARY_SUGGESTION";
     private static final Pattern JSON_BLOCK = Pattern.compile("\\{[^{}]*\\}", Pattern.DOTALL);
 
     private final LlmRouterService llmRouter;
@@ -82,8 +83,7 @@ public class SalarySuggestionService {
 
         SalarySuggestion result;
         try {
-            String content = callLlm(tenantId, userId, byokActive, req);
-            SalarySuggestion parsed = parseLlmJson(content);
+            SalarySuggestion parsed = callLlm(tenantId, userId, byokActive, req);
             if (parsed == null) {
                 return SalarySuggestion.fallback("LLM response unparseable — manual entry required");
             }
@@ -120,20 +120,45 @@ public class SalarySuggestionService {
             + req.workModel().toLowerCase(Locale.ROOT).trim();
     }
 
-    private String callLlm(Long tenantId, Long userId, boolean byokActive, SalarySuggestRequest req) {
+    /**
+     * Spec 053 L-062 — the call is a LangChain4j AiServices method returning
+     * {@link SalaryAssistant.Estimate}. BYOK users get their model from
+     * {@link ByokAwareLlmRouter#chatModelForUser} (cap, tenant check, test-result recording);
+     * everyone else the routed platform model, attributed to SALARY_SUGGESTION. A reply
+     * LangChain4j cannot map falls back to main's parser ({@link #parseLlmJson}).
+     *
+     * @return the parsed suggestion, or {@code null} when the reply is unparseable
+     */
+    private SalarySuggestion callLlm(Long tenantId, Long userId, boolean byokActive, SalarySuggestRequest req) {
         String userMsg = SalaryPrompts.userTemplate(req);
-        List<LlmChatMessage> history = List.of(new LlmChatMessage("user", userMsg));
         // Wave 39 — tag with SALARY_SUGGESTION so admin token rollups can
         // see how much the salary suggester is consuming.
-        LlmCompletionResult result = byokActive
-            ? byokAwareRouter.completeForUser(userId, tenantId, "SALARY_SUGGESTION", null, null, SalaryPrompts.SYSTEM_PROMPT, history)
-            : llmRouter.completeWithRequestAudited(tenantId, userId, "SALARY_SUGGESTION", null, null, SalaryPrompts.SYSTEM_PROMPT, history);
-        log.info("salary_suggest llm_call tenant={} byok={} tokens={} source={}",
-            tenantId, byokActive, result.response().tokensUsed(), result.source());
-        return result.response().content();
+        ChatModel model = byokActive
+            ? byokAwareRouter.chatModelForUser(tenantId, userId, REQUEST_KIND)
+            : StructuredCalls.attributed(llmRouter.chatModel(null, null), tenantId, userId, REQUEST_KIND);
+        SalaryAssistant assistant = StructuredCalls.assistant(SalaryAssistant.class, model);
+        SalarySuggestion parsed = StructuredCalls.parseOrFallback(
+            () -> fromEstimate(assistant.suggest(SalaryPrompts.SYSTEM_PROMPT, userMsg)),
+            this::parseLlmJson);
+        log.info("salary_suggest llm_call tenant={} byok={} parsed={}", tenantId, byokActive, parsed != null);
+        return parsed;
     }
 
-    SalarySuggestion parseLlmJson(String content) {
+    /** Main's field rules over the framework-parsed record: no currency = unparseable, missing bound = -1. */
+    public static SalarySuggestion fromEstimate(SalaryAssistant.Estimate e) {
+        if (e == null || e.currency() == null) return null;
+        return new SalarySuggestion(
+            e.currency().toUpperCase(Locale.ROOT),
+            e.min() != null ? e.min() : -1,
+            e.max() != null ? e.max() : -1,
+            Source.LLM,
+            e.reasoning() != null ? e.reasoning() : "",
+            Instant.now(),
+            false);
+    }
+
+    /** Main's parser (fence strip, first flat {...}, readTree); the fallback of the LangChain4j path. */
+    public SalarySuggestion parseLlmJson(String content) {
         if (content == null || content.isBlank()) return null;
         String json = content.trim();
         // Strip markdown fences if the model added them.

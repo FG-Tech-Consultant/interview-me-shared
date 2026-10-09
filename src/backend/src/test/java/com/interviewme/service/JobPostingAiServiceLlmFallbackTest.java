@@ -2,7 +2,10 @@ package com.interviewme.service;
 
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
+import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
+import com.interviewme.lc4j.structured.FacadeChatModel;
+import com.interviewme.lc4j.structured.ScriptedChatModel;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
 import com.interviewme.model.AiPromptSlot;
@@ -58,9 +61,8 @@ class JobPostingAiServiceLlmFallbackTest {
     @Test
     @DisplayName("returns FALLBACK response when LLM throws LlmUnavailableException (no userId path)")
     void returnsFallbackWhenLlmUnavailableNoUser() {
-        when(llmRouter.completeWithRequestAudited(eq(TENANT_ID), isNull(), eq("JOB_POSTING_AI"),
-                isNull(), isNull(), anyString(), anyList()))
-            .thenThrow(new LlmUnavailableException("proxy down"));
+        when(llmRouter.chatModel(isNull(), isNull()))
+            .thenReturn(ScriptedChatModel.failing(new LlmUnavailableException("proxy down")));
 
         AiJobDescriptionResponse response = service.generateJobDescription(TENANT_ID, null, request());
 
@@ -75,9 +77,10 @@ class JobPostingAiServiceLlmFallbackTest {
     @Test
     @DisplayName("returns FALLBACK response when LLM throws LlmUnavailableException (BYOK userId path)")
     void returnsFallbackWhenLlmUnavailableBYOK() {
-        when(byokAwareRouter.completeForUser(eq(7L), eq(TENANT_ID), eq("JOB_POSTING_AI"),
-                isNull(), isNull(), anyString(), anyList()))
-            .thenThrow(new LlmUnavailableException("BYOK provider down"));
+        when(byokAwareRouter.chatModelForUser(eq(TENANT_ID), eq(7L), eq("JOB_POSTING_AI")))
+            .thenReturn(new FacadeChatModel(LlmSource.BYOK_USER, (system, history) -> {
+                throw new LlmUnavailableException("BYOK provider down");
+            }));
 
         AiJobDescriptionResponse response = service.generateJobDescription(TENANT_ID, 7L, request());
 
@@ -88,9 +91,8 @@ class JobPostingAiServiceLlmFallbackTest {
     @Test
     @DisplayName("does NOT bubble the LlmUnavailableException — controller never sees a 5xx")
     void doesNotBubbleLlmUnavailableException() {
-        when(llmRouter.completeWithRequestAudited(eq(TENANT_ID), isNull(), eq("JOB_POSTING_AI"),
-                isNull(), isNull(), anyString(), anyList()))
-            .thenThrow(new LlmUnavailableException("any reason"));
+        when(llmRouter.chatModel(isNull(), isNull()))
+            .thenReturn(ScriptedChatModel.failing(new LlmUnavailableException("any reason")));
 
         // The mere fact this returns instead of throwing is the contract.
         AiJobDescriptionResponse response = service.generateJobDescription(TENANT_ID, null, request());
