@@ -5,7 +5,6 @@ import com.interviewme.aichat.dto.CostEstimate;
 import com.interviewme.aichat.dto.RagTraceDto;
 import com.interviewme.aichat.dto.StageEvent;
 import com.interviewme.aichat.service.GraphRagService.GraphContext;
-import com.interviewme.aichat.service.HybridRetrievalService.RetrievedDocument;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

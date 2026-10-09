@@ -5,7 +5,6 @@ import com.interviewme.aichat.dto.CostEstimate;
 import com.interviewme.aichat.dto.RagTraceDto;
 import com.interviewme.aichat.model.ContentEmbedding;
 import com.interviewme.aichat.model.ContentType;
-import com.interviewme.aichat.service.HybridRetrievalService.RetrievedDocument;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

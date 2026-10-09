@@ -6,7 +6,6 @@ import com.interviewme.aichat.dto.RagOptions;
 import com.interviewme.aichat.model.ContentEmbedding;
 import com.interviewme.aichat.model.RagStrategy;
 import com.interviewme.aichat.repository.ContentEmbeddingRepository;
-import com.interviewme.aichat.service.HybridRetrievalService.RetrievedDocument;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.rag.content.Content;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
