@@ -376,7 +376,7 @@ Hibernate `tenantFilter` vs metadata filter: `TenantFilterAspect` only enables a
 Gaps:
 - BM25 is custom in both branches.
 - LC4j's `ReciprocalRankFuser` is stock. Spring AI has no RRF joiner (`ConcatenationDocumentJoiner` only dedups), so it is custom there.
-- Tie-break parity: RRF ties are broken by `docKey` ascending on main. Both branches must do the same; the twin test pins it.
+- Tie-break parity: RRF ties are broken by **first-seen lane order** on main (lexical before vector, chunks before content rows; main's stable sort), not `docKey` ascending as first written here. Both branches do the same; `HybridRrfOrderContractTest` pins it (corrected in C-015).
 
 ### C9 Query transformation (multi-query, HyDE)
 | main | LangChain4j | Spring AI |
