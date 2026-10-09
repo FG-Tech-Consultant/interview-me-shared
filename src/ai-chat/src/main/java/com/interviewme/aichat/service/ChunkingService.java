@@ -1,10 +1,11 @@
 package com.interviewme.aichat.service;
 
-import com.interviewme.aichat.client.EmbeddingClient;
 import com.interviewme.aichat.model.ContentType;
-import com.interviewme.aichat.repository.DocumentChunkRepository;
+import com.interviewme.aichat.springai.ingestion.ContentEtlPipeline;
+import com.interviewme.aichat.springai.ingestion.ParentChildTextSplitter;
+import com.interviewme.aichat.springai.retrieval.DocumentChunkVectorStore;
+import com.interviewme.aichat.springai.retrieval.TenantFilterExpressions;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,22 +16,23 @@ import java.util.List;
  * Splits content into parent-child chunks for fine-grained retrieval.
  * Parent chunks = large context windows (~512 tokens).
  * Child chunks = small retrieval units (~128 tokens) linked to parent.
+ *
+ * <p>Spec 053 S-021 — on {@code impl/spring-ai} the body runs Spring AI's ETL shape
+ * ({@link ContentEtlPipeline}: {@link ParentChildTextSplitter} → tenant metadata enricher →
+ * {@link DocumentChunkVectorStore}). Boundaries, row order, NULL-embedding parents and the
+ * "embedding failure stores the chunk without a vector" rule are main's. Public API unchanged
+ * ({@link #splitText} is now public so the splitter can reuse it).
  */
 @Service
 @Slf4j
 public class ChunkingService {
 
-    private static final int PARENT_CHUNK_SIZE = 2000;  // ~512 tokens
-    private static final int CHILD_CHUNK_SIZE = 500;    // ~128 tokens
-    private static final int OVERLAP = 100;
+    private final DocumentChunkVectorStore chunkStore;
+    private final ContentEtlPipeline pipeline;
 
-    private final DocumentChunkRepository chunkRepository;
-    private final EmbeddingClient embeddingClient;
-
-    public ChunkingService(DocumentChunkRepository chunkRepository,
-                           @Nullable EmbeddingClient embeddingClient) {
-        this.chunkRepository = chunkRepository;
-        this.embeddingClient = embeddingClient;
+    public ChunkingService(DocumentChunkVectorStore chunkStore, ContentEtlPipeline pipeline) {
+        this.chunkStore = chunkStore;
+        this.pipeline = pipeline;
     }
 
     /**
@@ -45,72 +47,28 @@ public class ChunkingService {
      */
     @Transactional
     public void deleteChunks(Long tenantId, ContentType contentType, Long contentId) {
-        chunkRepository.deleteByTenantIdAndContentTypeAndContentId(tenantId, contentType.name(), contentId);
+        chunkStore.delete(TenantFilterExpressions.ofContent(tenantId, contentType, contentId));
     }
 
     @Transactional
     public void chunkAndStore(Long tenantId, ContentType contentType, Long contentId, String content) {
         // Delete existing chunks for this content (native bulk delete)
-        chunkRepository.deleteByTenantIdAndContentTypeAndContentId(tenantId, contentType.name(), contentId);
+        chunkStore.delete(TenantFilterExpressions.ofContent(tenantId, contentType, contentId));
 
         if (content == null || content.isBlank()) {
             return;
         }
 
-        // If content is short enough, store as single chunk (no parent-child split)
-        if (content.length() <= PARENT_CHUNK_SIZE) {
-            String embedding = generateEmbedding(content);
-            chunkRepository.insertChunk(tenantId, contentType.name(), contentId, null, 0, content, embedding);
+        int[] written = pipeline.ingestChunks(tenantId, contentType, contentId, content);
+        if (written[0] == 0) {
             log.debug("Stored single chunk tenantId={} type={} contentId={}", tenantId, contentType, contentId);
             return;
         }
-
-        // Split into parent chunks
-        List<String> parentTexts = splitText(content, PARENT_CHUNK_SIZE, OVERLAP);
-        int childIndex = 0;
-
-        for (int pi = 0; pi < parentTexts.size(); pi++) {
-            final int parentIndex = pi;
-            String parentText = parentTexts.get(pi);
-
-            // Insert parent chunk (no embedding — parents are context, not retrieval targets)
-            chunkRepository.insertChunk(tenantId, contentType.name(), contentId, null, parentIndex, parentText, null);
-
-            // Flush to get the parent ID via a query
-            var parentChunks = chunkRepository.findByTenantIdAndContentTypeAndContentIdOrderByChunkIndex(
-                tenantId, contentType, contentId);
-            Long parentId = parentChunks.stream()
-                .filter(c -> c.getChunkIndex() == parentIndex && c.getParentChunkId() == null)
-                .map(c -> c.getId())
-                .findFirst()
-                .orElse(null);
-
-            // Split parent into child chunks (these get embeddings for retrieval)
-            List<String> childTexts = splitText(parentText, CHILD_CHUNK_SIZE, OVERLAP / 2);
-            for (String childText : childTexts) {
-                String embedding = generateEmbedding(childText);
-                chunkRepository.insertChunk(tenantId, contentType.name(), contentId, parentId, childIndex++, childText, embedding);
-            }
-        }
-
         log.info("Chunked content tenantId={} type={} contentId={} parents={} totalChildren={}",
-            tenantId, contentType, contentId, parentTexts.size(), childIndex);
+            tenantId, contentType, contentId, written[0], written[1]);
     }
 
-    private String generateEmbedding(String text) {
-        if (embeddingClient == null) {
-            return null;
-        }
-        try {
-            float[] emb = embeddingClient.embed("search_document: " + text);
-            return EmbeddingService.floatArrayToString(emb);
-        } catch (Exception e) {
-            log.warn("Embedding generation failed for chunk: {}", e.getMessage());
-            return null;
-        }
-    }
-
-    static List<String> splitText(String text, int chunkSize, int overlap) {
+    public static List<String> splitText(String text, int chunkSize, int overlap) {
         List<String> chunks = new ArrayList<>();
         int start = 0;
         while (start < text.length()) {
