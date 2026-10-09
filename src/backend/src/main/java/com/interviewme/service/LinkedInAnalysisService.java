@@ -1,8 +1,5 @@
 package com.interviewme.service;
 
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.model.CoinTransaction;
@@ -17,6 +14,7 @@ import com.interviewme.linkedin.service.LinkedInZipParserService;
 import com.interviewme.linkedin.repository.LinkedInSectionScoreRepository;
 import com.interviewme.model.Profile;
 import com.interviewme.repository.ProfileRepository;
+import com.interviewme.springai.structured.LinkedInChatCalls;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +32,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Supplier;
 
+/**
+ * LinkedIn profile analysis (PDF / ZIP / profile data) and follow-up suggestions.
+ *
+ * <p>Spec 053 S-063 (C20) — the LLM calls go through {@link LinkedInChatCalls}
+ * ({@code ChatClient...call().entity(..)}) instead of the legacy common {@code LlmClient}.
+ * Kept from main: the generic system prompt, request kind {@code UNSPECIFIED}, the tenant read
+ * from {@code TenantContext} at call time, and the manual 3-try retry loop around each call.
+ * Main's parsers in {@link LinkedInPromptService} are the fallback for replies that do not
+ * bind.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -47,7 +56,7 @@ public class LinkedInAnalysisService {
     private final LinkedInPromptService promptService;
     private final ProfileDataCollectorService profileDataCollectorService;
     private final ZipDataToSectionsService zipDataToSectionsService;
-    private final LlmClient llmClient;
+    private final LinkedInChatCalls linkedInChatCalls;
     private final CoinWalletService coinWalletService;
     private final ProfileRepository profileRepository;
 
@@ -186,11 +195,10 @@ public class LinkedInAnalysisService {
             }
 
             // Build prompt (tenant-overridable via LINKEDIN_PROFILE_SCORER slot) and call LLM
-            LlmRequest request = promptService.buildScoringPrompt(tenantId, sections);
-            LlmResponse llmResponse = callLlmWithRetry(request);
-
-            // Parse LLM response
-            LinkedInLlmResult result = promptService.parseScoringResponse(llmResponse);
+            String prompt = promptService.buildScoringPrompt(tenantId, sections);
+            // Call and parse (typed binding, main's parser as fallback)
+            LinkedInLlmResult result = callLlmWithRetry(
+                    () -> linkedInChatCalls.score(prompt, promptService::parseScoringResponse));
 
             // Save results
             saveAnalysisResults(analysisId, tenantId, result, sections);
@@ -223,11 +231,10 @@ public class LinkedInAnalysisService {
             Map<ProfileSection, String> sections = zipDataToSectionsService.convertToSections(importData);
 
             // Build prompt (tenant-overridable via LINKEDIN_PROFILE_SCORER slot) and call LLM
-            LlmRequest request = promptService.buildScoringPrompt(tenantId, sections);
-            LlmResponse llmResponse = callLlmWithRetry(request);
-
-            // Parse LLM response
-            LinkedInLlmResult result = promptService.parseScoringResponse(llmResponse);
+            String prompt = promptService.buildScoringPrompt(tenantId, sections);
+            // Call and parse (typed binding, main's parser as fallback)
+            LinkedInLlmResult result = callLlmWithRetry(
+                    () -> linkedInChatCalls.score(prompt, promptService::parseScoringResponse));
 
             // Save results
             saveAnalysisResults(analysisId, tenantId, result, sections);
@@ -263,11 +270,10 @@ public class LinkedInAnalysisService {
             }
 
             // Build prompt (tenant-overridable via LINKEDIN_PROFILE_SCORER slot) and call LLM
-            LlmRequest request = promptService.buildScoringPrompt(tenantId, sections);
-            LlmResponse llmResponse = callLlmWithRetry(request);
-
-            // Parse LLM response
-            LinkedInLlmResult result = promptService.parseScoringResponse(llmResponse);
+            String prompt = promptService.buildScoringPrompt(tenantId, sections);
+            // Call and parse (typed binding, main's parser as fallback)
+            LinkedInLlmResult result = callLlmWithRetry(
+                    () -> linkedInChatCalls.score(prompt, promptService::parseScoringResponse));
 
             // Save results
             saveAnalysisResults(analysisId, tenantId, result, sections);
@@ -325,11 +331,11 @@ public class LinkedInAnalysisService {
 
         try {
             // Generate suggestions via LLM
-            LlmRequest request = promptService.buildAdditionalSuggestionsPrompt(
+            String prompt = promptService.buildAdditionalSuggestionsPrompt(
                     sectionName, sectionScore.getRawContent(),
                     sectionScore.getSuggestions(), count);
-            LlmResponse llmResponse = callLlmWithRetry(request);
-            List<String> newSuggestions = promptService.parseAdditionalSuggestions(llmResponse);
+            List<String> newSuggestions = callLlmWithRetry(
+                    () -> linkedInChatCalls.suggestions(prompt, promptService::parseAdditionalSuggestions));
 
             // Append new suggestions
             List<String> allSuggestions = new ArrayList<>(
@@ -427,12 +433,12 @@ public class LinkedInAnalysisService {
         }
     }
 
-    private LlmResponse callLlmWithRetry(LlmRequest request) {
+    private <T> T callLlmWithRetry(Supplier<T> call) {
         Exception lastException = null;
 
         for (int attempt = 0; attempt < MAX_RETRIES; attempt++) {
             try {
-                return llmClient.complete(request);
+                return call.get();
             } catch (Exception e) {
                 lastException = e;
                 log.warn("LLM call attempt {}/{} failed: {}", attempt + 1, MAX_RETRIES, e.getMessage());

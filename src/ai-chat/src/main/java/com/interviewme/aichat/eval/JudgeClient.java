@@ -2,14 +2,12 @@ package com.interviewme.aichat.eval;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.RagasEvaluationService;
+import com.interviewme.aichat.springai.structured.JudgeChatCalls;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 /**
  * Spec 050 — the grading LLM, isolated behind one call.
@@ -28,18 +26,22 @@ import java.util.List;
  * <p>Replies are parsed as JSON. The old regex-over-prose approach silently returned an
  * empty score map whenever the model varied its wording, and an empty map is
  * indistinguishable from "the judge said nothing was wrong".
+ *
+ * <p>Spec 053 S-061 — on {@code impl/spring-ai} the call goes through {@link JudgeChatCalls}
+ * ({@code ChatClient...call().entity(..)}); {@link #parseJson} is main's parser and stays the
+ * fallback for replies that are not a bare JSON container.
  */
 @Component
 @Slf4j
 public class JudgeClient {
 
-    private final LlmRouterService llmRouter;
     private final AiProperties aiProperties;
+    private final JudgeChatCalls chatCalls;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public JudgeClient(LlmRouterService llmRouter, AiProperties aiProperties) {
-        this.llmRouter = llmRouter;
         this.aiProperties = aiProperties;
+        this.chatCalls = new JudgeChatCalls(llmRouter, aiProperties);
     }
 
     /** Model the judge is pinned to, or null when it follows the router's default. */
@@ -55,20 +57,13 @@ public class JudgeClient {
      *         held no JSON — callers must treat null as "not measured", never as zero
      */
     public JsonNode askJson(Long tenantId, String systemPrompt, String userPrompt) {
-        String raw;
         try {
-            var result = llmRouter.completeWithRequestAudited(
-                tenantId, null, RagasEvaluationService.REQUEST_KIND,
-                blankToNull(aiProperties.getEval().getJudgeProvider()),
-                blankToNull(aiProperties.getEval().getJudgeModel()),
-                systemPrompt,
-                List.of(new LlmChatMessage("user", userPrompt)));
-            raw = result.response().content();
+            return chatCalls.grade(tenantId, RagasEvaluationService.REQUEST_KIND, systemPrompt, userPrompt,
+                this::parseJson);
         } catch (Exception e) {
             log.warn("RAGAS judge call failed tenantId={}: {}", tenantId, e.toString());
             return null;
         }
-        return parseJson(raw);
     }
 
     /**
@@ -150,10 +145,6 @@ public class JudgeClient {
             }
         }
         return null; // unbalanced — truncated reply
-    }
-
-    private static String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s;
     }
 
     private static String abbreviate(String s) {

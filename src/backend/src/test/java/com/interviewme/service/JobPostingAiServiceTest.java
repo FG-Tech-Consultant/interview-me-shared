@@ -1,8 +1,10 @@
 package com.interviewme.service;
 
+import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
+import com.interviewme.springai.structured.JobPostingChatCalls;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +32,8 @@ class JobPostingAiServiceTest {
             mock(LlmRouterService.class),
             mock(ByokAwareLlmRouter.class),
             mock(AiPromptResolverService.class),
-            mock(LocaleResolverService.class));
+            mock(LocaleResolverService.class),
+            new JobPostingChatCalls(new AiProperties()));
     }
 
     @Test

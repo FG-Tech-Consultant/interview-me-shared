@@ -2,11 +2,11 @@ package com.interviewme.graph;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.dto.skill.SkillDto;
 import com.interviewme.model.Skill;
 import com.interviewme.repository.SkillRepository;
+import com.interviewme.springai.structured.SkillExtractionChatCalls;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,6 +21,10 @@ import java.util.regex.Pattern;
 /**
  * AI-powered skill extraction from free text (CVs, job descriptions).
  * Extracted skills are created in PostgreSQL and synced to the LadybugDB graph.
+ *
+ * <p>Spec 053 S-062 — the call goes through {@link SkillExtractionChatCalls}
+ * ({@code ChatClient...call().entity(..)} into {@code List<ExtractedSkillEntry>}, request kind
+ * {@code SKILL_EXTRACTION}); {@link #parseEntries} is main's parser and stays the fallback.
  */
 @Service
 @RequiredArgsConstructor
@@ -46,6 +50,7 @@ public class SkillExtractionService {
     private final LlmRouterService llmRouterService;
     private final SkillRepository skillRepository;
     private final GraphSkillSyncService graphSkillSyncService;
+    private final SkillExtractionChatCalls chatCalls;
 
     public record ExtractedSkillEntry(String name, String category) {}
 
@@ -96,10 +101,17 @@ public class SkillExtractionService {
         try {
             // Spec 053 C-006 — audited call with its own request kind (was the deprecated
             // complete(..), which recorded these rows as UNSPECIFIED).
-            var response = llmRouterService.completeWithRequestAudited(tenantId, null, "SKILL_EXTRACTION",
-                    null, null, SYSTEM_PROMPT, List.of(new LlmChatMessage("user", truncated))).response();
+            List<ExtractedSkillEntry> entries = chatCalls.extract(tenantId, SYSTEM_PROMPT, truncated, this::parseEntries);
+            return entries != null ? entries : List.of();
+        } catch (Exception e) {
+            log.error("Skill extraction LLM call failed: {}", e.getMessage(), e);
+            return List.of();
+        }
+    }
 
-            String content = response.content();
+    /** Main's parser: the first {@code [...]} block as name/category maps; empty on any failure. */
+    public List<ExtractedSkillEntry> parseEntries(String content) {
+        try {
             log.debug("LLM extraction raw response: {}", content);
 
             Matcher matcher = JSON_ARRAY.matcher(content);
