@@ -1,5 +1,6 @@
 package com.interviewme.byok;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.byok.dto.SaveByokRequest;
 import com.interviewme.byok.repository.UserLlmConfigRepository;
 import com.interviewme.byok.service.UserLlmConfigService;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * in tenant A, neither service-layer reads, decrypts, nor writes from
  * tenant B may succeed against that row. Spec 016 AC-7.
  */
+@Tag("docker")
 class UserLlmConfigTenantIsolationTest extends AbstractIntegrationTest {
 
     @Autowired private UserLlmConfigService service;

@@ -1,5 +1,6 @@
 package com.interviewme.integration;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.common.util.TenantContext;
 import com.interviewme.dto.profile.CreateProfileRequest;
 import com.interviewme.dto.profile.ProfileResponse;
@@ -32,6 +33,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("docker")
 class LinkedInImportIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private TenantRepository tenantRepository;

@@ -1,5 +1,6 @@
 package com.interviewme.integration;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.dto.job.CreateJobPostingRequest;
 import com.interviewme.dto.job.JobPostingDto;
 import com.interviewme.model.Company;
@@ -38,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * here in {@code @BeforeAll} via raw SQL on the testcontainer connection so
  * the partial-unique semantics are exercised end-to-end.
  */
+@Tag("docker")
 class JobPostingServiceIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private JobPostingService jobPostingService;

@@ -1,5 +1,6 @@
 package com.interviewme.security.jwk;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * 22 / ADR-003: bootstrap, restart survival, rotation overlap, retired
  * cleanup, and AES-GCM correctness.
  */
+@Tag("docker")
 class OAuth2KeyRotationIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private OAuth2SigningKeyRepository repository;

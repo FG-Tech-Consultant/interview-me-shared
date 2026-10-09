@@ -1,5 +1,6 @@
 package com.interviewme.repository;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.interviewme.model.Profile;
 import com.interviewme.model.Tenant;
@@ -17,6 +18,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Transactional
+@Tag("docker")
 class ProfileRepositoryTenantIsolationTest extends AbstractIntegrationTest {
 
     @Autowired

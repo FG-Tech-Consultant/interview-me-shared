@@ -62,9 +62,6 @@ dependencies {
     testRuntimeOnly("com.h2database:h2")
 }
 
-tasks.withType<Test> {
-    useJUnitPlatform()
-}
 
 springBoot {
     mainClass.set("com.interviewme.Application")

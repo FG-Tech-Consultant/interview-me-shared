@@ -1,5 +1,6 @@
 package com.interviewme.byok;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.byok.dto.MaskedByokConfigResponse;
 import com.interviewme.byok.dto.SaveByokRequest;
 import com.interviewme.byok.model.UserLlmConfig;
@@ -27,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * Spec 016 / ADR-004 / Wave 24.
  */
+@Tag("docker")
 class ByokEncryptionIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private UserLlmConfigService service;

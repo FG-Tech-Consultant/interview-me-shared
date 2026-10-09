@@ -1,5 +1,6 @@
 package com.interviewme.integration;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.common.dto.ai.LlmClient;
 import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.util.TenantContext;
@@ -47,6 +48,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 
 @SpringBootTest(classes = AbstractIntegrationTest.TestApplication.class)
 @ActiveProfiles("integration")
+@Tag("docker")
 public abstract class AbstractIntegrationTest {
 
     static final PostgreSQLContainer<?> postgres;

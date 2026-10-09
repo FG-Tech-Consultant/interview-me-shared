@@ -1,5 +1,6 @@
 package com.interviewme.billing.service;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.billing.dto.QuotaStatusResponse;
 import com.interviewme.billing.model.FeatureType;
 import com.interviewme.integration.AbstractIntegrationTest;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.*;
 
+@Tag("docker")
 class FreeTierServiceTest extends AbstractIntegrationTest {
 
     @Autowired

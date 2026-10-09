@@ -1,5 +1,6 @@
 package com.interviewme.security.oauth2;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.exception.OAuth2InvalidGrantException;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.interviewme.model.OAuth2RefreshToken;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Verifies refresh-token rotation + reuse-detection (RFC 6819 §5.2.2.3,
  * OAuth 2.0 BCP §4.13). Spec 017 R-4 / AC-7.
  */
+@Tag("docker")
 class RefreshTokenServiceIntegrationTest extends AbstractIntegrationTest {
 
     private static final Long TENANT_ID = 11L;

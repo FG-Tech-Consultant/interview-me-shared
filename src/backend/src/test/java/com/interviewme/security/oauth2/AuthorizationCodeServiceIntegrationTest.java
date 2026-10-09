@@ -1,5 +1,6 @@
 package com.interviewme.security.oauth2;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.exception.OAuth2InvalidGrantException;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.interviewme.model.OAuth2Authorization;
@@ -10,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Spec 017 AC-3: authorization code is single-use; replay throws. */
+@Tag("docker")
 class AuthorizationCodeServiceIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private AuthorizationCodeService service;

@@ -1,5 +1,6 @@
 package com.interviewme.service;
 
+import org.junit.jupiter.api.Tag;
 import com.interviewme.common.exception.ProfileNotFoundException;
 import com.interviewme.common.exception.ValidationException;
 import com.interviewme.dto.job.CreateJobExperienceRequest;
@@ -21,6 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 
+@Tag("docker")
 class JobExperienceServiceTest extends AbstractIntegrationTest {
 
     @Autowired

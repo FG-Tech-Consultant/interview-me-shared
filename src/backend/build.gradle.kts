@@ -89,7 +89,7 @@ dependencies {
 }
 
 tasks.withType<Test> {
-    useJUnitPlatform()
+    // JUnit Platform + the docker tag filter are configured in the root build (Spec 053 C-001)
     // Docker API version required by Docker Engine 29+ (minimum API 1.44)
     systemProperty("DOCKER_API_VERSION", "1.44")
     environment("DOCKER_API_VERSION", "1.44")
