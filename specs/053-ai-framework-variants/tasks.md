@@ -1,7 +1,7 @@
 # Tasks: AI framework variants (LangChain4j vs Spring AI)
 
 **Feature ID:** 053-ai-framework-variants
-**Status:** In Progress (C-001…C-014 done; impl branches forked at b43af28)
+**Status:** In Progress (C-001…C-017 done; impl branches forked at b43af28, synced with main; C-018 pending)
 **Created:** 2026-10-09
 **Last Updated:** 2026-10-10
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
@@ -207,21 +207,24 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
 
 ### Phase C-1: After both impl branches are green (serial)
 
-- [ ] **C-015** [OBSERV] Fill `COMPARISON.md` on `main`
+- [X] **C-015** [OBSERV] Fill `COMPARISON.md` on `main`
   - Sources: the two WP-INTEG reports (concern → path map, LOC from `cloc` per package, gaps hit).
   - Snippets are copied from code that compiles on each branch.
   - Write a verdict per C1–C21 (winner or tie, with a one-line reason), the deep dives, the migration cost and the recommendation.
   - State honestly the Spring AI gaps (no QueryRouter, no guardrail API, no RRF joiner, no reranker, status code only in exception text) and the LangChain4j gaps (guardrail API maturity, beta modules, `CompressingQueryTransformer` ≠ document compression).
+  - **Done (2026-10-10):** `COMPARISON.md` written in pt-BR (audience: owner and invited readers): side-by-side excerpts from all three branches per concern, C1–C21 verdict table (LangChain4j 10, Spring AI 2, tie 9), scorecard (LOC, jars, 8 criteria), gaps, dependency notes, behaviour changes, migration cost and recommendation (keep `main` manual for now; LangChain4j if a framework is adopted). Also corrected the RRF tie-break wording in `plan.md` (first-seen lane order, not `docKey` ascending; the L-022 / S-022 lines below carry the original wording on `main`).
 
-- [ ] **C-016** [PARITY] Sync
+- [X] **C-016** [PARITY] Sync
   - Run `git checkout impl/<x> && git merge main` for both impl branches. This exercises Scenario 5.
   - Re-run `bootJar` and `test -PexcludeDocker` on each.
+  - **Done (2026-10-10):** `git merge --no-ff main` into both branches with no conflicts (main only changed docs/specs). `clean :sboot:bootJar test -PexcludeDocker` green on both: `impl/langchain4j` 1180 tests (ai-chat 344, backend 800, sboot 32, linkedin 4), `impl/spring-ai` 1242 tests after the C-017 fix (ai-chat 361, backend 844, sboot 33, linkedin 4); 0 failures, 0 errors, 0 skipped. Lock `gradle-main`.
 
-- [ ] **C-017** [PARITY] Parity gates (plan § Success Criteria Verification 1–8) on each impl branch. The checks:
+- [X] **C-017** [PARITY] Parity gates (plan § Success Criteria Verification 1–8) on each impl branch. The checks:
   - changelog diff, controller/DTO/`ChatService` diff, `contract/` diff excluding `contract/support/**`, and `docs/ai-frameworks` diff are all empty;
   - the replication-section diff is empty;
   - the no-`RestClient` grep finds nothing;
   - no new test imports `org.testcontainers` / `AbstractIntegrationTest`.
+  - **Done (2026-10-10):** on both branches: changelog, `contract/` (excluding `support/`), `docs/ai-frameworks`, `src/build.gradle.kts` diffs against `main` are empty; the replication-section diff is empty (also on `main`); no new test file uses Testcontainers / `AbstractIntegrationTest` (the only touched one is `AbstractIntegrationTest` itself, dead `llmClient()` bean removed). The controller/DTO/`ChatService` diff shows only the planned deletion of `common/dto/ai/{LlmClient,LlmRequest,LlmResponse}` (L-063 / S-063). Gate 8 was red on `impl/spring-ai` (`catch (RestClientException)` in `UserLlmConfigService.testConnection`); fixed by making `ByokConnectionProbe` hand back only `HttpClientErrorException` / `HttpServerErrorException` / `ResourceAccessException` (any other `RestClientException` → `ResourceAccessException`, still PROVIDER_UNREACHABLE) and catching `HttpServerErrorException | ResourceAccessException`, as on `impl/langchain4j`; new `ByokConnectionProbeErrorMappingTest` (4). Gate 8 now empty on both.
 
 - [ ] **C-018** [SECURITY] Run the `data-exposure-review` skill over the three branches before anything is pushed to the shared remote, and act on its findings.
 
