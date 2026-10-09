@@ -10,8 +10,6 @@ import com.interviewme.aichat.model.ChatSession;
 import com.interviewme.aichat.model.ChatSessionStatus;
 import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.repository.ChatSessionRepository;
-import com.interviewme.aichat.service.LlmRouterService;
-import com.interviewme.aichat.service.RagService;
 import com.interviewme.billing.config.BillingProperties;
 import com.interviewme.billing.model.CoinTransaction;
 import com.interviewme.billing.model.FeatureType;
@@ -20,6 +18,9 @@ import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.model.Profile;
 import com.interviewme.repository.ProfileRepository;
+import com.interviewme.service.chat.ProfileChatEngine;
+import com.interviewme.service.chat.ProfileChatOutcome;
+import com.interviewme.service.chat.ProfileChatPromptAssembler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
-import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,8 +53,8 @@ class ChatServiceLlmFallbackTest {
     @Mock private ChatSessionRepository sessionRepository;
     @Mock private ChatMessageRepository messageRepository;
     @Mock private ProfileRepository profileRepository;
-    @Mock private RagService ragService;
-    @Mock private LlmRouterService llmRouter;
+    @Mock private ProfileChatEngine chatEngine;
+    @Mock private ProfileChatPromptAssembler promptAssembler;
     @Mock private FreeTierService freeTierService;
     @Mock private CoinWalletService coinWalletService;
     @Mock private BillingProperties billingProperties;
@@ -61,7 +62,6 @@ class ChatServiceLlmFallbackTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private VisitorService visitorService;
     @Mock private ObjectMapper objectMapper;
-    @Mock private TenantSettingsService tenantSettingsService;
 
     @InjectMocks
     private ChatService service;
@@ -130,15 +130,12 @@ class ChatServiceLlmFallbackTest {
             .thenReturn(userMsg)
             .thenReturn(failedMsg);
 
-        when(ragService.retrieveContext(eq(TENANT_ID), anyString())).thenReturn("ctx");
-        when(messageRepository.findTop10BySessionIdOrderByCreatedAtDesc(1L))
-            .thenReturn(Collections.emptyList());
-        when(tenantSettingsService.getAiProvider(TENANT_ID)).thenReturn(Optional.empty());
-        when(tenantSettingsService.getAiChatModel(TENANT_ID)).thenReturn(Optional.empty());
-
-        when(llmRouter.completeWithRequestAudited(eq(TENANT_ID), eq(5L), eq("PROFILE_CHAT"),
-                isNull(), isNull(), anyString(), anyList()))
-            .thenThrow(new LlmUnavailableException("proxy down"));
+        // Spec 053 C-005 — the AI pipeline sits behind the engine seam; an LLM outage
+        // comes back as a degraded outcome (never thrown).
+        when(chatEngine.answer(argThat(t -> t.tenantId().equals(TENANT_ID) && t.ownerUserId().equals(5L)),
+                any(), isNull()))
+            .thenReturn(ProfileChatOutcome.unavailable("ctx", 3L, "system", List.of(),
+                new LlmUnavailableException("proxy down")));
 
         ChatRequest request = new ChatRequest("Hello", token, null);
         ChatResponse response = service.processMessage("john-doe", request);
@@ -165,15 +162,9 @@ class ChatServiceLlmFallbackTest {
         ChatMessage saved = new ChatMessage();
         saved.setId(100L);
         when(messageRepository.save(any(ChatMessage.class))).thenReturn(saved);
-        when(ragService.retrieveContext(eq(TENANT_ID), anyString())).thenReturn("ctx");
-        when(messageRepository.findTop10BySessionIdOrderByCreatedAtDesc(1L))
-            .thenReturn(Collections.emptyList());
-        when(tenantSettingsService.getAiProvider(TENANT_ID)).thenReturn(Optional.empty());
-        when(tenantSettingsService.getAiChatModel(TENANT_ID)).thenReturn(Optional.empty());
-
-        when(llmRouter.completeWithRequestAudited(anyLong(), anyLong(), anyString(),
-                isNull(), isNull(), anyString(), anyList()))
-            .thenThrow(new LlmUnavailableException("any reason"));
+        when(chatEngine.answer(any(), any(), isNull()))
+            .thenReturn(ProfileChatOutcome.unavailable("ctx", 1L, "system", List.of(),
+                new LlmUnavailableException("any reason")));
 
         ChatResponse response = service.processMessage("john-doe", new ChatRequest("Hi", token, null));
 
