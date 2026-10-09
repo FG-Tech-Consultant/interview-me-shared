@@ -1,25 +1,30 @@
 package com.interviewme.contract.support;
 
-import com.interviewme.aichat.client.EmbeddingClient;
 import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.lc4j.rag.AugmentorRegistry;
+import com.interviewme.aichat.lc4j.rag.LangChain4jRagPipeline;
+import com.interviewme.aichat.lc4j.retrieval.ContentEmbeddingStore;
+import com.interviewme.aichat.lc4j.retrieval.DocumentChunkStore;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.model.ContentEmbedding;
 import com.interviewme.aichat.model.ContentType;
 import com.interviewme.aichat.model.DocumentChunk;
 import com.interviewme.aichat.repository.ContentEmbeddingRepository;
 import com.interviewme.aichat.repository.DocumentChunkRepository;
-import com.interviewme.aichat.service.ContextualCompressionService;
 import com.interviewme.aichat.service.EmbeddingService;
 import com.interviewme.aichat.service.GraphRagService;
-import com.interviewme.aichat.service.HyDEService;
-import com.interviewme.aichat.service.HybridRetrievalService;
 import com.interviewme.aichat.service.LlmRouterService;
-import com.interviewme.aichat.service.MultiQueryExpander;
 import com.interviewme.aichat.service.RagService;
 import com.interviewme.aichat.service.RagasEvaluationService;
-import com.interviewme.aichat.service.ReRankingService;
 import com.interviewme.contract.ContractCorpus;
 import com.interviewme.contract.ContractEmbeddings;
+import dev.langchain4j.data.embedding.Embedding;
+import dev.langchain4j.data.segment.TextSegment;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.output.Response;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,6 +44,11 @@ import static org.mockito.Mockito.when;
 
 /**
  * Spec 053 C-010 — PER-BRANCH fixture (owner on the impl branches: WP-RAG).
+ *
+ * <p>LangChain4j branch: the real {@link RagService} facade over {@link LangChain4jRagPipeline}, whose
+ * {@link ContentEmbeddingStore} / {@link DocumentChunkStore} adapters, BM25 retrievers and
+ * augmentors run over the in-memory repositories below (the query embedding is the toy
+ * {@link ContractEmbeddings} model behind the Nomic prefix, the LLM is a model that always fails).
  *
  * <p>Builds the real {@link RagService} facade over in-memory stores. The fake
  * repositories emulate what the SQL does on PostgreSQL — tenant filter, JOB_POSTING
@@ -152,24 +162,32 @@ public final class RagFixtures {
         AiProperties props = new AiProperties();
         props.setDefaultProvider("contract");
 
-        EmbeddingClient embeddings = new EmbeddingClient() {
+        // LC4j: the store adapters + retrievers + augmentors run over the fake repositories.
+        EmbeddingModel embeddings = new EmbeddingModel() {
             @Override
-            public float[] embed(String text) {
-                return ContractEmbeddings.embed(text);
+            public Response<List<Embedding>> embedAll(List<TextSegment> segments) {
+                return Response.from(segments.stream().map(s -> Embedding.from(ContractEmbeddings.embed(s.text()))).toList());
             }
 
             @Override
-            public List<float[]> embedBatch(List<String> texts) {
-                return texts.stream().map(ContractEmbeddings::embed).toList();
+            public int dimension() {
+                return ContractEmbeddings.DIMENSION;
             }
         };
 
         // The LLM is down for every RAG side-call (rerank, HyDE, multi-query, compression).
+        LlmUnavailableException down = new LlmUnavailableException("AI service temporarily unavailable");
+        ChatModel failing = new ChatModel() {
+            @Override
+            public ChatResponse doChat(ChatRequest request) {
+                throw down;
+            }
+        };
         LlmRouterService router = mock(LlmRouterService.class);
         when(router.defaultProviderLabel()).thenReturn("contract/contract-model");
         when(router.providerLabel(nullable(String.class))).thenReturn("contract/contract-model");
         when(router.hasProvider(nullable(String.class))).thenReturn(false);
-        LlmUnavailableException down = new LlmUnavailableException("AI service temporarily unavailable");
+        when(router.chatModel(nullable(String.class), nullable(String.class))).thenReturn(failing);
         when(router.completeWithRequest(nullable(Long.class), nullable(String.class), any())).thenThrow(down);
         when(router.completeWithRequest(nullable(Long.class), nullable(String.class), nullable(String.class),
                 nullable(String.class), any())).thenThrow(down);
@@ -181,11 +199,10 @@ public final class RagFixtures {
                 .thenReturn(new GraphRagService.GraphContext(Set.of(), Map.of(), Set.of()));
         when(graph.buildGraphContextString(any())).thenReturn("");
 
-        HybridRetrievalService hybrid = new HybridRetrievalService(chunkRepo, ceRepo, embeddings, props);
-        return new RagService(embeddings, ceRepo, props, null, hybrid,
-                new ReRankingService(router),
-                mock(MultiQueryExpander.class), mock(HyDEService.class), graph,
-                mock(ContextualCompressionService.class), mock(RagasEvaluationService.class), router);
+        AugmentorRegistry registry = new AugmentorRegistry(props, router, graph, new ContentEmbeddingStore(ceRepo),
+                new DocumentChunkStore(chunkRepo), chunkRepo, embeddings, null);
+        return new RagService(new LangChain4jRagPipeline(props, router, registry), mock(RagasEvaluationService.class),
+                router);
     }
 
     // ── in-memory SQL emulation ─────────────────────────────────────────────
