@@ -1,9 +1,10 @@
 package com.interviewme.byok.service;
 
+import com.interviewme.aichat.byok.ByokModelSpec;
 import com.interviewme.aichat.client.LlmChatMessage;
-import com.interviewme.aichat.client.LlmClient;
 import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.exception.ByokBudgetExceededException;
+import com.interviewme.aichat.resilience.LlmErrorClassifier;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.UsageQueryService;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,8 @@ import java.util.Optional;
  *
  * <p>Lives in the backend module (not ai-chat) because BYOK persistence
  * is a backend concern. The ai-chat module remains BYOK-agnostic — it
- * just exposes {@link LlmRouterService#completeWithByokClient}.
+ * just exposes {@link LlmRouterService#completeWithByokModel} (Spec 053 C-006: a neutral
+ * {@link ByokModelSpec} instead of a hand-built client).
  *
  * <p>Wave 39 — enforces the per-user BYOK monthly token cap before
  * invoking the BYOK provider. Cap check uses {@link UsageQueryService}
@@ -37,7 +39,6 @@ public class ByokAwareLlmRouter {
 
     private final LlmRouterService llmRouter;
     private final UserLlmConfigService configService;
-    private final ByokLlmClientFactory clientFactory;
     private final UsageQueryService usageQueryService;
 
     /**
@@ -76,11 +77,11 @@ public class ByokAwareLlmRouter {
             if (byok.isPresent()) {
                 enforceByokBudget(userId);
                 DecryptedByokConfig cfg = byok.get();
-                LlmClient client = clientFactory.build(cfg.provider(), cfg.model(),
-                    cfg.customBaseUrl(), cfg.apiKey());
+                ByokModelSpec spec = ByokModelSpec.of(cfg.provider(), cfg.customBaseUrl(),
+                    cfg.model(), cfg.apiKey());
                 try {
-                    LlmCompletionResult result = llmRouter.completeWithByokClient(
-                        tenantId, userId, requestKind, client, cfg.model(), systemPrompt, history);
+                    LlmCompletionResult result = llmRouter.completeWithByokModel(
+                        tenantId, userId, requestKind, spec, systemPrompt, history);
                     configService.recordTestResult(userId, true, null);
                     return result;
                 } catch (RuntimeException e) {
@@ -118,20 +119,18 @@ public class ByokAwareLlmRouter {
         }
     }
 
-    private String mapErrorCode(Throwable e) {
-        String msg = e.getMessage() == null ? "" : e.getMessage();
-        Throwable cause = e.getCause();
-        String causeMsg = cause == null || cause.getMessage() == null ? "" : cause.getMessage();
-        String combined = (msg + " " + causeMsg).toLowerCase();
-        if (combined.contains("401") || combined.contains("unauthorized") || combined.contains("forbidden")) {
-            return "INVALID_API_KEY";
-        }
-        if (combined.contains("404") || combined.contains("not found")) {
-            return "MODEL_NOT_FOUND";
-        }
-        if (combined.contains("429") || combined.contains("too many")) {
-            return "RATE_LIMITED";
-        }
-        return "PROVIDER_UNREACHABLE";
+    /**
+     * Spec 053 C-006 — maps the failure to the UI error code via the shared
+     * {@link LlmErrorClassifier} (walks the cause chain) instead of matching message text.
+     * Unknown providers / missing base URL ({@link IllegalArgumentException} from the
+     * client factory) keep reporting {@code PROVIDER_UNREACHABLE}.
+     */
+    static String mapErrorCode(Throwable e) {
+        return switch (LlmErrorClassifier.classify(e)) {
+            case AUTH -> "INVALID_API_KEY";
+            case CLIENT -> "MODEL_NOT_FOUND";
+            case RATE_LIMIT_QUOTA -> "RATE_LIMITED";
+            case SERVER, TIMEOUT, UNKNOWN -> "PROVIDER_UNREACHABLE";
+        };
     }
 }

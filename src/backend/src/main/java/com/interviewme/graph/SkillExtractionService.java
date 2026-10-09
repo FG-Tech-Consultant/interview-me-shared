@@ -94,8 +94,10 @@ public class SkillExtractionService {
         String truncated = text.length() > 4000 ? text.substring(0, 4000) : text;
 
         try {
-            var response = llmRouterService.complete(tenantId, SYSTEM_PROMPT,
-                    List.of(new LlmChatMessage("user", truncated)));
+            // Spec 053 C-006 — audited call with its own request kind (was the deprecated
+            // complete(..), which recorded these rows as UNSPECIFIED).
+            var response = llmRouterService.completeWithRequestAudited(tenantId, null, "SKILL_EXTRACTION",
+                    null, null, SYSTEM_PROMPT, List.of(new LlmChatMessage("user", truncated))).response();
 
             String content = response.content();
             log.debug("LLM extraction raw response: {}", content);

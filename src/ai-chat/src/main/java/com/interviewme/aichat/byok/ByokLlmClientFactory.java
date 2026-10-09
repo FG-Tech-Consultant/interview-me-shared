@@ -1,4 +1,4 @@
-package com.interviewme.byok.service;
+package com.interviewme.aichat.byok;
 
 import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmClient;
@@ -7,7 +7,6 @@ import com.interviewme.aichat.client.LlmResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
@@ -25,14 +24,21 @@ import java.util.Map;
  * (OpenAi/Claude/Gemini) but with per-call credentials, so existing
  * provider integrations don't drift between platform-paid and BYOK-paid
  * paths.
+ *
+ * <p>Spec 053 C-006 — moved from {@code backend} into {@code ai-chat} so the router can
+ * build the client itself from a neutral {@link ByokModelSpec}; backend callers no longer
+ * see the {@code LlmClient} SPI. Stateless; the router owns one instance.
  */
-@Component
 @Slf4j
 public class ByokLlmClientFactory {
 
     private static final String OPENAI_DEFAULT_BASE = "https://api.openai.com/v1";
     private static final String CLAUDE_DEFAULT_BASE = "https://api.anthropic.com/v1";
     private static final String GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta";
+
+    public LlmClient build(ByokModelSpec spec) {
+        return build(spec.provider(), spec.model(), spec.baseUrl(), spec.apiKeyAsString());
+    }
 
     public LlmClient build(String provider, String model, String customBaseUrl, String apiKey) {
         return switch (provider) {
