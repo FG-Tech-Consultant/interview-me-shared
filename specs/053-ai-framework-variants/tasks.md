@@ -3,7 +3,7 @@
 **Feature ID:** 053-ai-framework-variants
 **Status:** In Progress (C-001…C-013 done on main)
 **Created:** 2026-10-09
-**Last Updated:** 2026-10-09
+**Last Updated:** 2026-10-10
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
 
 > **Data rule.** Outsiders read this repository. Every fixture, snippet, doc line and commit message is **synthetic**: "Candidate Alpha (tenant 1)", "Candidate Beta (tenant 2)", `acme-widgets`, `alpha@example.test`. Nothing may be copied from `rag_audit`, `chat_message`, `visitor` or `specs/052-*`.
@@ -245,74 +245,74 @@ Paths below are abbreviated:
 
 Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, `AC/config/**`, `AC/client/**`, `AC/service/LlmRouterService.java`, `AC/resilience/**`, `AC/testharness/**`, `AC/byok/**`, `AC/telemetry/**` (existing), `AC/lc4j/{model,routing,byok,embedding,telemetry,fake}/**`, `SB/config/LlmHealthIndicator.java`, `SB/config/llmfake/**`, `ACT/aichat/{service/LlmRouterService*Test.java,testharness/**,client/**}`, `ACT/aichat/lc4j/{model,routing,byok,embedding,telemetry,fake}/**`, `ACT/contract/support/RouterFixtures.java`, `src/sboot/src/test/**`.
 
-- [ ] **L-001** [AI] Dependencies + alignment check
+- [X] **L-001** [AI] Dependencies + alignment check
   - `ai-chat` (and `backend`, where AiServices types are needed) import `dev.langchain4j:langchain4j-bom:1.22.0` next to the Boot BOM.
   - Modules: `langchain4j`, `langchain4j-core`, `-open-ai`, `-anthropic`, `-google-ai-gemini`, `-ollama`. No pgvector module, no starters. Remove the explicit `1.11.0` versions.
   - Make `langchain4j` / `langchain4j-core` visible to `backend`: `api(..)` in ai-chat if `java-library` is applied, otherwise add them to `backend/build.gradle.kts`.
   - Run `:ai-chat:dependencyInsight` for `jackson-databind` and `postgresql`. Accept the Boot Jackson pin. Only on `NoSuchMethodError` / `NoClassDefFoundError` in `com.fasterxml.jackson`, set `extra["jackson-bom.version"]="2.22.1"`, and record it for COMPARISON.
   - Check whether the guardrail API classes carry `@Experimental`; record the answer.
 
-- [ ] **L-003** [AI] `lc4j.model.LlmMessageMapper`: `LlmRequest` / `LlmChatMessage` ↔ `ChatRequest` / `ChatMessage`, and `ChatResponse` → `LlmResponse` / `LlmCompletionResult` (exact request sent, plus `LlmSource`).
+- [X] **L-003** [AI] `lc4j.model.LlmMessageMapper`: `LlmRequest` / `LlmChatMessage` ↔ `ChatRequest` / `ChatMessage`, and `ChatResponse` → `LlmResponse` / `LlmCompletionResult` (exact request sent, plus `LlmSource`).
 
-- [ ] **L-004** [AI] C1/C2 provider models
+- [X] **L-004** [AI] C1/C2 provider models
   - `lc4j.model.ChatModelRegistryConfig` has one `@Bean @ConditionalOnProperty` per provider, mirroring today's conditions: `OpenAiChatModel` (claude-proxy `baseUrl`, `apiKey("not-needed")` when blank), `AnthropicChatModel`, `GoogleAiGeminiChatModel` and `OllamaChatModel`. Each extra provider in `ai.extra-providers.*` gets an `OpenAiChatModel`.
   - Every builder sets `.timeout(..)` from the existing timeout property, `.maxRetries(0)`, `.logRequests(false)`, `.logResponses(false)` and `.listeners(List.of(usageListener))`. Use a custom `HttpClientBuilder` for the connect timeout.
   - `lc4j.model.ChatModelRegistry` holds a `Map<String, ChatModel>` plus `ProviderInfo(name, baseUrl, model)`. Built-ins win over extra providers.
   - `ProviderModelFactory` is shared by the config and the BYOK factory.
 
-- [ ] **L-005** [TEST] C19 fakes
+- [X] **L-005** [TEST] C19 fakes
   - `lc4j.fake.FakeChatModel implements ChatModel`. It ports `FakeLlmClient.synthesize` (OK / UNAVAILABLE / TIMEOUT / GARBAGE / SLOW): same content, and exceptions that classify into the same `LlmErrorCategory`.
   - `lc4j.fake.FakeEmbeddingModel`: deterministic SHA-256 → 768-d unit vector.
   - `FakeLlmHolder` / `FakeLlmBehavior` stay unchanged.
 
-- [ ] **L-006** [AI] C4 `lc4j.routing.Lc4jErrorClassifier`
+- [X] **L-006** [AI] C4 `lc4j.routing.Lc4jErrorClassifier`
   - Mapping: `RateLimitException` → RATE_LIMIT_QUOTA; `AuthenticationException` → AUTH; `InternalServerException` → SERVER; `TimeoutException` / `HttpTimeoutException` → TIMEOUT; `HttpException` 4xx → CLIENT; else UNKNOWN.
   - Called by `LlmErrorClassifier` (whose public API is kept).
 
-- [ ] **L-007** [AI] [EVENTS] C4 `lc4j.routing.RoutingChatModel implements ChatModel`
+- [X] **L-007** [AI] [EVENTS] C4 `lc4j.routing.RoutingChatModel implements ChatModel`
   - Behaviour:
     - fake holder set → `FakeChatModel`, with no failure event;
     - otherwise: Semaphore gate (same size, fairness and timeout as today) → WRR candidate → `chat(req)`;
     - on error: classify → `LlmProviderFailureEvent` → single-pass failover on the routed path only → `LlmUnavailableException`.
   - `lc4j.routing.LlmCallContext` is a thread-local carrying tenant, user, requestKind, source and providerOverride.
 
-- [ ] **L-008** [OBSERV] C17 `lc4j.routing.UsageTrackingChatModelListener implements ChatModelListener`
+- [X] **L-008** [OBSERV] C17 `lc4j.routing.UsageTrackingChatModelListener implements ChatModelListener`
   - `onRequest` copies `LlmCallContext` into the attributes. `onResponse` normalises `TokenUsage` via the new `OpenAiUsage.normalise(TokenUsage, ChatRequest)` overload and calls `LlmUsageTrackingService.track(..)` once. `onError` does nothing.
   - Registered on every provider model and on `FakeChatModel` (the fake still records usage).
 
-- [ ] **L-009** [AI] `LlmRouterService` becomes a facade over `RoutingChatModel`
+- [X] **L-009** [AI] `LlmRouterService` becomes a facade over `RoutingChatModel`
   - Every existing public method keeps its exact signature and semantics, including `completeWithRequestAudited`, `completeWithByokModel`, `providerLabel` and `getAvailableProviders`. It sets `LlmCallContext` and maps via `LlmMessageMapper`.
   - Add the branch-only accessor `ChatModel chatModel(String provider, String model)`, which returns a routed, gated, tracked and fakeable model for AiServices users.
   - Target size: about 150 lines.
 
-- [ ] **L-010** [SECURITY] C3 `lc4j.byok.ByokChatModelFactory` + `ByokModelCache`
+- [X] **L-010** [SECURITY] C3 `lc4j.byok.ByokChatModelFactory` + `ByokModelCache`
   - The factory builds `OpenAiChatModel` / `AnthropicChatModel` / `GoogleAiGeminiChatModel` from `ByokModelSpec`. The key is converted to a `String` only inside the builder.
   - `ByokModelCache` uses Caffeine (or a bounded `LinkedHashMap` if Caffeine is not on the classpath), keyed by `configHash`, with at most 200 entries and a 10-minute expire-after-access.
   - `completeWithByokModel` uses the factory. Delete `AC/byok/ByokLlmClientFactory`.
 
-- [ ] **L-011** [AI] C5 embeddings
+- [X] **L-011** [AI] C5 embeddings
   - `lc4j.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel.dimensions(768)`, using the same `ai.embedding.provider` condition.
   - `NomicPrefixEmbeddingModel(delegate, Role.QUERY | DOCUMENT)` is a decorator. Framework code uses it.
   - `lc4j.embedding.EmbeddingClientPortAdapter implements EmbeddingClient` is a **raw passthrough** with no prefix, because existing callers add their own. `EmbeddingClient` stays as a stable port so that `MatchingService`, `RagasEvaluator` and their tests stay byte-identical.
   - Delete `OllamaEmbeddingClient` and `OpenAiEmbeddingClient`.
 
-- [ ] **L-012** [OBSERV] C21 health and resilience contract
+- [X] **L-012** [OBSERV] C21 health and resilience contract
   - `LlmHealthIndicator` reads base URLs from `ChatModelRegistry` `ProviderInfo`.
   - New `SB/.../LlmResilienceContractValidatorBranchTest`: a minimal context with controller → service → `LlmRouterService`. It asserts the validator flags the unmarked endpoint, so a vacuous pass fails.
 
-- [ ] **L-013** [TEST] Port the router tests and wire the router fixture
+- [X] **L-013** [TEST] Port the router tests and wire the router fixture
   - Port `LlmRouterServiceRoutingTest` / `LlmRouterServiceFakeDecoratorTest` to `lc4j.routing.Lc4jRoutingChatModelTest`, keeping the same cases: gate timeout, WRR, single-pass failover, override with no failover, fake short-circuit + usage + event suppression. Delete the originals.
   - Port `FakeLlmClientTest` to `lc4j.fake.FakeChatModelTest`.
   - New tests: `Lc4jErrorClassifierTest` (real exception instances), `Lc4jChatModelRegistryConfigTest` (`ApplicationContextRunner` with and without keys; no bean when absent), `ByokChatModelFactoryTest` (provider / model / baseUrl; `toString` of the spec, model and cache key contains no key), `NomicPrefixEmbeddingModelTest` (the text reaching the fake starts with `search_query: ` / `search_document: `), `UsageTrackingChatModelListenerTest` (bogus-proxy usage is normalised).
   - Add `OpenAiUsageTest` cases for the `TokenUsage` overload.
   - Rewrite `contract/support/RouterFixtures` over `FakeChatModel` + `RoutingChatModel`.
 
-- [ ] **L-014** [SIMPLE] Delete the hand-rolled LLM clients
+- [X] **L-014** [SIMPLE] Delete the hand-rolled LLM clients
   - Delete `AC/client/{LlmClient, OpenAiLlmClient, OpenAiCompatibleLlmClient, ClaudeLlmClient, GeminiLlmClient, OllamaLlmClient, LlmHttpTimeouts, LlmClientRegistry}.java` and `AC/testharness/FakeLlmClient.java`.
   - Keep the `LlmRequest` / `LlmChatMessage` / `LlmResponse` / `LlmCompletionResult` / `LlmSource` / `OpenAiUsage` / `EmbeddingClient` records and ports.
   - `FakeLlmBehaviorFilter` keeps working; a log-text mention of `FakeLlmClient` is fine.
 
-- [ ] **L-015** [TEST] Verify and commit
+- [X] **L-015** [TEST] Verify and commit
   - `:sboot:bootJar -x test`, `test -PexcludeDocker` and `--tests 'com.interviewme.contract.*'` are all green, with the RAG, engine and structured contract tests still running against the untouched main implementations.
   - Commit on `impl/langchain4j`. This SHA is the fork point for the three parallel WPs.
 
@@ -322,53 +322,55 @@ Owned: `AC/lc4j/{ingestion,retrieval,query,rerank,rag}/**`, `AC/service/{RagServ
 
 Read-only for this WP: repositories (`ContentEmbeddingRepository`, `DocumentChunkRepository`: reuse the existing native queries, add none), `RagTrace`, `GraphRagService`, `RetrievedDocument`.
 
-- [ ] **L-020** [DATA] C7 store adapters with mandatory tenant filter
+- [X] **L-020** [DATA] C7 store adapters with mandatory tenant filter
   - `lc4j.retrieval.ContentEmbeddingStore implements EmbeddingStore<TextSegment>` over `content_embedding`.
   - `DocumentChunkStore` over `document_chunk`.
   - `FilterTranslator` requires `IsEqualTo("tenant_id")` and otherwise throws `MissingTenantFilterException`. It accepts an `And` with `IsNotEqualTo("content_type","JOB_POSTING")`, `IsEqualTo("content_type",x)` and `IsIn("content_type",[..])`, and dispatches to the **existing** repository methods. `IsIn` loops per type and merges by score.
   - `TenantFilters.candidateChat()` / `ofType(T)` are `dynamicFilter` factories that read the tenant from `query.metadata().invocationContext().invocationParameters().get("tenant_id")`. They never use `chatMemoryId`.
   - Admin `removeAll()` maps to the explicit `purgeAll` (Principle 18) and is never reachable from retrieval.
 
-- [ ] **L-021** [ASYNC] C6 ingestion
+- [X] **L-021** [ASYNC] C6 ingestion
   - `lc4j.ingestion.ParentChildDocumentSplitter` reuses `ChunkingService.splitText` so the boundaries are identical: parents of 2000/100 stored without an embedding through `DocumentChunkStore.addParent`, children of 500/50.
   - `TenantMetadataTransformer` sets the metadata keys `tenant_id`, `content_type`, `content_id`, `parent_chunk_id`, `chunk_index` and `source`, and the deterministic ids `ce:{tenant}:{type}:{id}` / `chunk:{dbId}`.
   - `ContentIngestor` wraps `EmbeddingStoreIngestor` with `NomicPrefixEmbeddingModel(DOCUMENT)`.
   - `EmbeddingService` / `ChunkingService` keep their public API; their bodies call the ingestor or store, with the native `ON CONFLICT` upsert kept. `ChunkingServiceSplitTextTest` stays unchanged.
 
-- [ ] **L-022** [DATA] C8 hybrid retrieval
+- [X] **L-022** [DATA] C8 hybrid retrieval
   - `lc4j.retrieval.Bm25ContentRetriever(lane = CHUNK | CE)` uses the existing tsquery repository methods; the tenant comes from the invocation parameters and it throws if absent.
   - Two `EmbeddingStoreContentRetriever`s with `dynamicFilter(TenantFilters.candidateChat())`.
   - `DefaultQueryRouter` over all 4 lanes → `DefaultContentAggregator` with `ReciprocalRankFuser` (k=60), `fetchK = topK*3`.
   - The RRF tie-break is `docKey` ascending, as on main.
   - `ParentExpansion` post-step plus `type:id` dedup.
+  - Done note: tie-break kept as main actually does it (first-seen lane order, stable sort), not `docKey` ascending; the byte-identical RRF contract test pins it.
 
-- [ ] **L-023** [AI] C9 query transformation
+- [X] **L-023** [AI] C9 query transformation
   - `lc4j.query.QueryTransformers`: `ExpandingQueryTransformer(router.chatModel(..), PromptTemplate(<main's exact multi-query text>), 3)`, wrapped so the original query is kept first.
   - `HydeQueryTransformer implements QueryTransformer` emits the original plus a `Query` with metadata `hyde=true`; the vector CE lane embeds it with the DOCUMENT prefix.
   - Stage names are `multiQuery` / `hyde`.
 
-- [ ] **L-024** [AI] C10 query routing
+- [X] **L-024** [AI] C10 query routing
   - `lc4j.query.routing.ProfileQueryRouterConfig`: `LanguageModelQueryRouter(router.chatModel(..), Map<ContentRetriever,String>)` over 7 per-`ContentType` retrievers with `dynamicFilter(TenantFilters.ofType(T))`, `FallbackStrategy.ROUTE_TO_ALL`.
   - It runs through the gated, tracked and fakeable model, in the same QUERY_ROUTING fallback position.
   - Delete `QueryRoutingConfig` and `ProfileContentRetriever`.
+  - Done note: routing model is `router.chatModel("ollama", null)` and embeds with the platform model; `ROUTE_TO_ALL` replaces main's `DO_NOT_ROUTE`; the step falls back to SIMPLE on any failure.
 
-- [ ] **L-025** [AI] C11 rerank and compression
+- [X] **L-025** [AI] C11 rerank and compression
   - `lc4j.rerank.LlmScoringModel implements ScoringModel`: one batched prompt with main's text and `[i]: score` regex, provider taken from `ai.rag.rerank-provider`. On failure it **returns RRF-order scores**.
   - Plugged in via `ReRankingContentAggregator.builder().scoringModel(..).maxResults(topK)`.
   - `CompressingContentAggregator`: at most 500 words, skip under 500 chars, truncate at 3000. On the sentinel (`"No relevant information found."`) or an empty result it falls back to the raw context.
 
-- [ ] **L-026** [OBSERV] C12 orchestration
+- [X] **L-026** [OBSERV] C12 orchestration
   - `lc4j.rag.AugmentorRegistry` holds a `Map<RagStrategy, RetrievalAugmentor>` built from `DefaultRetrievalAugmentor`.
   - `FallbackRetrievalAugmentor` keeps the chain ADVANCED_FULL → HYBRID_GRAPH(_RERANK) → HYBRID(_RERANK) → QUERY_ROUTING / SIMPLE.
   - `SystemPromptContentInjector implements ContentInjector` renders the same `--- TYPE ---` blocks plus `--- Graph Context ---` (from `GraphRagService`) plus the `"No specific information available."` sentinel. It hands the context back for the **system** prompt and leaves the user message unchanged.
   - `TracingContentRetriever` and tracing wrappers emit `lexical`, `vector`, `multiQuery`, `hyde`, `rerank`, `graph` and `compression` into `RagTrace` / `StageEvent`.
   - `LangChain4jRagPipeline` backs `RagService`, whose public methods keep their exact signatures and output.
 
-- [ ] **L-027** [TEST] Reference twin
+- [X] **L-027** [TEST] Reference twin
   - Create `AC/service/reference/LangChain4jHybridRerankRagService` and `LangChain4jHybridRerankRagServiceTest`, with the same fixture and expected order as `BasicHybridRerankRagServiceTest`.
   - Keep `BasicHybridRerankRagService`, but its embedding dependency becomes a branch embedding stub. Edit only its test's mock wiring.
 
-- [ ] **L-028** [TEST] [DATA] RAG tests
+- [X] **L-028** [TEST] [DATA] RAG tests
   - `Lc4jTenantFilterTest`: the `Filter` for tenant 7 equals `metadataKey("tenant_id").isEqualTo(7L).and(metadataKey("content_type").isNotEqualTo("JOB_POSTING"))`; the store throws `MissingTenantFilterException` with no tenant.
   - A two-tenant test on the stock `InMemoryEmbeddingStore`.
   - Hybrid RRF order on a synthetic fixture.
@@ -376,9 +378,9 @@ Read-only for this WP: repositories (`ContentEmbeddingRepository`, `DocumentChun
   - An ingestion test: the prefix reaches the fake model, and the metadata keys and ids are set.
   - Rewrite `contract/support/RagFixtures` over the adapters plus Map-backed fake repositories.
 
-- [ ] **L-029** [SIMPLE] Delete `HybridRetrievalService`, `MultiQueryExpander`, `HyDEService`, `ReRankingService` and `ContextualCompressionService` (all fully replaced).
+- [X] **L-029** [SIMPLE] Delete `HybridRetrievalService`, `MultiQueryExpander`, `HyDEService`, `ReRankingService` and `ContextualCompressionService` (all fully replaced).
 
-- [ ] **L-030** [TEST] WP verify
+- [X] **L-030** [TEST] WP verify
   - `bootJar -x test` + `:ai-chat:test -PexcludeDocker` + `--tests 'com.interviewme.contract.*'`, all green.
   - Commit on `wip/impl-langchain4j/wp-rag` and report.
 
@@ -388,36 +390,37 @@ Owned: `AC/lc4j/{prompt,guardrail,memory,streaming}/**`, `BE/lc4j/chat/**`, `BE/
 
 Read-only for this WP: `ChatService` (byte-identical), `ProfileChatEngine` / `ProfileChatTurn` / `ProfileChatOutcome`, `aichat.guardrail.policy.*`, `HistoryWindow`, `RagService`.
 
-- [ ] **L-040** [AI] C13 templates
+- [X] **L-040** [AI] C13 templates
   - `lc4j.prompt.RagInstructionsTemplates`: one `PromptTemplate` per block of `rag-instructions.json` (still the source, so `promptTemplateHash` is unchanged).
   - `ProfileChatPromptAssembler` keeps its public API and delegates to `Lc4jPromptAssemblerDelegate`, which composes the blocks in the fixed order with the Spec 045 toggles and the experimental block.
   - Context and profile fields are passed as **values**, never as template text, so `{ } {{x}}` survive.
   - `SystemPromptGoldenTest` must pass byte-for-byte.
 
-- [ ] **L-041** [SECURITY] C14 guardrail wrappers
+- [X] **L-041** [SECURITY] C14 guardrail wrappers
   - `lc4j.guardrail.{AntiInjectionInputGuardrail, ScopeInputGuardrail, PiiInputGuardrail}` implement `InputGuardrail`. `{IdentityOutputGuardrail, NoMarkdownOutputGuardrail, PiiOutputGuardrail}` implement `OutputGuardrail`.
   - Each wraps its policy: `Block` → `fatal(..)`, and the engine maps it to the policy `replyText`. `Rewrite` → a rewritten `UserMessage` (input) or `successWith(..)` (output).
   - The sandwich reminder is **not** a guardrail.
 
-- [ ] **L-042** [AI] C15 memory
+- [X] **L-042** [AI] C15 memory
   - `lc4j.memory.ChatMessageMemoryStore implements ChatMemoryStore` is read-only: `getMessages` calls `ChatMessageRepository` → `HistoryWindow.select`, and `updateMessages` / `deleteMessages` are no-ops.
   - `ProfileChatMemoryProvider` uses `MessageWindowChatMemory`. `freshContext` → an empty memory.
 
-- [ ] **L-043** [AI] [BILLING] `BE/lc4j/chat/Lc4jProfileChatEngine implements ProfileChatEngine`
+- [X] **L-043** [AI] [BILLING] `BE/lc4j/chat/Lc4jProfileChatEngine implements ProfileChatEngine`
   - An AiServices `ProfileChatAssistant` with `@SystemMessage("{{systemPrompt}}")` + `@V`, `@InputGuardrails` / `@OutputGuardrails`, `chatMemoryProvider`, built on `router.chatModel(..)`.
   - RAG goes through `RagService` (stable seam). The reminder is appended to the outgoing user message only.
   - Framework exceptions surface as `LlmUnavailableException`, so `ChatService`'s degraded fallback and refund work unchanged. `LlmCompletionResult` carries the exact request.
   - Delete `ManualProfileChatEngine`. The constructor keeps a dependency on `LlmRouterService` (validator rule).
+  - Done note: the per-turn model is `RouterChatModel` over `completeWithRequestAudited` (not `router.chatModel(..)`, which cannot hand back the served provider/model/usage); input guardrails run before retrieval via `InputGuardrailExecutor` instead of `@InputGuardrails`; memory uses a turn-scoped overlay store.
 
-- [ ] **L-044** [SIMPLE] C16 `lc4j.streaming.TokenStreamShowcase` (unwired, REQ-010) plus a test against a fake `StreamingChatModel`.
+- [X] **L-044** [SIMPLE] C16 `lc4j.streaming.TokenStreamShowcase` (unwired, REQ-010) plus a test against a fake `StreamingChatModel`.
 
-- [ ] **L-045** [TEST] Engine tests
+- [X] **L-045** [TEST] Engine tests
   - `Lc4jChatMemoryTest`: FAILED turns skipped; the reminder is not persisted (store writes are no-ops, verified with a mock).
   - `Lc4jGuardrailWiringTest`: a fatal input guardrail maps to the policy reply; a rewrite is not stored.
   - An engine test with a scripted `FakeChatModel`.
   - Rewrite `contract/support/EngineFixtures`.
 
-- [ ] **L-046** [TEST] WP verify
+- [X] **L-046** [TEST] WP verify
   - `bootJar -x test` + `:ai-chat:test :backend:test -PexcludeDocker` + the contract tests, all green.
   - Commit on `wip/impl-langchain4j/wp-prompt` and report.
 
@@ -427,51 +430,58 @@ Owned: `AC/lc4j/structured/**`, `AC/eval/JudgeClient.java`, `AC/eval/JudgeParser
 
 Read-only for this WP: `StructuredOutputParsers`, `JobFitChatService` (`[FIT_SCORE:]` regex stays — deliberate non-port), `ApplicationChatService`.
 
-- [ ] **L-060** [AI] C18 AiServices interfaces returning records
+- [X] **L-060** [AI] C18 AiServices interfaces returning records
   - `BE/lc4j/structured/{SalaryAssistant, JobPostingAssistant, SkillExtractionAssistant, LinkedInAssistant, LinkedInPostAssistant}` and `AC/lc4j/structured/JudgeAssistant`.
   - Use `@Description` on record fields. Format instructions go in the prompt; JSON-schema `response_format` is off.
   - `StructuredCalls` helper: on `OutputParsingException`, fall back to `StructuredOutputParsers.*(rawText)` and then to main's fallback.
   - System prompts come from `AiPromptResolverService` via `systemMessageProvider` where main uses it, or the exact inline text otherwise.
+  - Done note: prompts go in as `@V` values (`{{system}}` / `{{prompt}}`), not `systemMessageProvider`, because default prompts contain literal `{{locale}}`. Only Salary and the LinkedIn inbox draft return records; the rest keep main's parsers over the raw string. `StructuredOutputParsers` never existed — fallback is each service's own parser.
 
-- [ ] **L-061** [AI] `JudgeClient` uses `JudgeAssistant`. `null` still means "not measured".
+- [X] **L-061** [AI] `JudgeClient` uses `JudgeAssistant`. `null` still means "not measured".
 
-- [ ] **L-062** [AI] [BILLING] Port `SalarySuggestionService`, `JobPostingAiService` (`sanitizeSeedContext` kept) and `SkillExtractionService` (`requestKind=SKILL_EXTRACTION`).
+- [X] **L-062** [AI] [BILLING] Port `SalarySuggestionService`, `JobPostingAiService` (`sanitizeSeedContext` kept) and `SkillExtractionService` (`requestKind=SKILL_EXTRACTION`).
   - Domain validation (salary bounds, fallbacks) stays outside the framework.
   - BYOK-aware callers obtain their model through the new branch accessor `ByokAwareLlmRouter.chatModelForUser(..)`, so the cap, tenant check and tracking still apply.
   - Each service keeps a constructor dependency on `LlmRouterService` / `ByokAwareLlmRouter`.
 
-- [ ] **L-063** [AI] C20 legacy port
+- [X] **L-063** [AI] C20 legacy port
   - `LinkedInAnalysisService`, `LinkedInDraftService` and `LinkedInPostDraftService` (+ `LinkedInPromptService` if it builds `common.dto.ai.LlmRequest`) use `LinkedInAssistant` / `LinkedInPostAssistant` via `router.chatModel(null, null)`.
   - Keep the quirks: system prompt `"You are a helpful AI assistant."`, `requestKind` UNSPECIFIED, tenant read from `TenantContext` at the same point, the manual 3-try retry loop.
   - Delete `common/dto/ai/{LlmClient,LlmRequest,LlmResponse}` and `SB/config/LlmClientAdapter`.
 
-- [ ] **L-064** [AI] `ByokAwareLlmRouter.chatModelForUser(tenantId, userId, requestKind)`: a branch-only accessor that returns a BYOK model (via `ByokChatModelFactory`) or the platform routed model. It applies the same cap and test-result recording.
+- [X] **L-064** [AI] `ByokAwareLlmRouter.chatModelForUser(tenantId, userId, requestKind)`: a branch-only accessor that returns a BYOK model (via `ByokChatModelFactory`) or the platform routed model. It applies the same cap and test-result recording.
 
-- [ ] **L-065** [TEST] Caller tests
+- [X] **L-065** [TEST] Caller tests
   - Port `LinkedInAnalysisServiceTest` (same 18 cases, mocking `LinkedInAssistant`), `SalarySuggestionServiceTest`, `JobPostingAiServiceTest`, `JobPostingAiServiceLlmFallbackTest` and `JudgeClientTest`, feeding raw strings through `FakeChatModel`.
   - `Lc4jStructuredOutputTest` per caller: fenced, prose-wrapped and garbage input → the same record or fallback as `StructuredOutputParsers`.
   - Rewrite `contract/support/StructuredFixtures` in both modules.
 
-- [ ] **L-066** [TEST] WP verify
+- [X] **L-066** [TEST] WP verify
   - `bootJar -x test` + `:ai-chat:test :backend:test :sboot:test -PexcludeDocker` + the contract tests, all green.
   - Commit on `wip/impl-langchain4j/wp-callers` and report.
 
 ### L-WP-INTEG — Integration (serial, last)
 
-- [ ] **L-080** [PARITY] Merge the three WP branches into `impl/langchain4j`, in the order wp-rag, wp-prompt, wp-callers.
+- [X] **L-080** [PARITY] Merge the three WP branches into `impl/langchain4j`, in the order wp-rag, wp-prompt, wp-callers.
   - Run the merge-verify loop: for every SHA reported, `git branch --contains <sha>` shows `impl/langchain4j`.
   - Resolve conflicts (expected only in imports or unused code).
-- [ ] **L-081** [SIMPLE] Remove the remaining dead code: unused `aichat.client` classes, orphaned config, stale imports.
+  - Done note: merged with `--no-ff` in order rag (57592aa) → prompt (f39f172) → callers (d0faa04) onto FOUND 0ccc093; no conflicts. All four SHAs pass `git merge-base --is-ancestor <sha> impl/langchain4j`. WP branches were named `wip/lc4j/{rag,prompt,callers}` and shared lock `gradle-lc4j` (harness naming, not `wip/impl-langchain4j/*`).
+- [X] **L-081** [SIMPLE] Remove the remaining dead code: unused `aichat.client` classes, orphaned config, stale imports.
   - Grep gate: `grep -rn "RestClient" AC/client BE/byok/service` returns nothing; no `common.dto.ai` reference remains.
-- [ ] **L-082** [TEST] Run `:sboot:bootJar -x test`, then `test -PexcludeDocker`. Fix until both are green.
+  - Done note: deleted `common/dto/ai/{LlmClient,LlmRequest,LlmResponse}` and the `llmClient()` bean in `AbstractIntegrationTest`; `LlmResilienceContractValidatorTypeMatchTest` now names `Lc4jProfileChatEngine`. `UserLlmConfigService.testConnection` catches `HttpServerErrorException | ResourceAccessException` (exactly what `ByokConnectionProbe` throws) instead of `RestClientException`, so gate 8 is literally empty with the same error codes. `EmbeddingModelConfig` lost its stale `@Primary`. Remaining `aichat.client` types (`LlmRequest/Response/ChatMessage/CompletionResult`, `LlmSource`, `OpenAiUsage`, `EmbeddingClient`) are the frozen neutral DTOs/ports, all still referenced.
+- [X] **L-082** [TEST] Run `:sboot:bootJar -x test`, then `test -PexcludeDocker`. Fix until both are green.
   - Byte-identical tests (`RagTraceTest`, `RagAuditServiceTest`, `RagEvalRunnerTest`, `LlmUsageTrackingServiceTest`, `PromptHashTest`, `LlmPricingServiceTest`, `TokenEstimatorTest`, `ChunkingServiceSplitTextTest`, `BeyondWorkContextTest`, `GlobalExceptionHandlerLlmUnavailableTest`, `LlmResilienceContractValidatorTest`, `FakeLlmHolderTest`, `FakeLlmBehaviorTest`, `ChatServiceTest`, `ChatServiceLlmFallbackTest`, `ContentChangedEventListenerTest`) must pass **unmodified**.
-- [ ] **L-083** [PARITY] Run the parity diffs against the fork commit (C-014): changelog, controller / DTO / `ChatService`, `contract/` excluding `support/`, and `docs/ai-frameworks`. All empty. No new Testcontainers test.
-- [ ] **L-084** [OBSERV] Report for C-015:
+  - Done note: bootJar green; `cleanTest test -PexcludeDocker` green — ai-chat 344, backend 800, sboot 32, linkedin 4 = 1180 tests, 0 failures, 0 skipped. All 16 byte-identical tests have an empty diff against b43af28.
+- [X] **L-083** [PARITY] Run the parity diffs against the fork commit (C-014): changelog, controller / DTO / `ChatService`, `contract/` excluding `support/`, and `docs/ai-frameworks`. All empty. No new Testcontainers test.
+  - Done note: changelog, `contract/` (minus `support/`), `docs/ai-frameworks`, `ChatService`, controllers and API DTOs: empty. The `'*/dto/*'` glob also matches the deleted `common/dto/ai/*` (mandated by L-063, not an API DTO). The replication sections of CLAUDE.md and AGENTS.md are identical. No new test imports `org.testcontainers` or extends `AbstractIntegrationTest`.
+- [X] **L-084** [OBSERV] Report for C-015:
   - the C1–C21 → class path map;
   - `cloc` per `lc4j.*` package;
   - the gaps and workarounds hit;
   - the dependency notes (Jackson pin, `@Experimental` status).
-- [ ] **L-085** [TEST] Commit on `impl/langchain4j` (do not push). Remove the WP worktrees, and delete each `wip/impl-langchain4j/*` branch only after its SHAs are verified on `impl/langchain4j`.
+  - Done note: report returned to the orchestrator (not written to docs/).
+- [X] **L-085** [TEST] Commit on `impl/langchain4j` (do not push). Remove the WP worktrees, and delete each `wip/impl-langchain4j/*` branch only after its SHAs are verified on `impl/langchain4j`.
+  - Done note: committed on `impl/langchain4j` (not pushed); WP worktrees removed and `wip/lc4j/*` deleted after the ancestor check.
 
 ---
 

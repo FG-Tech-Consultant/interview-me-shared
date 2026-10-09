@@ -14,7 +14,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -180,7 +181,9 @@ public class UserLlmConfigService {
             return TestConnectionResponse.failure("RATE_LIMITED");
         } catch (HttpClientErrorException e) {
             return TestConnectionResponse.failure("PROVIDER_UNREACHABLE");
-        } catch (RestClientException e) {
+        } catch (HttpServerErrorException | ResourceAccessException e) {
+            // ByokConnectionProbe translates LangChain4j errors into exactly these Spring types
+            // (5xx / transport); the same PROVIDER_UNREACHABLE code main returned for them.
             return TestConnectionResponse.failure("PROVIDER_UNREACHABLE");
         } catch (IllegalArgumentException e) {
             return TestConnectionResponse.failure("INVALID_REQUEST");

@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 
 /**
  * Spec 053 L-011 (C5) — the platform embedding model, selected by exactly main's conditions:
@@ -21,8 +20,9 @@ import org.springframework.context.annotation.Primary;
  *   <li>otherwise none — the {@link EmbeddingClient} port is absent and the RAG services skip
  *       embedding, as on main.</li>
  * </ul>
- * The model is {@code @Primary} because the (untouched) query-routing config still declares its own
- * {@code OllamaEmbeddingModel}. Each model is exposed twice: as the LangChain4j
+ * At most one of the two models exists, so no {@code @Primary} is needed (the query router reuses
+ * this platform model; the separate routing {@code OllamaEmbeddingModel} was removed in L-024).
+ * Each model is exposed twice: as the LangChain4j
  * {@link EmbeddingModel} (framework code wraps it in {@link NomicPrefixEmbeddingModel}) and as the
  * {@link EmbeddingClient} port (raw passthrough for the existing callers).
  */
@@ -34,7 +34,6 @@ public class EmbeddingModelConfig {
     static final String OLLAMA = "'${ai.ollama.base-url:}' != '' and !(" + OPENAI + ")";
 
     @Bean
-    @Primary
     @ConditionalOnExpression(OPENAI)
     public EmbeddingModel platformOpenAiEmbeddingModel(AiProperties ai) {
         log.info("OpenAI embedding model={} dimensions={}", ai.getOpenai().getEmbeddingModel(),
@@ -52,7 +51,6 @@ public class EmbeddingModelConfig {
     }
 
     @Bean
-    @Primary
     @ConditionalOnExpression(OLLAMA)
     public EmbeddingModel platformOllamaEmbeddingModel(AiProperties ai) {
         log.info("Ollama embedding base-url={} model={}", ai.getOllama().getBaseUrl(),

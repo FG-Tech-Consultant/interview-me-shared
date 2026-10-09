@@ -25,9 +25,9 @@ import java.util.stream.Collectors;
  * <p>Declaration order = registry order = {@code getAvailableProviders()} order (claude, gemini,
  * ollama, openai — main's component-scan order).
  *
- * <p>The beans are {@link Provider} records, not bare {@code ChatModel}s: the RAG query router on
- * this branch still declares its own {@code OllamaChatModel} bean, and later work packages build
- * AiServices — a second family of {@code ChatModel} beans would make by-type injection ambiguous.
+ * <p>The beans are {@link Provider} records, not bare {@code ChatModel}s: callers obtain models
+ * through {@code LlmRouterService.chatModel(..)} (gated, tracked, fakeable), and a family of
+ * {@code ChatModel} beans would invite by-type injection that bypasses the router.
  */
 @Configuration
 @Slf4j

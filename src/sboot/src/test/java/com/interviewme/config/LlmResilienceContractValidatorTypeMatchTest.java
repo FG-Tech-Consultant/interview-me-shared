@@ -1,6 +1,6 @@
 package com.interviewme.config;
 
-import com.interviewme.service.chat.ManualProfileChatEngine;
+import com.interviewme.lc4j.chat.Lc4jProfileChatEngine;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,7 +11,7 @@ class LlmResilienceContractValidatorTypeMatchTest {
     @Test
     void engineImplementationMatchesThroughItsInterface() {
         assertThat(LlmResilienceContractValidator.LLM_TYPES).contains("ProfileChatEngine");
-        assertThat(LlmResilienceContractValidator.isLlmType(ManualProfileChatEngine.class)).isTrue();
+        assertThat(LlmResilienceContractValidator.isLlmType(Lc4jProfileChatEngine.class)).isTrue();
     }
 
     @Test
