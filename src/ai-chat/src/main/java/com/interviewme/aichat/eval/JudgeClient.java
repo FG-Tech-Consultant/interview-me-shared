@@ -2,14 +2,16 @@ package com.interviewme.aichat.eval;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.interviewme.aichat.client.LlmChatMessage;
+import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.lc4j.routing.LlmCallContext;
+import com.interviewme.aichat.lc4j.structured.JudgeAssistant;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.RagasEvaluationService;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.service.AiServices;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 /**
  * Spec 050 — the grading LLM, isolated behind one call.
@@ -56,14 +58,14 @@ public class JudgeClient {
      */
     public JsonNode askJson(Long tenantId, String systemPrompt, String userPrompt) {
         String raw;
-        try {
-            var result = llmRouter.completeWithRequestAudited(
-                tenantId, null, RagasEvaluationService.REQUEST_KIND,
+        // Spec 053 L-061 — the grading call is a LangChain4j AiServices method over the router's
+        // model accessor (pinned judge provider/model, else routed), attributed to RAGAS_EVAL.
+        try (LlmCallContext.Scope ignored = LlmCallContext.open(tenantId, null, RagasEvaluationService.REQUEST_KIND,
+                LlmSource.PLATFORM_PROXY, null)) {
+            ChatModel model = llmRouter.chatModel(
                 blankToNull(aiProperties.getEval().getJudgeProvider()),
-                blankToNull(aiProperties.getEval().getJudgeModel()),
-                systemPrompt,
-                List.of(new LlmChatMessage("user", userPrompt)));
-            raw = result.response().content();
+                blankToNull(aiProperties.getEval().getJudgeModel()));
+            raw = AiServices.create(JudgeAssistant.class, model).grade(systemPrompt, userPrompt);
         } catch (Exception e) {
             log.warn("RAGAS judge call failed tenantId={}: {}", tenantId, e.toString());
             return null;

@@ -1,5 +1,21 @@
 package com.interviewme.aichat.eval;
 
+import com.interviewme.aichat.exception.LlmUnavailableException;
+import com.interviewme.aichat.lc4j.fake.FakeChatModel;
+import com.interviewme.aichat.lc4j.routing.LlmCallContext;
+import com.interviewme.aichat.lc4j.structured.ScriptedChatModel;
+import com.interviewme.aichat.service.RagasEvaluationService;
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.service.LlmRouterService;
@@ -93,5 +109,95 @@ class JudgeClientTest {
         props.getEval().setJudgeModel("claude-haiku-4-5");
         JudgeClient pinned = new JudgeClient(mock(LlmRouterService.class), props);
         assertThat(pinned.judgeModel()).isEqualTo("claude-haiku-4-5");
+    }
+
+    // ── Spec 053 L-065: the LangChain4j call path (JudgeAssistant over the router's model) ──
+
+    @Test
+    void askJson_parsesTheReplyOfTheJudgeAssistant() {
+        ScriptedChatModel model = ScriptedChatModel.replying("Sure:\n{\"claims\": [\"x\"]}");
+        JudgeClient judge = new JudgeClient(routerReturning(model), new AiProperties());
+
+        JsonNode node = judge.askJson(1L, "Grade the answer.", "ANSWER:\nCandidate Alpha writes Java.");
+
+        assertThat(node).isNotNull();
+        assertThat(node.path("claims").get(0).asText()).isEqualTo("x");
+        assertThat(model.lastRequest().messages()).hasSize(2);
+        assertThat(model.lastRequest().messages().get(0)).isInstanceOf(SystemMessage.class);
+        assertThat(((SystemMessage) model.lastRequest().messages().get(0)).text()).isEqualTo("Grade the answer.");
+        // String return type: no format instructions, no response_format.
+        assertThat(((UserMessage) model.lastRequest().messages().get(1)).singleText())
+                .isEqualTo("ANSWER:\nCandidate Alpha writes Java.");
+        assertThat(model.lastRequest().responseFormat()).isNull();
+    }
+
+    @Test
+    void askJson_sendsBracesInThePromptsVerbatim() {
+        ScriptedChatModel model = ScriptedChatModel.replying("[1, 0]");
+        JudgeClient judge = new JudgeClient(routerReturning(model), new AiProperties());
+
+        JsonNode node = judge.askJson(1L, "Reply as {\"verdicts\": [..]} — {{not a variable}}", "code: {{x}} and {y}");
+
+        assertThat(node).isNotNull();
+        assertThat(((SystemMessage) model.lastRequest().messages().get(0)).text())
+                .isEqualTo("Reply as {\"verdicts\": [..]} — {{not a variable}}");
+        assertThat(((UserMessage) model.lastRequest().messages().get(1)).singleText()).isEqualTo("code: {{x}} and {y}");
+    }
+
+    @Test
+    void askJson_usesThePinnedJudgeProviderAndModel() {
+        AiProperties props = new AiProperties();
+        props.getEval().setJudgeProvider("judge-provider");
+        props.getEval().setJudgeModel("judge-model");
+        LlmRouterService router = mock(LlmRouterService.class);
+        when(router.chatModel("judge-provider", "judge-model")).thenReturn(ScriptedChatModel.replying("{\"n\": 1}"));
+
+        JsonNode node = new JudgeClient(router, props).askJson(1L, "Grade.", "Answer.");
+
+        assertThat(node.path("n").asInt()).isEqualTo(1);
+        verify(router).chatModel("judge-provider", "judge-model");
+    }
+
+    @Test
+    void askJson_attributesTheCallToRagasEval() {
+        AtomicReference<LlmCallContext> seen = new AtomicReference<>();
+        ChatModel model = new ChatModel() {
+            @Override
+            public ChatResponse doChat(ChatRequest request) {
+                seen.set(LlmCallContext.current());
+                return ChatResponse.builder().aiMessage(AiMessage.from("{}")).build();
+            }
+        };
+        JudgeClient judge = new JudgeClient(routerReturning(model), new AiProperties());
+
+        judge.askJson(42L, "Grade.", "Answer.");
+
+        assertThat(seen.get()).isNotNull();
+        assertThat(seen.get().tenantId()).isEqualTo(42L);
+        assertThat(seen.get().userId()).isNull();
+        assertThat(seen.get().requestKind()).isEqualTo(RagasEvaluationService.REQUEST_KIND);
+        assertThat(LlmCallContext.current()).isNull();
+    }
+
+    @Test
+    void askJson_failedCallIsNotMeasured() {
+        JudgeClient judge = new JudgeClient(
+                routerReturning(ScriptedChatModel.failing(new LlmUnavailableException("down"))), new AiProperties());
+
+        assertThat(judge.askJson(1L, "Grade.", "Answer.")).isNull();
+    }
+
+    @Test
+    void askJson_fakeHarnessGarbageIsParsedLikeMain() {
+        // FakeChatModel (no harness selection = OK) answers FAKE_OK_RESPONSE: no JSON → not measured.
+        JudgeClient judge = new JudgeClient(routerReturning(new FakeChatModel(List.of())), new AiProperties());
+
+        assertThat(judge.askJson(1L, "Grade.", "Answer.")).isNull();
+    }
+
+    private static LlmRouterService routerReturning(ChatModel model) {
+        LlmRouterService router = mock(LlmRouterService.class);
+        when(router.chatModel(nullable(String.class), nullable(String.class))).thenReturn(model);
+        return router;
     }
 }

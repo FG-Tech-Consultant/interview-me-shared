@@ -7,15 +7,14 @@ import com.interviewme.billing.model.FeatureType;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.exception.ProfileNotFoundException;
 import com.interviewme.common.exception.ValidationException;
 import com.interviewme.common.util.TenantContext;
 import com.interviewme.dto.linkedin.CreateDraftRequest;
 import com.interviewme.dto.linkedin.DraftPageResponse;
 import com.interviewme.dto.linkedin.DraftResponse;
+import com.interviewme.lc4j.structured.LinkedInAssistant;
+import com.interviewme.lc4j.structured.StructuredCalls;
 import com.interviewme.mapper.LinkedInDraftMapper;
 import com.interviewme.model.DraftCategory;
 import com.interviewme.model.DraftStatus;
@@ -39,7 +38,7 @@ public class LinkedInDraftService {
 
     private final LinkedInDraftRepository draftRepository;
     private final ProfileRepository profileRepository;
-    private final LlmClient llmClient;
+    private final LinkedInAssistant linkedInAssistant;
     private final FreeTierService freeTierService;
     private final CoinWalletService coinWalletService;
     private final ObjectMapper objectMapper;
@@ -68,29 +67,13 @@ public class LinkedInDraftService {
         }
 
         // Build prompt and call LLM
+        // Spec 053 L-063 — LinkedInAssistant.draft returns the (category, reply) record; a reply
+        // LangChain4j cannot map is parsed by main's rules (raw text kept as the reply, OTHER).
         String tone = request.tone() != null ? request.tone() : "professional";
-        LlmRequest llmRequest = buildDraftPrompt(request.originalMessage(), tone);
-        LlmResponse llmResponse = callLlmWithRetry(llmRequest);
-
-        // Parse LLM response
-        DraftCategory category = DraftCategory.OTHER;
-        String suggestedReply = llmResponse.content();
-
-        try {
-            String cleaned = cleanJsonResponse(llmResponse.content());
-            JsonNode root = objectMapper.readTree(cleaned);
-
-            String categoryStr = root.path("category").asText("OTHER");
-            try {
-                category = DraftCategory.valueOf(categoryStr.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                category = DraftCategory.OTHER;
-            }
-
-            suggestedReply = root.path("suggestedReply").asText(llmResponse.content());
-        } catch (JsonProcessingException e) {
-            log.warn("Failed to parse LLM draft response as JSON, using raw content", e);
-        }
+        String prompt = buildDraftPrompt(request.originalMessage(), tone);
+        Draft parsed = callLlmWithRetry(prompt);
+        DraftCategory category = parsed.category();
+        String suggestedReply = parsed.suggestedReply();
 
         // Save draft
         LinkedInDraft draft = new LinkedInDraft();
@@ -154,7 +137,7 @@ public class LinkedInDraftService {
         return LinkedInDraftMapper.toResponse(updated);
     }
 
-    private LlmRequest buildDraftPrompt(String originalMessage, String tone) {
+    private String buildDraftPrompt(String originalMessage, String tone) {
         String prompt = """
             You are a LinkedIn messaging expert. Analyze the following LinkedIn message and:
             1. Categorize it as one of: RECRUITER, AGENCY, FOUNDER, SPAM, OTHER
@@ -182,15 +165,18 @@ public class LinkedInDraftService {
             - Match the requested tone (%s)
             """.formatted(tone, originalMessage, tone);
 
-        return new LlmRequest(prompt, "LINKEDIN_DRAFT");
+        return prompt;
     }
 
-    private LlmResponse callLlmWithRetry(LlmRequest request) {
+    /** Main's manual 3-try loop; an unparseable reply is not a failure (it is not retried). */
+    private Draft callLlmWithRetry(String prompt) {
         Exception lastException = null;
 
         for (int attempt = 0; attempt < MAX_RETRIES; attempt++) {
             try {
-                return llmClient.complete(request);
+                return StructuredCalls.parseOrFallback(
+                    () -> fromReply(linkedInAssistant.draft(prompt)),
+                    this::parseRawDraft);
             } catch (Exception e) {
                 lastException = e;
                 log.warn("LLM call attempt {}/{} failed: {}", attempt + 1, MAX_RETRIES, e.getMessage());
@@ -207,6 +193,43 @@ public class LinkedInDraftService {
         }
 
         throw new RuntimeException("LLM call failed after " + MAX_RETRIES + " attempts", lastException);
+    }
+
+    /** The parsed draft: category + reply text. */
+    record Draft(DraftCategory category, String suggestedReply) {
+    }
+
+    /** Main's field rules over the framework-parsed record; no reply field → main's raw-text rules. */
+    private Draft fromReply(LinkedInAssistant.DraftReply reply) {
+        if (reply == null || reply.suggestedReply() == null) {
+            return parseRawDraft(StructuredCalls.lastReply());
+        }
+        return new Draft(toCategory(reply.category() != null ? reply.category() : "OTHER"), reply.suggestedReply());
+    }
+
+    /** Main's parser over the raw reply: JSON → (category, suggestedReply), anything else → (OTHER, raw). */
+    Draft parseRawDraft(String raw) {
+        DraftCategory category = DraftCategory.OTHER;
+        String suggestedReply = raw;
+        try {
+            JsonNode root = objectMapper.readTree(cleanJsonResponse(raw));
+            category = toCategory(root.path("category").asText("OTHER"));
+            suggestedReply = root.path("suggestedReply").asText(raw);
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to parse LLM draft response as JSON, using raw content", e);
+        }
+        return new Draft(category, suggestedReply);
+    }
+
+    private static DraftCategory toCategory(String categoryStr) {
+        if (categoryStr == null) {
+            return DraftCategory.OTHER;
+        }
+        try {
+            return DraftCategory.valueOf(categoryStr.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return DraftCategory.OTHER;
+        }
     }
 
     private String cleanJsonResponse(String response) {

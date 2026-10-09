@@ -3,10 +3,8 @@ package com.interviewme.service;
 import com.interviewme.billing.model.CoinTransaction;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.exception.*;
+import com.interviewme.lc4j.structured.LinkedInAssistant;
 import com.interviewme.linkedin.dto.*;
 import com.interviewme.linkedin.model.*;
 import com.interviewme.linkedin.repository.LinkedInAnalysisRepository;
@@ -34,7 +32,7 @@ class LinkedInAnalysisServiceTest {
     @Mock private LinkedInSectionScoreRepository sectionScoreRepository;
     @Mock private LinkedInPdfParserService pdfParserService;
     @Mock private LinkedInPromptService promptService;
-    @Mock private LlmClient llmClient;
+    @Mock private LinkedInAssistant linkedInAssistant;
     @Mock private CoinWalletService coinWalletService;
     @Mock private ProfileRepository profileRepository;
 

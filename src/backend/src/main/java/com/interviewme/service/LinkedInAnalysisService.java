@@ -1,13 +1,11 @@
 package com.interviewme.service;
 
-import com.interviewme.common.dto.ai.LlmClient;
-import com.interviewme.common.dto.ai.LlmRequest;
-import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.model.CoinTransaction;
 import com.interviewme.common.exception.*;
 import com.interviewme.common.util.TenantContext;
+import com.interviewme.lc4j.structured.LinkedInAssistant;
 import com.interviewme.linkedin.dto.*;
 import com.interviewme.linkedin.model.*;
 import com.interviewme.linkedin.mapper.LinkedInAnalysisMapper;
@@ -47,7 +45,7 @@ public class LinkedInAnalysisService {
     private final LinkedInPromptService promptService;
     private final ProfileDataCollectorService profileDataCollectorService;
     private final ZipDataToSectionsService zipDataToSectionsService;
-    private final LlmClient llmClient;
+    private final LinkedInAssistant linkedInAssistant;
     private final CoinWalletService coinWalletService;
     private final ProfileRepository profileRepository;
 
@@ -186,11 +184,11 @@ public class LinkedInAnalysisService {
             }
 
             // Build prompt (tenant-overridable via LINKEDIN_PROFILE_SCORER slot) and call LLM
-            LlmRequest request = promptService.buildScoringPrompt(tenantId, sections);
-            LlmResponse llmResponse = callLlmWithRetry(request);
+            String prompt = promptService.buildScoringPrompt(tenantId, sections);
+            String reply = callLlmWithRetry(prompt);
 
             // Parse LLM response
-            LinkedInLlmResult result = promptService.parseScoringResponse(llmResponse);
+            LinkedInLlmResult result = promptService.parseScoringResponse(reply);
 
             // Save results
             saveAnalysisResults(analysisId, tenantId, result, sections);
@@ -223,11 +221,11 @@ public class LinkedInAnalysisService {
             Map<ProfileSection, String> sections = zipDataToSectionsService.convertToSections(importData);
 
             // Build prompt (tenant-overridable via LINKEDIN_PROFILE_SCORER slot) and call LLM
-            LlmRequest request = promptService.buildScoringPrompt(tenantId, sections);
-            LlmResponse llmResponse = callLlmWithRetry(request);
+            String prompt = promptService.buildScoringPrompt(tenantId, sections);
+            String reply = callLlmWithRetry(prompt);
 
             // Parse LLM response
-            LinkedInLlmResult result = promptService.parseScoringResponse(llmResponse);
+            LinkedInLlmResult result = promptService.parseScoringResponse(reply);
 
             // Save results
             saveAnalysisResults(analysisId, tenantId, result, sections);
@@ -263,11 +261,11 @@ public class LinkedInAnalysisService {
             }
 
             // Build prompt (tenant-overridable via LINKEDIN_PROFILE_SCORER slot) and call LLM
-            LlmRequest request = promptService.buildScoringPrompt(tenantId, sections);
-            LlmResponse llmResponse = callLlmWithRetry(request);
+            String prompt = promptService.buildScoringPrompt(tenantId, sections);
+            String reply = callLlmWithRetry(prompt);
 
             // Parse LLM response
-            LinkedInLlmResult result = promptService.parseScoringResponse(llmResponse);
+            LinkedInLlmResult result = promptService.parseScoringResponse(reply);
 
             // Save results
             saveAnalysisResults(analysisId, tenantId, result, sections);
@@ -325,11 +323,11 @@ public class LinkedInAnalysisService {
 
         try {
             // Generate suggestions via LLM
-            LlmRequest request = promptService.buildAdditionalSuggestionsPrompt(
+            String prompt = promptService.buildAdditionalSuggestionsPrompt(
                     sectionName, sectionScore.getRawContent(),
                     sectionScore.getSuggestions(), count);
-            LlmResponse llmResponse = callLlmWithRetry(request);
-            List<String> newSuggestions = promptService.parseAdditionalSuggestions(llmResponse);
+            String reply = callLlmWithRetry(prompt);
+            List<String> newSuggestions = promptService.parseAdditionalSuggestions(reply);
 
             // Append new suggestions
             List<String> allSuggestions = new ArrayList<>(
@@ -427,12 +425,16 @@ public class LinkedInAnalysisService {
         }
     }
 
-    private LlmResponse callLlmWithRetry(LlmRequest request) {
+    /**
+     * Main's manual 3-try loop, unchanged (framework retries are 0, so the attempt count is
+     * main's). Spec 053 L-063 — each attempt is one {@link LinkedInAssistant} call.
+     */
+    private String callLlmWithRetry(String prompt) {
         Exception lastException = null;
 
         for (int attempt = 0; attempt < MAX_RETRIES; attempt++) {
             try {
-                return llmClient.complete(request);
+                return linkedInAssistant.complete(prompt);
             } catch (Exception e) {
                 lastException = e;
                 log.warn("LLM call attempt {}/{} failed: {}", attempt + 1, MAX_RETRIES, e.getMessage());

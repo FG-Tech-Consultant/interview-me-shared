@@ -2,16 +2,11 @@ package com.interviewme.contract.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import com.interviewme.aichat.client.LlmCompletionResult;
-import com.interviewme.aichat.client.LlmRequest;
-import com.interviewme.aichat.client.LlmResponse;
-import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
-import com.interviewme.common.dto.ai.LlmClient;
 import com.interviewme.common.util.TenantContext;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
@@ -20,6 +15,8 @@ import com.interviewme.dto.linkedin.DraftResponse;
 import com.interviewme.dto.skill.SkillDto;
 import com.interviewme.graph.GraphSkillSyncService;
 import com.interviewme.graph.SkillExtractionService;
+import com.interviewme.lc4j.structured.LinkedInAssistantConfig;
+import com.interviewme.lc4j.structured.ScriptedChatModel;
 import com.interviewme.linkedin.dto.LinkedInLlmResult;
 import com.interviewme.model.LinkedInDraft;
 import com.interviewme.model.Profile;
@@ -58,7 +55,10 @@ import static org.mockito.Mockito.when;
  *
  * <p>The public API is part of the contract and must stay the same on every branch.
  *
- * <p>main: each service over a router / client mock that returns {@code raw}.
+ * <p>impl/langchain4j: each service runs its real LangChain4j AiServices call; the router's
+ * {@code chatModel(..)} accessor (and the LinkedIn assistant built over it) returns a scripted
+ * LangChain4j model that answers {@code raw}, or throws {@link LlmUnavailableException} as the
+ * routing model does when every provider failed.
  */
 public final class StructuredFixtures {
 
@@ -108,7 +108,8 @@ public final class StructuredFixtures {
     /** LinkedIn profile scoring result parsed from {@code raw}. */
     public static LinkedInLlmResult linkedInScore(String raw) {
         LinkedInPromptService service = new LinkedInPromptService(mock(AiPromptResolverService.class));
-        return service.parseScoringResponse(new com.interviewme.common.dto.ai.LlmResponse(raw, 100, 5L));
+        String reply = LinkedInAssistantConfig.create(router(raw)).complete("Score the synthetic profile of Candidate Alpha.");
+        return service.parseScoringResponse(reply);
     }
 
     /** LinkedIn inbox draft for a synthetic recruiter message (free tier). */
@@ -126,10 +127,8 @@ public final class StructuredFixtures {
         when(profiles.findByIdAndTenantId(PROFILE_ID, TENANT_ID)).thenReturn(Optional.of(profile));
         FreeTierService freeTier = mock(FreeTierService.class);
         when(freeTier.tryConsumeFreeTier(anyLong(), any())).thenReturn(true);
-        LlmClient client = mock(LlmClient.class);
-        when(client.complete(any())).thenReturn(new com.interviewme.common.dto.ai.LlmResponse(raw, 100, 5L));
-
-        LinkedInDraftService service = new LinkedInDraftService(drafts, profiles, client, freeTier,
+        LinkedInDraftService service = new LinkedInDraftService(drafts, profiles,
+                LinkedInAssistantConfig.create(router(raw)), freeTier,
                 mock(CoinWalletService.class), new ObjectMapper());
         Long previous = TenantContext.getTenantId();
         TenantContext.setTenantId(TENANT_ID);
@@ -144,16 +143,8 @@ public final class StructuredFixtures {
 
     private static LlmRouterService router(String raw) {
         LlmRouterService router = mock(LlmRouterService.class);
-        var stub = when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
-                nullable(String.class), nullable(String.class), nullable(String.class), any()));
-        if (raw == null) {
-            stub.thenThrow(new LlmUnavailableException("AI service temporarily unavailable"));
-        } else {
-            stub.thenReturn(new LlmCompletionResult(
-                    new LlmRequest("system", List.of(), 800, 0.3),
-                    new LlmResponse(raw, 100, 20, 120, "contract", "contract-model", 5L),
-                    LlmSource.PLATFORM_PROXY));
-        }
+        when(router.chatModel(nullable(String.class), nullable(String.class))).thenReturn(
+                ScriptedChatModel.of(raw, new LlmUnavailableException("AI service temporarily unavailable")));
         return router;
     }
 }

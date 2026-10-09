@@ -2,9 +2,10 @@ package com.interviewme.graph;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.dto.skill.SkillDto;
+import com.interviewme.lc4j.structured.SkillExtractionAssistant;
+import com.interviewme.lc4j.structured.StructuredCalls;
 import com.interviewme.model.Skill;
 import com.interviewme.repository.SkillRepository;
 import lombok.RequiredArgsConstructor;
@@ -96,10 +97,11 @@ public class SkillExtractionService {
         try {
             // Spec 053 C-006 — audited call with its own request kind (was the deprecated
             // complete(..), which recorded these rows as UNSPECIFIED).
-            var response = llmRouterService.completeWithRequestAudited(tenantId, null, "SKILL_EXTRACTION",
-                    null, null, SYSTEM_PROMPT, List.of(new LlmChatMessage("user", truncated))).response();
-
-            String content = response.content();
+            // Spec 053 L-062 — a LangChain4j AiServices call over the routed platform model.
+            String content = StructuredCalls.assistant(SkillExtractionAssistant.class,
+                            StructuredCalls.attributed(llmRouterService.chatModel(null, null), tenantId, null,
+                                    "SKILL_EXTRACTION"))
+                    .extract(SYSTEM_PROMPT, truncated);
             log.debug("LLM extraction raw response: {}", content);
 
             Matcher matcher = JSON_ARRAY.matcher(content);
