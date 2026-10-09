@@ -24,7 +24,8 @@ class ByokModelSpecTest {
     @Test
     void factoryRejectsUnknownProvider() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
-                new ByokLlmClientFactory().build(ByokModelSpec.of("nope", null, "m", "k")))
+                com.interviewme.aichat.lc4j.byok.ByokChatModelFactory.create(
+                        ByokModelSpec.of("nope", null, "m", "k"), java.util.List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

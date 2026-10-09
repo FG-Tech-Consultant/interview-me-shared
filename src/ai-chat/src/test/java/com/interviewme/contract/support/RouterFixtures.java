@@ -1,8 +1,13 @@
 package com.interviewme.contract.support;
 
-import com.interviewme.aichat.client.LlmClientRegistry;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.event.LlmProviderFailureEvent;
+import com.interviewme.aichat.lc4j.byok.ByokModelCache;
+import com.interviewme.aichat.lc4j.fake.FakeChatModel;
+import com.interviewme.aichat.lc4j.model.ChatModelRegistry;
+import com.interviewme.aichat.lc4j.model.ChatModelRegistryConfig;
+import com.interviewme.aichat.lc4j.routing.RoutingChatModel;
+import com.interviewme.aichat.lc4j.routing.UsageTrackingChatModelListener;
 import com.interviewme.aichat.model.LlmUsageEvent;
 import com.interviewme.aichat.repository.LlmUsageEventRepository;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
@@ -14,7 +19,6 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -31,8 +35,12 @@ import static org.mockito.Mockito.when;
  * <p>The public API of this class (method names, signatures, the nested types) is part of
  * the contract and must stay the same on every branch; only the bodies change.
  *
- * <p>main: the hand-rolled {@code OpenAiCompatibleLlmClient} registered as an extra
- * provider; the real {@code LlmUsageTrackingService} over a capturing repository mock.
+ * <p>impl/langchain4j: the real wiring of this branch — a LangChain4j {@code OpenAiChatModel}
+ * registered as an extra provider by {@link ChatModelRegistryConfig#build}, the
+ * {@link RoutingChatModel} (with the {@link FakeChatModel} it swaps in for the chaos harness), the
+ * {@link UsageTrackingChatModelListener} on every model, and the real
+ * {@code LlmUsageTrackingService} over a capturing repository mock. The provider model talks real
+ * HTTP to the stub, so LangChain4j's own client and exception mapping are what the contract sees.
  */
 public final class RouterFixtures {
 
@@ -105,10 +113,12 @@ public final class RouterFixtures {
         LlmUsageTrackingService tracking = new LlmUsageTrackingService(repo, new LlmPricingService(props), meters);
 
         List<LlmProviderFailureEvent> failures = new CopyOnWriteArrayList<>();
-        LlmClientRegistry registry = new LlmClientRegistry(Map.of(), props);
-        LlmRouterService router = new LlmRouterService(registry, props, tracking, event -> {
+        UsageTrackingChatModelListener listener = new UsageTrackingChatModelListener(tracking);
+        ChatModelRegistry registry = ChatModelRegistryConfig.build(List.of(), props, listener);
+        RoutingChatModel routing = new RoutingChatModel(registry, props, event -> {
             if (event instanceof LlmProviderFailureEvent f) failures.add(f);
-        }, 4, 10_000L);
+        }, new FakeChatModel(List.of(listener)), 4, 10_000L);
+        LlmRouterService router = new LlmRouterService(registry, props, new ByokModelCache(listener), routing);
         return new Harness(router, usage, failures);
     }
 }

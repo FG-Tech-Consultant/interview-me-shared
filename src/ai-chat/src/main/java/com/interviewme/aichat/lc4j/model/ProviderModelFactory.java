@@ -1,0 +1,94 @@
+package com.interviewme.aichat.lc4j.model;
+
+import dev.langchain4j.model.anthropic.AnthropicChatModel;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
+import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
+import dev.langchain4j.model.ollama.OllamaChatModel;
+import dev.langchain4j.model.openai.OpenAiChatModel;
+
+import java.util.List;
+
+/**
+ * Spec 053 L-004 — the one place that builds LangChain4j provider chat models, shared by the
+ * platform registry ({@link ChatModelRegistryConfig}) and BYOK
+ * ({@code lc4j.byok.ByokChatModelFactory}).
+ *
+ * <p>Every model gets the same hardening:
+ * <ul>
+ *   <li>{@link Lc4jHttpTimeouts} transport (connect 5 s / read 120 s by default);</li>
+ *   <li>{@code maxRetries(0)} — main never retried; failover is the router's job, and a retry
+ *       inside the model would multiply claude-proxy subprocesses under load;</li>
+ *   <li>{@code logRequests(false)} / {@code logResponses(false)} — prompts carry visitor text and
+ *       BYOK headers carry user keys;</li>
+ *   <li>the given listeners (the usage listener on platform and BYOK models, none on the BYOK
+ *       connection probe).</li>
+ * </ul>
+ * Per-call {@code max_tokens} / {@code temperature} / model come from the {@code ChatRequest}.
+ */
+public final class ProviderModelFactory {
+
+    /** Placeholder bearer token for keyless OpenAI-compatible endpoints (the claude-proxy). */
+    public static final String NO_KEY = "not-needed";
+
+    private ProviderModelFactory() {
+    }
+
+    /** OpenAI or any OpenAI-compatible endpoint (claude-proxy, extra providers, BYOK custom-openai). */
+    public static ChatModel openAi(String baseUrl, String apiKey, String model, List<ChatModelListener> listeners) {
+        return OpenAiChatModel.builder()
+                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
+                .baseUrl(baseUrl)
+                .apiKey(apiKey == null || apiKey.isBlank() ? NO_KEY : apiKey)
+                .modelName(model)
+                .maxRetries(0)
+                .logRequests(false)
+                .logResponses(false)
+                .listeners(listeners)
+                .build();
+    }
+
+    public static ChatModel anthropic(String baseUrl, String apiKey, String model, List<ChatModelListener> listeners) {
+        AnthropicChatModel.AnthropicChatModelBuilder builder = AnthropicChatModel.builder()
+                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
+                .apiKey(apiKey)
+                .modelName(model)
+                .maxRetries(0)
+                .logRequests(false)
+                .logResponses(false)
+                .listeners(listeners);
+        if (baseUrl != null && !baseUrl.isBlank()) {
+            builder.baseUrl(baseUrl);
+        }
+        return builder.build();
+    }
+
+    public static ChatModel gemini(String baseUrl, String apiKey, String model, List<ChatModelListener> listeners) {
+        GoogleAiGeminiChatModel.GoogleAiGeminiChatModelBuilder builder = GoogleAiGeminiChatModel.builder()
+                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
+                .apiKey(apiKey)
+                .modelName(model)
+                .maxRetries(0)
+                .logRequests(false)
+                .logResponses(false)
+                .listeners(listeners);
+        if (baseUrl != null && !baseUrl.isBlank()) {
+            builder.baseUrl(baseUrl);
+        }
+        return builder.build();
+    }
+
+    /** Ollama keeps main's {@code num_ctx=16384}. */
+    public static ChatModel ollama(String baseUrl, String model, List<ChatModelListener> listeners) {
+        return OllamaChatModel.builder()
+                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
+                .baseUrl(baseUrl)
+                .modelName(model)
+                .numCtx(16384)
+                .maxRetries(0)
+                .logRequests(false)
+                .logResponses(false)
+                .listeners(listeners)
+                .build();
+    }
+}

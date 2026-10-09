@@ -14,6 +14,8 @@ java {
 dependencyManagement {
     imports {
         mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        // Spec 053 L-001 — versions for the langchain4j-* modules :ai-chat brings in transitively.
+        mavenBom("dev.langchain4j:langchain4j-bom:1.22.0")
     }
 }
 

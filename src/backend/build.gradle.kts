@@ -14,6 +14,8 @@ java {
 dependencyManagement {
     imports {
         mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        // Spec 053 L-001 — LangChain4j branch (see ai-chat/build.gradle.kts).
+        mavenBom("dev.langchain4j:langchain4j-bom:1.22.0")
     }
 }
 
@@ -60,6 +62,12 @@ dependencies {
 
     // Hypersistence Utils for JSONB support
     implementation("io.hypersistence:hypersistence-utils-hibernate-63:3.7.0")
+
+    // Spec 053 L-001 — ai-chat applies plain `java` (no java-library api()), so the
+    // LangChain4j core types backend code uses (ChatModel, AiServices, guardrails) are
+    // declared here. Provider modules stay in ai-chat (BYOK factory lives there).
+    implementation("dev.langchain4j:langchain4j")
+    implementation("dev.langchain4j:langchain4j-core")
 
     // LadybugDB Embedded Graph Database
     implementation("com.ladybugdb:lbug:${property("ladybugDbVersion")}")

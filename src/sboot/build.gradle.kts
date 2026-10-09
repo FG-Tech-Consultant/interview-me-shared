@@ -11,6 +11,14 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
 }
 
+// Spec 053 L-001 — the Boot plugin imports the Boot BOM here implicitly; the langchain4j-* modules
+// that :ai-chat / :backend bring in transitively need their own BOM for a version.
+dependencyManagement {
+    imports {
+        mavenBom("dev.langchain4j:langchain4j-bom:1.22.0")
+    }
+}
+
 configurations {
     compileOnly {
         extendsFrom(configurations.annotationProcessor.get())
