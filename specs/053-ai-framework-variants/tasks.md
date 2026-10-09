@@ -158,7 +158,7 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
   - Only `contract/support/**` may differ between branches. Everything else under `contract/` is byte-identical.
   - Fixtures use synthetic tenants Alpha (1) and Beta (2) only. No Docker, no Spring context with a DataSource.
 
-- [ ] **C-011** [PARITY] "Branch model & replication" section in `CLAUDE.md` and `AGENTS.md`
+- [X] **C-011** [PARITY] "Branch model & replication" section in `CLAUDE.md` and `AGENTS.md`
   - Put identical text in the repo root `CLAUDE.md` and `AGENTS.md`, and a one-line pointer in `src/CLAUDE.md` / `src/AGENTS.md`.
   - Content (REQ-011):
     - the three branches and their roles;
@@ -171,7 +171,7 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
     - the data rule.
   - Done when `diff <(sed -n '/## Branch model & replication/,/^## /p' CLAUDE.md) <(sed -n '/## Branch model & replication/,/^## /p' AGENTS.md)` is empty.
 
-- [ ] **C-012** [SIMPLE] `docs/ai-frameworks/COMPARISON.md` skeleton
+- [X] **C-012** [SIMPLE] `docs/ai-frameworks/COMPARISON.md` skeleton
   - Headings:
     - Summary verdict;
     - C1–C21, each with sub-headings Files (main / lc4j / springai), Snippets, LOC & custom-vs-stock, Testability, Verdict, plus `TODO` markers;
