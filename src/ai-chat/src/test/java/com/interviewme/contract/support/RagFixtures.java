@@ -1,46 +1,43 @@
 package com.interviewme.contract.support;
 
-import com.interviewme.aichat.client.EmbeddingClient;
 import com.interviewme.aichat.config.AiProperties;
-import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.model.ContentEmbedding;
 import com.interviewme.aichat.model.ContentType;
 import com.interviewme.aichat.model.DocumentChunk;
 import com.interviewme.aichat.repository.ContentEmbeddingRepository;
 import com.interviewme.aichat.repository.DocumentChunkRepository;
-import com.interviewme.aichat.service.ContextualCompressionService;
 import com.interviewme.aichat.service.EmbeddingService;
-import com.interviewme.aichat.service.GraphRagService;
-import com.interviewme.aichat.service.HyDEService;
-import com.interviewme.aichat.service.HybridRetrievalService;
-import com.interviewme.aichat.service.LlmRouterService;
-import com.interviewme.aichat.service.MultiQueryExpander;
 import com.interviewme.aichat.service.RagService;
-import com.interviewme.aichat.service.RagasEvaluationService;
-import com.interviewme.aichat.service.ReRankingService;
+import com.interviewme.aichat.springai.rag.RagTestKit;
 import com.interviewme.contract.ContractCorpus;
 import com.interviewme.contract.ContractEmbeddings;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.Embedding;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.embedding.EmbeddingResponse;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * Spec 053 C-010 — PER-BRANCH fixture (owner on the impl branches: WP-RAG).
  *
- * <p>Builds the real {@link RagService} facade over in-memory stores. The fake
+ * <p>{@code impl/spring-ai}: the real {@link RagService} facade over the Spring AI pipeline
+ * ({@code SpringAiRagPipeline}: {@code VectorStore} adapters, BM25 + vector
+ * {@code DocumentRetriever}s, RRF joiner, re-rank post-processor, augmenter), wired by
+ * {@link RagTestKit}, over in-memory stores. The embedding model is the contract toy
+ * embedding; every LLM side-call goes to a chat model that is down.
+ *
+ * <p>The fake
  * repositories emulate what the SQL does on PostgreSQL — tenant filter, JOB_POSTING
  * exclusion, cosine threshold + top-K for the vector lanes, OR-of-terms for the lexical
  * lanes — with Java over {@link ContractCorpus} and {@link ContractEmbeddings}. On the
@@ -152,40 +149,26 @@ public final class RagFixtures {
         AiProperties props = new AiProperties();
         props.setDefaultProvider("contract");
 
-        EmbeddingClient embeddings = new EmbeddingClient() {
+        EmbeddingModel embeddings = new EmbeddingModel() {
             @Override
-            public float[] embed(String text) {
-                return ContractEmbeddings.embed(text);
+            public EmbeddingResponse call(EmbeddingRequest request) {
+                List<Embedding> out = new ArrayList<>();
+                List<String> inputs = request.getInstructions();
+                for (int i = 0; i < inputs.size(); i++) {
+                    out.add(new Embedding(ContractEmbeddings.embed(inputs.get(i)), i));
+                }
+                return new EmbeddingResponse(out);
             }
 
             @Override
-            public List<float[]> embedBatch(List<String> texts) {
-                return texts.stream().map(ContractEmbeddings::embed).toList();
+            public float[] embed(Document document) {
+                return ContractEmbeddings.embed(document.getText());
             }
         };
 
         // The LLM is down for every RAG side-call (rerank, HyDE, multi-query, compression).
-        LlmRouterService router = mock(LlmRouterService.class);
-        when(router.defaultProviderLabel()).thenReturn("contract/contract-model");
-        when(router.providerLabel(nullable(String.class))).thenReturn("contract/contract-model");
-        when(router.hasProvider(nullable(String.class))).thenReturn(false);
-        LlmUnavailableException down = new LlmUnavailableException("AI service temporarily unavailable");
-        when(router.completeWithRequest(nullable(Long.class), nullable(String.class), any())).thenThrow(down);
-        when(router.completeWithRequest(nullable(Long.class), nullable(String.class), nullable(String.class),
-                nullable(String.class), any())).thenThrow(down);
-        when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
-                nullable(String.class), nullable(String.class), nullable(String.class), any())).thenThrow(down);
-
-        GraphRagService graph = mock(GraphRagService.class);
-        when(graph.enrichWithGraphContext(anyString(), anyList()))
-                .thenReturn(new GraphRagService.GraphContext(Set.of(), Map.of(), Set.of()));
-        when(graph.buildGraphContextString(any())).thenReturn("");
-
-        HybridRetrievalService hybrid = new HybridRetrievalService(chunkRepo, ceRepo, embeddings, props);
-        return new RagService(embeddings, ceRepo, props, null, hybrid,
-                new ReRankingService(router),
-                mock(MultiQueryExpander.class), mock(HyDEService.class), graph,
-                mock(ContextualCompressionService.class), mock(RagasEvaluationService.class), router);
+        return new RagTestKit(ceRepo, chunkRepo, embeddings, RagTestKit.ScriptedChatModel.failing(), props)
+                .ragService();
     }
 
     // ── in-memory SQL emulation ─────────────────────────────────────────────
