@@ -53,7 +53,7 @@ Abreviações de caminho usadas nos trechos:
 
 Os trechos foram copiados com `git show <branch>:<caminho>` de código que compila e passa nos testes em cada branch. Linhas irrelevantes foram cortadas e marcadas com `// ...`.
 
-**Limites desta avaliação (leia antes da recomendação).** Nenhum dos dois branches foi executado contra provedores reais, contra o claude-proxy, nem implantado em DEV. Os testes com Testcontainers (tag `docker`) não rodaram neste host. O harness de guardrails da Spec 052 não foi executado. Tudo o que está aqui vem de compilação, de 1180 (LangChain4j) e 1238 (Spring AI) testes unitários e de contrato verdes, e de leitura de código.
+**Limites desta avaliação (leia antes da recomendação).** Nenhum dos dois branches foi executado contra provedores reais, contra o claude-proxy, nem implantado em DEV. Os testes com Testcontainers (tag `docker`) não rodaram neste host. O harness de guardrails da Spec 052 não foi executado. Tudo o que está aqui vem de compilação, de 1180 (LangChain4j) e 1242 (Spring AI) testes unitários e de contrato verdes, e de leitura de código.
 
 ---
 
@@ -101,7 +101,7 @@ Contagem: LangChain4j 10, Spring AI 2, empate 9.
 | Diff contra o fork em `src/` | — | 172 arquivos, +11.251 / −4.151 | 170 arquivos, +12.446 / −4.336 |
 | Arquivos adicionados / apagados / modificados | — | 108 / 27 / 36 | 104 / 28 / 38 |
 | Classes de teste adicionadas / modificadas / apagadas | — | 30 / 13 / 3 (+1 renomeada) | 30 / 15 / 4 |
-| Testes unitários + contrato (`-PexcludeDocker`) | 1029 | 1180 | 1238 |
+| Testes unitários + contrato (`-PexcludeDocker`) | 1029 | 1180 | 1242 |
 | Jars novos no bootJar | — | 12 jars, ~6,7 MB | 62 jars, ~30,5 MB (groovy, guava, protobuf, kotlin-stdlib, webflux/reactor, okhttp, google-genai…) |
 | Tamanho do bootJar | ~117 MB | ~122 MB | ~146 MB |
 
@@ -201,7 +201,7 @@ A versão Spring AI (`AC/springai/byok/ByokChatModelFactory.java`) é quase igua
 
 - **Timeouts no BYOK.** No LangChain4j o BYOK passa a ter timeouts (connect 5 s / read 120 s), porque reaproveita `ProviderModelFactory`. O Spring AI mantém a paridade: sem timeouts, como os clientes BYOK do main. É um problema latente em main e Spring AI.
 - **Gemini.** Spring AI 1.1.8 usa o SDK `google-genai` 1.37.0. O SDK funcionou sem conflito de Guava/Jackson, mas é o que traz boa parte dos ~30 MB extras.
-- **Sondagem BYOK (`ByokConnectionProbe`).** Nos dois branches ela traduz as exceções do framework de volta para `HttpClientErrorException` / `HttpServerErrorException` / `ResourceAccessException`, para que `UserLlmConfigService` mantenha os mesmos códigos de erro na UI. É um shim de compatibilidade.
+- **Sondagem BYOK (`ByokConnectionProbe`).** Nos dois branches ela traduz as exceções do framework de volta para `HttpClientErrorException` / `HttpServerErrorException` / `ResourceAccessException`, para que `UserLlmConfigService` mantenha os mesmos códigos de erro na UI. É um shim de compatibilidade. No Spring AI, o fechamento do gate 8 (C-017) também converte qualquer outro `RestClientException` (status desconhecido, corpo ilegível) em `ResourceAccessException`, e o `catch` de `testConnection` ficou igual nos dois branches.
 
 **Testes.** `ProviderModelFactory` e a fábrica BYOK são testados nos dois contra o stub HTTP do contrato (`OpenAiStubServer`). Há também testes de cache BYOK.
 
@@ -1068,7 +1068,7 @@ O `backend` declara `langchain4j` e `langchain4j-core` por conta própria, porqu
 Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
 
 - `SalarySuggestionService.parseLlmJson` / `fromEstimate` tornaram-se públicos, e `LinkedInDraftService` ganhou `parseRawDraft`, para servirem de fallback;
-- `UserLlmConfigService.testConnection` passou a capturar exceções mais específicas no LangChain4j, com os mesmos códigos de erro;
+- `UserLlmConfigService.testConnection` passou a capturar `HttpServerErrorException | ResourceAccessException` em vez de `RestClientException`, nos dois branches, com os mesmos códigos de erro;
 - `AbstractIntegrationTest` perdeu o bean morto `llmClient()`.
 
 ---
@@ -1082,7 +1082,7 @@ Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
 | Arquivos modificados | 36 | 38 |
 | Classes de teste novas / reescritas | 30 / 13 | 30 / 15 |
 | Linhas líquidas em `src/` | +7.100 | +8.110 |
-| Atrito no sync `main` → impl (C-016) | Merge sem conflito em código; conflito só em `tasks.md` (marcações de status) | Idem |
+| Atrito no sync `main` → impl (C-016) | Merge sem conflito (só docs/specs mudaram no `main`) | Merge sem conflito; o C-017 exigiu um ajuste para fechar o gate 8 (`RestClientException` em `testConnection`) |
 
 **Áreas de risco, em ordem.**
 
