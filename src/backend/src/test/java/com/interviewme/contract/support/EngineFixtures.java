@@ -9,12 +9,14 @@ import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.dto.RagOptions;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.model.RagStrategy;
+import com.interviewme.aichat.lc4j.memory.ChatMessageMemoryStore;
+import com.interviewme.aichat.lc4j.memory.ProfileChatMemoryProvider;
 import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.RagService;
 import com.interviewme.aichat.service.RagTrace;
+import com.interviewme.lc4j.chat.Lc4jProfileChatEngine;
 import com.interviewme.service.TenantSettingsService;
-import com.interviewme.service.chat.ManualProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatPromptAssembler;
 
@@ -50,8 +52,11 @@ import static org.mockito.Mockito.when;
  *
  * <p>The public API is part of the contract and must stay the same on every branch.
  *
- * <p>main: {@link ManualProfileChatEngine} over a {@link RagService} mock and an
- * {@link LlmRouterService} mock.
+ * <p>impl/langchain4j: {@link Lc4jProfileChatEngine} (AiServices assistant, LangChain4j input /
+ * output guardrails, read-only chat memory over the given repository) over a {@link RagService}
+ * mock and an {@link LlmRouterService} mock scripted at {@code completeWithRequestAudited} — the
+ * facade call the engine's per-turn {@code ChatModel} delegates to, so what is recorded is exactly
+ * the request LangChain4j built.
  */
 public final class EngineFixtures {
 
@@ -168,8 +173,9 @@ public final class EngineFixtures {
         when(settings.getAiProvider(anyLong())).thenReturn(Optional.empty());
         when(settings.getAiChatModel(anyLong())).thenReturn(Optional.empty());
 
-        ProfileChatEngine engine = new ManualProfileChatEngine(rag, router, settings, messages, new AiProperties(),
-                assembler);
+        ProfileChatMemoryProvider memory = new ProfileChatMemoryProvider(
+                new ChatMessageMemoryStore(messages, new AiProperties()));
+        ProfileChatEngine engine = new Lc4jProfileChatEngine(rag, router, settings, memory, assembler);
         return new Harness(engine, assembler, calls, queries);
     }
 }
