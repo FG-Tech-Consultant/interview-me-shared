@@ -4,7 +4,7 @@ Workspace-level guidance for any AI coding agent working on the Interview Me pla
 
 > **New here? Start at [`docs/ai/README.md`](docs/ai/README.md)** — the provider-neutral routing hub. It points you to the right doc + [golden example file](docs/ai/golden-examples.md) for your task, and to [verified, labeled commands](docs/ai/verified-commands.md) for your build/test/lint feedback loop. This `AGENTS.md` remains the canonical home for the hard rules below.
 
-> **This branch: `main`** — the manual reference implementation (hand-rolled AI plumbing). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+> **This branch: `impl/spring-ai`** — the Spring AI implementation of the AI plumbing (forked from `main` at C-014; merge `main` in, never rebase). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
 
 ## Projects
 
