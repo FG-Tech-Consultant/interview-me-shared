@@ -238,7 +238,7 @@ The owner rejected the 1.0.0 result: `main`'s behavior had changed with only uni
   - Kept as behavior-neutral (each checked against `git diff c40dbcf..main`): `ProfileChatEngine` / `ManualProfileChatEngine` (same step order, same warnings, same LLM call and catch scope), `ProfileChatPromptAssembler` (verbatim, golden-tested), `HistoryWindow` (same window/skip rule), `RetrievedDocument` (class move), `ByokModelSpec` + `completeWithByokModel` (same client, same model override, same source), `LlmClientAdapter` → `completeWithRequest(..).response()` (identical body), `LlmResilienceContractValidator` + `ProfileChatEngine` (keeps the same controllers flagged after the extra hop), the root-build JUnit/`docker` tag config, and the contract tests.
   - Gate: `bootJar` + FULL `test` incl. docker (wrapper) green on `main`.
 
-- [ ] **C-020** [TEST] [PARITY] Verify `main` vs `c40dbcf` with `tooling/ai-parity/` (being written concurrently): LLM payload parity, local E2E, Spec 052 eval. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy ≤ 2 concurrent requests.
+- [ ] **C-020** [TEST] [PARITY] Verify `main` vs `c40dbcf` with `tooling/ai-parity/` (being written concurrently): LLM payload parity, local E2E, Spec 052 eval. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy ≤ 2 concurrent requests; embeddings only through the `tooling/ai-parity/` cassette (ollama reached only for texts not yet recorded; live ollama check in GitHub Actions on merge / manual).
 
 - [ ] **C-021** [AI] [PARITY] Impl branches: remove the guardrail wrappers / advisors from every runtime path (L-041, S-041 superseded), drop `dimensions` from the embedding models, mirror the C-019 BYOK/telemetry reverts, then `git merge main`.
 
@@ -315,7 +315,7 @@ Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, 
   - `completeWithByokModel` uses the factory. Delete `AC/byok/ByokLlmClientFactory`.
 
 - [ ] **L-011** [AI] C5 embeddings
-  - `lc4j.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel.dimensions(768)`, using the same `ai.embedding.provider` condition.
+  - `lc4j.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (1.1.0: no `dimensions`, request identical to `c40dbcf`), using the same `ai.embedding.provider` condition.
   - `NomicPrefixEmbeddingModel(delegate, Role.QUERY | DOCUMENT)` is a decorator. Framework code uses it.
   - `lc4j.embedding.EmbeddingClientPortAdapter implements EmbeddingClient` is a **raw passthrough** with no prefix, because existing callers add their own. `EmbeddingClient` stays as a stable port so that `MatchingService`, `RagasEvaluator` and their tests stay byte-identical.
   - Delete `OllamaEmbeddingClient` and `OpenAiEmbeddingClient`.
@@ -560,7 +560,7 @@ Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, 
   - Delete `AC/byok/ByokLlmClientFactory`.
 
 - [ ] **S-011** [AI] C5 embeddings
-  - `springai.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (`OpenAiEmbeddingOptions.dimensions(768)`).
+  - `springai.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (1.1.0: no `dimensions`, request identical to `c40dbcf`).
   - The `NomicPrefix` helper is consumed later by the `VectorStore` adapter in S-020.
   - `EmbeddingClientPortAdapter implements EmbeddingClient` is a raw passthrough.
   - Delete `OllamaEmbeddingClient` and `OpenAiEmbeddingClient`.

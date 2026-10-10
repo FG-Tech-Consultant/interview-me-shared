@@ -416,6 +416,7 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
    - **local E2E**: the Playwright smoke + chat specs against a local stack of the branch (`--workers=1|2`);
    - **Spec 052 eval**: the guardrail eval on the local stack, compared with the `c40dbcf` result (no statistically meaningful regression).
    - The harness lives in `tooling/ai-parity/` (README there); artifacts in `/tmp/claude-1001/ai-parity/<label>/`. Only one local stack runs at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); the shared claude-proxy gets at most 2 concurrent requests.
+   - **Embeddings rule (owner requirement).** The test scenarios are fixed, so the embedding of a given text is always the same vector. Day-to-day runs (scenario/payload parity, local E2E, Spec 052 eval, any Gradle test) do NOT call ollama for a text already seen: embeddings go through the embedding cassette in `tooling/ai-parity/` (the record-proxy embedding layer). Only a new text (new test, new words) reaches ollama, and its vector is then appended to the cassette. The live check against real ollama runs only in GitHub Actions (on merge / manual dispatch). Gradle tests use no embedding endpoint at all (fakes / in-memory stores).
 9. **No raw provider HTTP on the impl branches.**
    - Measurement: a grep for `RestClient` in `ai-chat/.../client` and `byok/service/ByokLlmClientFactory` on the impl branches finds no provider calls.
 
@@ -455,7 +456,7 @@ Metadata keys exposed to the frameworks: `tenant_id` (Long), `content_type` (Str
 2. Reusing the existing tables through custom store adapters is preferred over stock `PgVectorEmbeddingStore` / `PgVectorStore` tables, because it keeps schema parity and the BM25 lanes. COMPARISON.md shows how the stock stores would be configured, as reference.
 3. The claude-proxy ignores `response_format`, `max_tokens` and `temperature`, and reports unreliable usage. The branches must not depend on any of them.
 4. LangChain4j's guardrail API (present since 1.1.0) is usable in 1.22.0. Any experimental status is noted in COMPARISON.md.
-5. Nothing is deployed. Runtime behavior is verified on a local stack only (local E2E, LLM payload parity, Spec 052 eval), using the shared claude-proxy and ollama read-only and under the concurrency limits above.
+5. Nothing is deployed. Runtime behavior is verified on a local stack only (local E2E, LLM payload parity, Spec 052 eval), using the shared claude-proxy read-only under the concurrency limits above, and ollama only through the embedding cassette (new texts only).
 
 ---
 

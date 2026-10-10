@@ -335,7 +335,7 @@ Notes:
 ### C5 Embeddings
 | main | LangChain4j | Spring AI |
 |---|---|---|
-| `EmbeddingClient` + `OllamaEmbeddingClient` / `OpenAiEmbeddingClient` (no `dimensions` sent); callers prepend `search_query: ` / `search_document: ` | `OllamaEmbeddingModel` / `OpenAiEmbeddingModel.builder().dimensions(768)`, selected by the same `ai.embedding.provider` condition. `NomicPrefixEmbeddingModel(delegate, Role.QUERY or DOCUMENT)` adds the prefix, so retrievers and ingestors never see raw text. | `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` with `OpenAiEmbeddingOptions.dimensions(768)`. The prefix is applied by `NomicPrefix` inside the `VectorStore` adapter (`add` → document, `similaritySearch` → query), because Spring AI's `VectorStore` embeds internally. |
+| `EmbeddingClient` + `OllamaEmbeddingClient` / `OpenAiEmbeddingClient` (no `dimensions` sent); callers prepend `search_query: ` / `search_document: ` | `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (no `dimensions`, request identical to `c40dbcf`; 1.1.0), selected by the same `ai.embedding.provider` condition. `NomicPrefixEmbeddingModel(delegate, Role.QUERY or DOCUMENT)` adds the prefix, so retrievers and ingestors never see raw text. | `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (no `dimensions`, request identical to `c40dbcf`; 1.1.0). The prefix is applied by `NomicPrefix` inside the `VectorStore` adapter (`add` → document, `similaritySearch` → query), because Spring AI's `VectorStore` embeds internally. |
 
 Gaps:
 - 1.1.0: no `dimensions` parameter on any branch. The OpenAI request must be byte-identical to `c40dbcf` (`{model, input}`); the framework models are configured not to send `dimensions`. (With a `text-embedding-3-*` model that returns 1536 dims, the `vector(768)` insert fails — that is pre-existing behavior, kept everywhere; fixing it is a separate spec for all branches.)
@@ -557,7 +557,7 @@ Parallelism inside a branch: steps 3, 4 and 7 can proceed in parallel after step
 3. **Local E2E.** Playwright smoke + chat specs against a local stack of the branch, `--workers=1` or `2`.
 4. **Spec 052 eval** on the local stack vs the `c40dbcf` result.
 
-Harness: `tooling/ai-parity/` (README there). Artifacts: `/tmp/claude-1001/ai-parity/<label>/`. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy (shared with production) at most 2 concurrent requests; ollama for embeddings. Synthetic data or the owner's public profile fixture only.
+Harness: `tooling/ai-parity/` (README there). Artifacts: `/tmp/claude-1001/ai-parity/<label>/`. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy (shared with production) at most 2 concurrent requests; embeddings through the `tooling/ai-parity/` embedding cassette (record-proxy layer): a text already seen never reaches ollama, a new text is embedded once and appended to the cassette; the live ollama check runs only in GitHub Actions on merge / manual dispatch. Synthetic data or the owner's public profile fixture only.
 
 New contract tests remain plain JUnit/Mockito tests or minimal Spring slices without a DataSource.
 
