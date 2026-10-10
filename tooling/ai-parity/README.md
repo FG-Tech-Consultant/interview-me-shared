@@ -123,6 +123,13 @@ through `cassettes/embeddings.jsonl`:
   every later variant is served that vector (the token is a meaningless id). Lookup is
   exact text first, then template; `template_hits` counts the latter. `verify` re-embeds
   the stored example. `cassette.py retemplate` folds existing exact entries into templates.
+* **Text the live model wrote.** In forward mode (E2E, eval) the real model writes some
+  embedding inputs itself — multi-query variants, HyDE passages — and they are new on
+  every run by nature. The proxy recognises them (the text equals a model output it just
+  relayed, or one of its lines without list numbering), embeds them with ollama, serves
+  the vector and does **not** store it (`generated_misses`). These are the only misses a
+  warm forward run has (~19 per full E2E run); fixed texts: 0. `cassette.py
+  drop-generated <raw logs>` removes such entries recorded before this rule.
 * **Modes** (`EMBED_MODE`, read by `stack.sh` / `record_proxy.py --embed-mode`):
 
   | Mode | Hit | Miss |
@@ -152,6 +159,27 @@ through `cassettes/embeddings.jsonl`:
   config tests that set one use unroutable placeholders (`http://ollama.invalid:11434`,
   `http://127.0.0.1:1`) and never call it. Nothing to stub there.
 * `cassette.py stats | sort | import-cache | verify` — see its docstring.
+
+## E2E against a local stack
+
+`e2e.sh` runs **every** Playwright project (setup, no-auth, flow, oauth, wave27-30, rag,
+llm-resilience, chromium) against a fresh local stack in forward mode, re-runs failures up
+to twice and writes `e2e-summary.txt` (passed / flaky / stable failures / skipped).
+Notes:
+
+* The stack enables the AI-prompts override like DEV
+  (`INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED=true`), so `e2e.sh` exports
+  `E2E_FEATURE_AI_PROMPTS_OVERRIDE=true` — the specs that branch on that flag read it.
+* Nothing in the suite needs DEV-only state: a fresh DB carries the seeded admin and
+  Sigma demo accounts the specs log in with. On the reference build every stable failure
+  is a property of the build itself (test drift or an app bug), identical on every run —
+  not of the local environment. The baseline list is in `$PARITY_OUT/baseline/
+  e2e-summary.txt`; what matters for a branch is the *difference* to it.
+* A few specs assert on the real model's wording (persona / rag-chat-quality /
+  beyond-work / job-fit dialog); they can flip between runs of the same build. Compare
+  such specs across two runs before calling a difference a regression.
+* Specs that cannot run against a local stack at all: none found. (PROD-only checks are
+  not part of this suite; `TEST_ENV=prod` must never be used — see the repo rules.)
 
 ## Stack details (`stack.sh`)
 

@@ -43,6 +43,8 @@ CLI
   cassette.py prune <raw-payload-log>...   keep only entries whose text was requested in the
                                             given runs (drops vectors of texts no test uses any
                                             more, e.g. after a prompt change altered stub text)
+  cassette.py drop-generated <forward-mode raw log>...
+                                            drop entries the live model wrote (never reused)
   cassette.py retemplate                    fold exact entries of run-unique texts into templates
   cassette.py sort                          rewrite canonically (after a manual edit)
 """
@@ -69,18 +71,47 @@ RUN_TOKEN = "<run-id>"
 # The run-unique tokens the e2e suite generates:
 #   Date.now()                    epoch millis 2020..2033, optionally + "-<random base36>"
 #   Date.now().toString(36)-rand  base36 millis (8 chars, k..p) + "-xxxx" (hiring-manager.spec)
-#   Date.now().toString(36).slice(-5) after "Public Page " (public-slug.spec)
+#   Date.now().toString(36).slice(-5) appended to a profile name (public-slug.spec:
+#                                 "Cost User qm4nn") -> "Professional Summary for <name> xxxxx:"
 #   crypto.randomUUID()
 RUN_TOKEN_RE = re.compile(
     r"\b1[6-9]\d{11}(?:[-_][a-z0-9]{2,12})?\b"
     r"|(?<=-)[k-p][0-9a-z]{7}-[0-9a-z]{4}\b"
     r"|(?<=Public Page )[0-9a-z]{5}\b"
     r"|\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+# Only in the summary text the app builds, and only an all-lowercase 5-char word right
+# before the colon (real names are capitalised).
+PROFILE_NAME_SUFFIX_RE = re.compile(r"(Professional Summary for [^:\n]*?) [0-9a-z]{5}(?=:)")
+
+
+EMBED_PREFIXES = ("search_query: ", "search_document: ", "clustering: ", "classification: ")
+_LIST_MARK_RE = re.compile(r"^\s*(?:\d+[.)]|[-*\u2022])\s+")
+
+
+def embed_body(text):
+    for p in EMBED_PREFIXES:
+        if text.startswith(p):
+            return text[len(p):]
+    return text
+
+
+def output_units(output):
+    """What an embedding input copied from a model output looks like: the whole output
+    (HyDE passage) or one of its lines without list numbering (multi-query variants)."""
+    units = {output.strip()}
+    for line in output.splitlines():
+        line = _LIST_MARK_RE.sub("", line).strip()
+        if line:
+            units.add(line)
+    return units
 
 
 def template(text):
     """The text with run-unique tokens replaced by <run-id> (== text when there are none)."""
-    return RUN_TOKEN_RE.sub(RUN_TOKEN, text) if isinstance(text, str) else text
+    if not isinstance(text, str):
+        return text
+    text = RUN_TOKEN_RE.sub(RUN_TOKEN, text)
+    return PROFILE_NAME_SUFFIX_RE.sub(lambda m: m.group(1) + " " + RUN_TOKEN, text)
 
 
 def key(model, text):
@@ -340,6 +371,32 @@ def cmd_retemplate(c, _a):
     return 0
 
 
+def cmd_drop_generated(c, a):
+    """Drop entries whose text a LIVE model wrote in the given (forward-mode) runs:
+    multi-query variants, HyDE passages... new on every run, useless to keep."""
+    units = set()
+    for log in a.logs:
+        with open(log, encoding="utf-8") as f:
+            for line in f:
+                r = json.loads(line)
+                if r.get("kind") != "chat":
+                    continue
+                resp = r.get("response") or {}
+                try:
+                    out = resp["content"] if resp.get("stream") else resp["choices"][0]["message"]["content"]
+                except Exception:
+                    continue
+                if isinstance(out, str):
+                    units |= output_units(out)
+    drop = [k for k, e in c.entries.items() if embed_body(e["text"]).strip() in units]
+    for k in drop:
+        print("  drop:", c.entries[k]["text"][:110])
+        del c.entries[k]
+    c.save()
+    print(f"dropped {len(drop)} model-generated entries; cassette now {len(c)}")
+    return 0
+
+
 def cmd_prune(c, a):
     keep = requested_keys(a.logs)
     before = len(c)
@@ -397,6 +454,8 @@ def main():
     p.add_argument("cache")
     p.add_argument("logs", nargs="+")
     p.add_argument("--ollama", default=None, help="read model digest/version for the header (no embedding calls)")
+    p = sub.add_parser("drop-generated")
+    p.add_argument("logs", nargs="+")
     p = sub.add_parser("prune")
     p.add_argument("logs", nargs="+")
     p = sub.add_parser("verify")
@@ -414,6 +473,8 @@ def main():
         return cmd_import_cache(c, a)
     if a.cmd == "retemplate":
         return cmd_retemplate(c, a)
+    if a.cmd == "drop-generated":
+        return cmd_drop_generated(c, a)
     if a.cmd == "prune":
         return cmd_prune(c, a)
     if a.cmd == "verify":

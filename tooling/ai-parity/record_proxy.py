@@ -41,6 +41,7 @@ Control API (all under /__parity/)
   GET  /__parity/stats                  counters (incl. embedding cassette hits/misses)
 """
 import argparse
+import collections
 import hashlib
 import http.client
 import json
@@ -262,7 +263,7 @@ def stub_ollama_chat(body):
 #   live    always ollama; each vector is compared with the cassette (dimension +
 #           cosine) and the drift is counted; the cassette is not modified
 
-EMBED_STATS = {"requests": 0, "texts": 0, "hits": 0, "template_hits": 0, "misses": 0, "ollama_calls": 0, "ollama_texts": 0,
+EMBED_STATS = {"requests": 0, "texts": 0, "hits": 0, "template_hits": 0, "misses": 0, "generated_misses": 0, "ollama_calls": 0, "ollama_texts": 0,
                "appended": 0, "strict_failures": 0, "live_compared": 0, "live_new": 0,
                "live_min_cosine": None, "live_drift": 0, "live_dim_mismatch": 0}
 CASSETTE = None
@@ -293,6 +294,24 @@ def _ollama_embed(model, texts, body):
     if len(vecs) != len(texts):
         return 502, {"error": "ollama returned %d vectors for %d inputs" % (len(vecs), len(texts))}, None
     return 200, None, vecs
+
+
+# Units (whole output / its lines) of recent LIVE model outputs, forward mode only, to
+# recognise embedding inputs the model wrote itself (multi-query variants, HyDE passage).
+# Stub outputs are deterministic and ARE persisted.
+MODEL_UNITS = collections.deque(maxlen=5000)
+
+
+def remember_output(content):
+    if ARGS.mode == "forward" and isinstance(content, str) and content.strip():
+        with LOCK:
+            MODEL_UNITS.extend(cassette_mod.output_units(content))
+
+
+def model_generated(text):
+    body = cassette_mod.embed_body(text).strip()
+    with LOCK:
+        return bool(body) and body in MODEL_UNITS
 
 
 def _model_meta(model):
@@ -346,11 +365,17 @@ def ollama_embed(body, legacy):
         status, err, vecs = _ollama_embed(model, [texts[i] for i in missing], body)
         if status != 200:
             return status, err, None
-        added = CASSETTE.add([(model, texts[i], vecs[j]) for j, i in enumerate(missing)], _model_meta(model))
+        # Forward mode: a text the LIVE model just wrote (multi-query variants, HyDE
+        # passage, ...) is new on every run by nature — serve it, never persist it.
+        keep = [(j, i) for j, i in enumerate(missing) if not model_generated(texts[i])]
+        _embed_stat(generated_misses=len(missing) - len(keep))
+        added = CASSETTE.add([(model, texts[i], vecs[j]) for j, i in keep], _model_meta(model))
         _embed_stat(appended=added)
         # Serve what the cassette will serve next time (float32), so a miss run and a hit
         # run give the app identical vectors.
-        vectors = [CASSETTE.lookup(model, t)[0] for t in texts]
+        for j, i in enumerate(missing):
+            v = CASSETTE.lookup(model, texts[i])[0]
+            vectors[i] = v if v is not None else [cassette_mod.shortest_f32(x) for x in vecs[j]]
     if legacy:
         resp = {"embedding": vectors[0]}
     else:
@@ -539,6 +564,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._relay_stream(rec, raw, waited)
             status, data = http_json(ARGS.upstream, "/chat/completions", body, timeout=ARGS.upstream_timeout,
                                      headers={"Authorization": self.headers.get("Authorization", "Bearer not-needed")})
+        try:
+            remember_output(data["choices"][0]["message"]["content"])
+        except Exception:
+            pass
         rec.update(status=status, response=data, upstream_ms=int((time.monotonic() - t0) * 1000),
                    queue_ms=int(waited * 1000))
         write_record(rec)
@@ -577,6 +606,7 @@ class Handler(BaseHTTPRequestHandler):
                             content.append((c.get("delta") or {}).get("content") or "")
                     except Exception:
                         pass
+            remember_output("".join(content))
             rec.update(status=r.status, response={"stream": True, "content": "".join(content)},
                        upstream_ms=int((time.monotonic() - t0) * 1000), queue_ms=int(waited * 1000))
         except Exception as e:

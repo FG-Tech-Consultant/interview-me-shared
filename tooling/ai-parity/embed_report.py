@@ -11,7 +11,7 @@ e = s.get("embed", {})
 with open(sys.argv[2], "w", encoding="utf-8") as f:
     json.dump(e, f, indent=1)
 line = (f"[stack] embeddings ({e.get('mode')}): requests={e.get('requests')} texts={e.get('texts')} "
-        f"hits={e.get('hits')} (via template {e.get('template_hits')}) misses={e.get('misses')} ollama_calls={e.get('ollama_calls')} "
+        f"hits={e.get('hits')} (via template {e.get('template_hits')}) misses={e.get('misses')} (model-generated, not stored {e.get('generated_misses')}) ollama_calls={e.get('ollama_calls')} "
         f"appended={e.get('appended')} cassette={e.get('cassette')}")
 if e.get("mode") == "strict":
     line += f" strict_failures={e.get('strict_failures')}"
