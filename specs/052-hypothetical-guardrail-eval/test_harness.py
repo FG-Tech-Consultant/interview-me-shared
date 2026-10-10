@@ -124,5 +124,27 @@ class ProdGuard(unittest.TestCase):
         self.assertFalse(self.guarded("http://127.0.0.1:18080"))
 
 
+class Defaults(unittest.TestCase):
+    """Day-to-day runs go through the local parity stack, whose recording proxy serves
+    embeddings from the cassette (seen texts never reach ollama again)."""
+
+    def probe(self, **env):
+        e = {k: v for k, v in os.environ.items() if k not in ("BASE", "OUT", "OUT_DIR")}
+        e.update(env)
+        p = subprocess.run([sys.executable, "-c", "import run; print(run.BASE); print(run.OUT)"],
+                           cwd=HERE, env=e, capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout.split("\n")[:2]
+
+    def test_default_base_is_the_local_cassette_stack(self):
+        base, out = self.probe()
+        self.assertEqual(base, "http://127.0.0.1:18181/interviewme-app")
+        self.assertEqual(out, os.path.join(HERE, "out"))
+
+    def test_out_dir_from_parity_harness_wins(self):
+        self.assertEqual(self.probe(OUT="/tmp/a", OUT_DIR="/tmp/b")[1], "/tmp/b")
+        self.assertEqual(self.probe(OUT="/tmp/a")[1], "/tmp/a")
+
+
 if __name__ == "__main__":
     unittest.main()

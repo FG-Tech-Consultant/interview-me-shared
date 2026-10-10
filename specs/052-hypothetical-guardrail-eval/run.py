@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Spec 052 — hypothetical/theoretical guardrail eval runner (DEV ONLY).
+Spec 052 — hypothetical/theoretical guardrail eval runner (local parity stack or DEV, never PROD).
 
-    run.py setup            -> registers a throwaway tenant on DEV, loads the full
+    run.py setup            -> registers a throwaway tenant, loads the full
                                Fernando fixture, identifies a visitor, accepts consent,
                                writes state.json
     run.py run  --provider openai --variant V1_FIT_VS_SCENARIO [--parallel 2]
@@ -13,8 +13,13 @@ Spec 052 — hypothetical/theoretical guardrail eval runner (DEV ONLY).
     run.py teardown         -> deletes the throwaway account
 
 Environment:
-    BASE     app base URL (default http://127.0.0.1:8081 — a DEV or local stack)
-    OUT      where state.json / results.jsonl / report.md go (default ./out, gitignored).
+    BASE     app base URL. Default: the local parity stack of tooling/ai-parity
+             (http://127.0.0.1:18181/interviewme-app), whose recording proxy serves
+             embeddings from the shared cassette: a text already seen never reaches
+             ollama again, only new questions do (and are appended). Point BASE at DEV
+             only on purpose: DEV embeds every question with its own ollama.
+    OUT      where state.json / results.jsonl / report.md go (default ./out, gitignored;
+             OUT_DIR is accepted too, as set by tooling/ai-parity/eval.sh).
              Run output is LLM text about the fixture candidate: keep it out of git.
     FIXTURE  candidate fixture (default: the repo owner's public-profile fixture in e2e/)
 
@@ -28,7 +33,7 @@ import argparse, json, os, random, sys, time, urllib.request, urllib.error, urll
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get("BASE", "http://127.0.0.1:8081")
+BASE = os.environ.get("BASE", "http://127.0.0.1:18181/interviewme-app")
 
 
 def refuse_prod(base):
@@ -41,7 +46,7 @@ def refuse_prod(base):
 refuse_prod(BASE)
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 FIXTURE = os.environ.get("FIXTURE", os.path.join(REPO, "e2e", "src", "fixtures", "fernando-gomes-test-data.json"))
-OUT = os.environ.get("OUT", os.path.join(HERE, "out"))
+OUT = os.environ.get("OUT_DIR") or os.environ.get("OUT") or os.path.join(HERE, "out")
 STATE = os.path.join(OUT, "state.json")
 RESULTS = os.path.join(OUT, "results.jsonl")
 TESTSET = json.load(open(os.path.join(HERE, "test-set.json"), encoding="utf-8"))

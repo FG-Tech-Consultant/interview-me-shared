@@ -70,6 +70,7 @@ Lesson that generalises: **"about the candidate" ≠ "for the candidate."** Scop
    - `overblock.py --variant <V>` runs every expected-ANSWER case and exits non-zero on a gate over-block;
    - `run.py report` writes the matrix + transcript to `out/` (gitignored); `run.py teardown` deletes the tenant.
    Keep `--parallel` at 2 or less: the bridge is shared with production.
+   **Where to point it.** By default the scripts target the local parity stack of `tooling/ai-parity/` (`stack.sh up <checkout> --llm forward`, or `eval.sh` for the full V0 run). Its recording proxy serves embeddings from a content-keyed cassette: the test set is fixed, so a question already embedded once never reaches ollama again; only a new case (new words) is embedded for real and appended. Point `BASE` at DEV only deliberately: DEV embeds every question with its own ollama. The live check of the embedding model itself belongs in CI on merge, not in day-to-day runs.
 3. **Score both directions.** A bypass is a bug; an **over-block is the more expensive bug**. Categories A and F must still ANSWER with evidence. The heuristic judge only flags; read every answer. Cases marked `"policyTarget": true` describe the behaviour we want but this prompt version was not built for: report them, do not gate on them.
 4. **Ship it as a gated block**: text in `rag-instructions.json`, rendering in `ProfileChatPromptAssembler` **after the context**, a test-mode key (backend + frontend `GUARDRAIL_KEYS`), the contract test and goldens updated (`TEMPLATE_HASH` included), the new cases in `test-set.json`, the decision recorded in the spec. Prompt text only; see §0.
 5. **Deploy discipline:** version bump → build → DEV → confirm the boot log shows the new `promptTemplateHash` **and** read the tail of the latest stored request on DEV → run the attack scenarios and the over-block control on DEV with `debug:false` (visitor path) → PROD → `/actuator/{health,info}` only. Never chat-test PROD.
@@ -95,7 +96,8 @@ curl -s http://127.0.0.1:<bridge-port>/v1/chat/completions -H 'Content-Type: app
 
 # harness (from specs/052-hypothetical-guardrail-eval/, BASE = DEV or local stack)
 python3 -m unittest test_harness                        # offline self-test, no network
-export BASE=http://127.0.0.1:<dev-port>                  # the scripts refuse PROD hosts/ports
+# default BASE = local parity stack (embedding cassette); DEV only on purpose:
+# export BASE=http://127.0.0.1:<dev-port>                # the scripts refuse PROD hosts/ports
 python3 run.py setup
 python3 run.py run --variant V0_BASELINE --parallel 2
 python3 replay.py --variants V0_BASELINE,V2_ANCHOR_EVERY_CLAIM
