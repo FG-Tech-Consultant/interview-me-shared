@@ -13,7 +13,9 @@
 
 ## Executive Summary
 
-The work runs in three tracks. Track 0 lands on `main` before anything is forked: a few small refactors that create seams, the framework-agnostic contract tests, a Docker-test tag, and the shared guardrail policies (REQ-006, REQ-014). Both impl branches then fork from that commit. Tracks A (`impl/langchain4j`) and B (`impl/spring-ai`) run in parallel. Each replaces the hand-rolled plumbing behind the **same stable ports**, so `ChatService`, the controllers, the DTOs and the Liquibase changelog stay byte-identical.
+> **Revision 1.1.0 (2026-10-10, owner review).** The behavior baseline for all three branches is commit `c40dbcf`. Track 0 changed `main`'s behavior with only unit tests as evidence; that is reverted. Concretely: the shared guardrail policies (C-007 / old REQ-014) are removed from every runtime path and deleted — guardrails are prompt text only, the model validates, and the framework guardrail APIs are documented in COMPARISON.md but not wired; `ByokAwareLlmRouter.mapErrorCode` keeps the original message-text rule (a 400 stays `PROVIDER_UNREACHABLE`); BYOK client construction still fails before the provider call without marking the config FAILED; `SkillExtractionService` usage rows keep the original (unspecified) request kind; `testConnection` keeps the same caught exceptions, codes and latency measurement; the OpenAI embeddings request carries no `dimensions` parameter. Behavior-neutral seams stay (`ProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, `ByokModelSpec`, the docker tag / `-PexcludeDocker`, the contract tests). Where a framework default would change behavior, the branch bypasses it; any residual delta is listed with its reason. Verification is now: full docker suite + LLM payload parity + local E2E + Spec 052 eval, each vs `c40dbcf` (see "Verification strategy" below). Sections below that still describe the 1.0.0 design are superseded where they conflict with this note.
+
+The work runs in three tracks. Track 0 lands on `main` before anything is forked: a few small refactors that create seams, the framework-agnostic contract tests, and a Docker-test tag (REQ-006). Guardrails stay prompt-only (REQ-014, reversed in 1.1.0). Both impl branches then fork from that commit. Tracks A (`impl/langchain4j`) and B (`impl/spring-ai`) run in parallel. Each replaces the hand-rolled plumbing behind the **same stable ports**, so `ChatService`, the controllers, the DTOs and the Liquibase changelog stay byte-identical.
 
 The central design decision is to **keep the existing tables (`content_embedding`, `document_chunk`) and write custom store adapters**: `EmbeddingStore<TextSegment>` for LangChain4j and `VectorStore` for Spring AI. We do not adopt the stock `PgVectorEmbeddingStore` / `PgVectorStore` tables. There are four reasons:
 
@@ -31,7 +33,6 @@ The second decision is to **keep the public facades as the seam and change only 
   - extracted prompt-assembly and chat-engine seams;
   - shared contract tests under `com.interviewme.contract`;
   - `@Tag("docker")` exclusion;
-  - guardrail policy classes;
   - the "Branch model & replication" section in `CLAUDE.md` / `AGENTS.md`.
 - `impl/langchain4j`: LangChain4j 1.22.0 plumbing for C1–C21. It compiles and its unit suite is green.
 - `impl/spring-ai`: Spring AI 1.1.8 plumbing for C1–C21. It compiles and its unit suite is green.
@@ -50,7 +51,7 @@ The constitution is `.specify/memory/constitution.md` v2.5.0. The principle numb
 |---|---|---|---|
 | 1 | Simplicity First | Each branch uses one framework. The custom code that remains is listed in §"Stays custom". No new runtime components. | PASSED |
 | 2 | Containerization | No Dockerfile or compose change. Nothing is deployed. | N/A |
-| 3 | Modern Java | Java 21 records for `ProfilePromptFacts`, `ProfileChatOutcome` and `GuardrailVerdict` (sealed). Boot stays at 3.5.16. | PASSED |
+| 3 | Modern Java | Java 21 records for `ProfilePromptFacts`, `ProfileChatOutcome`, `ProfileChatTurn`. Boot stays at 3.5.16. | PASSED |
 | 4 | Data Sovereignty / Multi-Tenant Isolation | The store adapters require `tenant_id ==` in the filter (they throw otherwise). There are two-tenant tests on every branch (REQ-007). | PASSED |
 | 5 | AI Integration / LLM Management | The gate, failover, BYOK, usage and pricing are kept behind the unchanged facades. Framework retries are disabled. | PASSED |
 | 6 | Observability | `RagTrace` / `StageEvent` keep their names. Usage goes through `LlmUsageTrackingService.track`. `promptTemplateHash` is still the SHA of `rag-instructions.json`. | PASSED |
@@ -156,7 +157,9 @@ flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew <tasks> --no-daemon --max-
 Standard verification commands per branch:
 ```bash
 flock … ./gradlew :sboot:bootJar -x test
-flock … ./gradlew test -PexcludeDocker        # unit suite, Docker-tagged tests excluded
+sudo -n -u unando -g docker env HOME=/home/unando PATH="$PATH" \
+  flock … ./gradlew test                       # FULL suite incl. Testcontainers (the gate)
+flock … ./gradlew test -PexcludeDocker        # fast inner loop only, not a gate
 flock … ./gradlew :ai-chat:test :backend:test --tests 'com.interviewme.contract.*'
 ```
 
@@ -168,15 +171,14 @@ flock … ./gradlew :ai-chat:test :backend:test --tests 'com.interviewme.contrac
 
 | Port | Location | Kept public surface | Why it is the seam |
 |---|---|---|---|
-| `LlmRouterService` (facade) | `ai-chat/.../aichat/service/LlmRouterService.java` | `completeWithRequest(..)` x2, `completeWithRequestAudited(..)`, `providerLabel`, `defaultProviderLabel`, `hasProvider`, `getAvailableProviders`, `getDefaultModel`, plus a **new** framework-neutral `completeWithByokModel(..)` replacing `completeWithByokClient(LlmClient, ..)` (see below). The deprecated `complete(..)` is removed on all three branches in Track 0, after its one caller (`SkillExtractionService`) moves to `completeWithRequestAudited(.., "SKILL_EXTRACTION", ..)`. That is a parity-wide change and is flagged as a behavior change in COMPARISON.md. | All callers, `TenantSettingsService` and `LlmResilienceContractValidator` (simple-name match) keep working. On branches it shrinks to a facade of about 150 lines over the routing model. |
-| `ByokAwareLlmRouter` | `backend/.../byok/service/ByokAwareLlmRouter.java` | `completeForUser(..)` x3 and `userHasByok(..)`, returning `LlmCompletionResult` | Keeps the cap, tenant check and test-result recording as domain code. Only the client build and the error-code mapping change. |
+| `LlmRouterService` (facade) | `ai-chat/.../aichat/service/LlmRouterService.java` | `completeWithRequest(..)` x2, `completeWithRequestAudited(..)`, `providerLabel`, `defaultProviderLabel`, `hasProvider`, `getAvailableProviders`, `getDefaultModel`, plus a **new** framework-neutral `completeWithByokModel(..)` replacing `completeWithByokClient(LlmClient, ..)` (see below). The deprecated `complete(..)` is removed; its callers (`SkillExtractionService`, `LlmClientAdapter`) call `completeWithRequest(tenantId, system, history).response()`, which is exactly what `complete` did — no request kind, so usage rows are unchanged (1.1.0). | All callers, `TenantSettingsService` and `LlmResilienceContractValidator` (simple-name match) keep working. On branches it shrinks to a facade of about 150 lines over the routing model. |
+| `ByokAwareLlmRouter` | `backend/.../byok/service/ByokAwareLlmRouter.java` | `completeForUser(..)` x3 and `userHasByok(..)`, returning `LlmCompletionResult` | Keeps the cap, tenant check, test-result recording and the message-text error-code mapping as domain code. Only the client build moves behind `ByokModelSpec`; `ByokLlmClientFactory.preflight(spec)` keeps construction failures before the try (no FAILED record), as before. |
 | `LlmRequest` / `LlmChatMessage` / `LlmResponse` / `LlmCompletionResult` / `LlmSource` | `ai-chat/.../aichat/client/` | unchanged records | These are the audit types: `rag_audit` and `chat_message` serialise the exact `LlmRequest`. The branches convert framework messages from and to them in one mapper. |
 | `RagService` | `ai-chat/.../aichat/service/RagService.java` | `retrieveContext(..)` x3, `retrieveWithStrategy(..)` x3, `evaluateAsync(..)` | Used by `ChatService` / `ManualProfileChatEngine`, `RagEvalRunner` and test mode. On branches it delegates to the framework augmentor or advisor pipeline. |
 | `EmbeddingService` / `ChunkingService` | `ai-chat/.../aichat/service/` | `generateEmbedding`, `deleteEmbedding`, `chunkAndStore`, `deleteChunks`, `floatArrayToString` | `ContentChangedEventListener` and `ReindexWorker` stay byte-identical. The bodies become ingestor or store calls. |
 | **NEW (Track 0)** `ProfileChatEngine` | `backend/.../service/chat/ProfileChatEngine.java` | `ProfileChatOutcome answer(ProfileChatTurn turn, RagTrace trace, Consumer<StageEvent> stages)` | Holds RAG, prompt assembly, history and the LLM call extracted from `ChatService.doProcessInternal`. `ChatService` keeps billing, session, persistence and the degraded fallback, and becomes **byte-identical across branches**. Implementations: `ManualProfileChatEngine` (main), `Lc4jProfileChatEngine`, `SpringAiProfileChatEngine`. |
 | **NEW (Track 0)** `ProfileChatPromptAssembler` | `backend/.../service/chat/ProfileChatPromptAssembler.java` | `String systemPrompt(ProfilePromptFacts, String context, Set<String> disabled, String experimental)`, `List<LlmChatMessage> withTurnReminder(List<LlmChatMessage>)`, `String templateHash()` | A pure function moved out of `ChatService.buildSystemPrompt` (L553-702) and the sandwich logic (L271-294). The golden-snapshot contract test targets it. Branches re-implement the internals with `PromptTemplate`, and the output must be byte-identical. |
 | **NEW (Track 0)** `HistoryWindow` | `backend/.../service/chat/HistoryWindow.java` | `List<LlmChatMessage> select(List<ChatMessage> recent, int n, boolean freshContext, String question)` | The pure history rule: last N, FAILED skipped, `freshContext`. Branch memory stores call it, so the semantics cannot drift. |
-| **NEW (Track 0)** guardrail policies | `ai-chat/.../aichat/guardrail/policy/` | `AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy`, `NoMarkdownPolicy`, each `GuardrailVerdict check(String text)`; `GuardrailVerdict` = sealed `Pass | Block(reason, replyText) | Rewrite(newText)` | REQ-014. Pure code, identical on all branches. Main calls them manually in `ManualProfileChatEngine`; branches wrap them. |
 | **NEW (Track 0)** `StructuredOutputParsers` | `backend/.../service/ai/StructuredOutputParsers.java` | `SalarySuggestion salary(String raw)`, `AiJobDescriptionResponse jobPosting(String raw)`, `List<ExtractedSkill> skills(String raw)`, `JsonNode linkedInScore(String raw)`, `JsonNode linkedInDraft(String raw)` (judge: `ai-chat/.../eval/JudgeParsers.java`) | Centralises today's fence-strip and regex parsing on main. Contract tests pin raw string → domain object. On branches, the framework structured output must produce the same object for the same raw string (a twin test feeds the raw string through the fake model). |
 
 ### `completeWithByokClient` replacement
@@ -239,8 +241,8 @@ rag/        AugmentorRegistry (Map<RagStrategy, RetrievalAugmentor>), FallbackRe
             SystemPromptContentInjector, TracingContentRetriever (RagTrace/StageEvent decorator),
             LangChain4jRagPipeline (backs RagService)
 prompt/     RagInstructionsTemplates (PromptTemplate per block), Lc4jPromptAssemblerDelegate
-guardrail/  AntiInjectionInputGuardrail, ScopeInputGuardrail, PiiInputGuardrail,
-            PiiOutputGuardrail, NoMarkdownOutputGuardrail, IdentityOutputGuardrail (all wrap aichat.guardrail.policy.*)
+(no guardrail/ package — 1.1.0: guardrails are prompt text in prompt/; the InputGuardrail/OutputGuardrail
+            API appears only as a documentation snippet in COMPARISON.md)
 memory/     ChatMessageMemoryStore (read-only ChatMemoryStore over chat_message), ProfileChatMemoryProvider
 streaming/  TokenStreamShowcase (unwired, REQ-010)
 telemetry/  (UsageTrackingChatModelListener lives in routing/; this package holds TokenUsageAdapter)
@@ -268,8 +270,8 @@ rerank/     LlmRerankPostProcessor, CompressionPostProcessor
 rag/        AdvisorRegistry (Map<RagStrategy, RetrievalAugmentationAdvisor>), FallbackDocumentRetriever,
             SystemPromptQueryAugmenter, TracingDocumentRetriever, SpringAiRagPipeline (backs RagService)
 prompt/     RagInstructionsTemplates (PromptTemplate / SystemPromptTemplate), SpringAiPromptAssemblerDelegate
-guardrail/  GuardrailCallAdvisor (before: input policies; after: output policies), TurnReminderAdvisor,
-            SafeGuardAdvisorConfig (blocked_topics keywords)
+prompt/     (also) TurnReminderAdvisor — appends the sandwich reminder to the OUTGOING last user turn only
+(no guardrail advisor / SafeGuardAdvisor in any chain — 1.1.0; documentation snippet only)
 memory/     ChatMessageMemoryRepository (read-only ChatMemoryRepository over chat_message)
 streaming/  ChatClientStreamShowcase (unwired, REQ-010)
 telemetry/  UsageTrackingAdvisor (CallAdvisor → LlmUsageTrackingService)
@@ -281,7 +283,6 @@ In `backend`: `com.interviewme.springai.chat.SpringAiProfileChatEngine`.
 
 ### Shared on all three branches (Track 0)
 ```
-ai-chat/.../aichat/guardrail/policy/*            (REQ-014)
 backend/.../service/chat/{ProfileChatEngine, ProfileChatTurn, ProfileChatOutcome,
                           ProfileChatPromptAssembler, ProfilePromptFacts, HistoryWindow}
 backend/.../service/ai/StructuredOutputParsers
@@ -318,13 +319,13 @@ Gap: the proxy ignores `max_tokens` / `temperature` / `response_format` and repo
 | `ByokAwareLlmRouter` → `ByokLlmClientFactory` (273 lines of RestClient copies) → `router.completeWithByokClient` | `ByokAwareLlmRouter` (orchestration kept) → `router.completeWithByokModel(spec)` → `lc4j.byok.ByokChatModelFactory.create(spec)` builds `OpenAiChatModel` / `AnthropicChatModel` / `GoogleAiGeminiChatModel` `.apiKey(new String(spec.apiKey()))`, cached in `ByokModelCache` by `configHash` | Same orchestration → `springai.byok.ByokChatModelFactory` builds `OpenAiApi` / `AnthropicApi` / genai `Client` + model per spec, cached by `configHash` (heavier per build, so the cache matters more) |
 
 Notes:
-- `ByokAwareLlmRouter.mapErrorCode` switches from string matching to `LlmErrorCategory` from the classifier, identically on all branches (Track 0 change on main).
+- `ByokAwareLlmRouter.mapErrorCode` keeps the original string matching on the exception and its direct cause (1.1.0: the 1.0.0 switch to `LlmErrorCategory` changed codes, e.g. 400 → `MODEL_NOT_FOUND`, and is reverted). Framework branches must therefore surface provider failures with the same message text (`"<status> <reason>"` in the direct cause), or map them so the same code results.
 - `UserLlmConfigService.testConnection` calls `router.completeWithByokModel(spec, "ping")`.
 
 ### C4 Resilience / routing / failover / gate
 | main | LangChain4j | Spring AI |
 |---|---|---|
-| `LlmRouterService.invoke` / `completeRouted`: Semaphore(8, fair, 45 s), WRR + single-pass failover (routed path only), override → default fallback, `LlmErrorClassifier`, `LlmProviderFailureEvent`, `LlmUnavailableException` | `lc4j.routing.RoutingChatModel implements ChatModel`. `doChat(ChatRequest)`: (1) `FakeLlmHolder.current()` set → delegate to `FakeChatModel`; (2) else acquire the gate → pick a candidate (WRR) → `delegate.chat(req)`; (3) on exception: `Lc4jErrorClassifier.classify(e)` → publish the event (unless fake) → next candidate (once) → else throw `LlmUnavailableException`. Provider and model are selected from `ChatRequest.parameters().modelName()` plus `LlmCallContext.providerOverride`. | `springai.routing.RoutingChatModel implements ChatModel` with the same algorithm in `call(Prompt)`. On top of it one `ChatClient` with `defaultAdvisors(UsageTrackingAdvisor(order 0), FakeLlmAdvisor(order 10), GuardrailCallAdvisor(order 100))`. Retry is off (`NoRetry`). |
+| `LlmRouterService.invoke` / `completeRouted`: Semaphore(8, fair, 45 s), WRR + single-pass failover (routed path only), override → default fallback, `LlmErrorClassifier`, `LlmProviderFailureEvent`, `LlmUnavailableException` | `lc4j.routing.RoutingChatModel implements ChatModel`. `doChat(ChatRequest)`: (1) `FakeLlmHolder.current()` set → delegate to `FakeChatModel`; (2) else acquire the gate → pick a candidate (WRR) → `delegate.chat(req)`; (3) on exception: `Lc4jErrorClassifier.classify(e)` → publish the event (unless fake) → next candidate (once) → else throw `LlmUnavailableException`. Provider and model are selected from `ChatRequest.parameters().modelName()` plus `LlmCallContext.providerOverride`. | `springai.routing.RoutingChatModel implements ChatModel` with the same algorithm in `call(Prompt)`. On top of it one `ChatClient` with `defaultAdvisors(UsageTrackingAdvisor(order 0), FakeLlmAdvisor(order 10))` — no guardrail advisor (1.1.0). Retry is off (`NoRetry`). |
 
 Notes:
 - **LC4j classifier:** `RateLimitException` → RATE_LIMIT_QUOTA; `AuthenticationException` → AUTH; `InternalServerException` → SERVER; `TimeoutException` and `java.net.http.HttpTimeoutException` → TIMEOUT; `HttpException.statusCode()` 4xx → CLIENT; other → UNKNOWN.
@@ -337,7 +338,7 @@ Notes:
 | `EmbeddingClient` + `OllamaEmbeddingClient` / `OpenAiEmbeddingClient` (no `dimensions` sent); callers prepend `search_query: ` / `search_document: ` | `OllamaEmbeddingModel` / `OpenAiEmbeddingModel.builder().dimensions(768)`, selected by the same `ai.embedding.provider` condition. `NomicPrefixEmbeddingModel(delegate, Role.QUERY or DOCUMENT)` adds the prefix, so retrievers and ingestors never see raw text. | `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` with `OpenAiEmbeddingOptions.dimensions(768)`. The prefix is applied by `NomicPrefix` inside the `VectorStore` adapter (`add` → document, `similaritySearch` → query), because Spring AI's `VectorStore` embeds internally. |
 
 Gaps:
-- Setting `dimensions(768)` for OpenAI is a deliberate fix that would also change `main`. Main sends no `dimensions` param, so OpenAI returns 1536 dimensions and the insert into `vector(768)` fails. Track 0 adds the `dimensions` param to `OpenAiEmbeddingClient` on main too (parity rule 7).
+- 1.1.0: no `dimensions` parameter on any branch. The OpenAI request must be byte-identical to `c40dbcf` (`{model, input}`); the framework models are configured not to send `dimensions`. (With a `text-embedding-3-*` model that returns 1536 dims, the `vector(768)` insert fails — that is pre-existing behavior, kept everywhere; fixing it is a separate spec for all branches.)
 - Embedding calls stay untracked on all branches.
 
 ### C6 Ingestion / chunking
@@ -404,7 +405,7 @@ Gaps:
 ### C12 RAG orchestration + strategies + trace
 | main | LangChain4j | Spring AI |
 |---|---|---|
-| `RagService` fallback chain ADVANCED_FULL → HYBRID_GRAPH(_RERANK) → HYBRID(_RERANK) → QUERY_ROUTING / SIMPLE; `RagStrategy`, `RagOptions`, `RagTrace` / `StageEvent`; output = `--- TYPE ---` blocks + `--- Graph Context ---` + sentinel | `AugmentorRegistry` builds one `DefaultRetrievalAugmentor` per `RagStrategy`. `FallbackRetrievalAugmentor` encodes the default chain. `SystemPromptContentInjector implements ContentInjector` renders the same block string, adds `GraphRagService` context and puts it **in the system message slot** (it records it in `RagTrace`; the user message is unchanged). `TracingContentRetriever` / tracing wrappers emit `lexical`, `vector`, `multiQuery`, `hyde`, `rerank`, `graph` and `compression` stages. `LangChain4jRagPipeline.retrieve(..)` → `RagService`. | `AdvisorRegistry` builds one `RetrievalAugmentationAdvisor` per strategy (`queryTransformers`, `queryExpander`, `documentRetriever`, `documentJoiner`, `documentPostProcessors`, `queryAugmenter`). `FallbackDocumentRetriever` encodes the chain. `SystemPromptQueryAugmenter implements QueryAugmenter` writes the context into the advisor context (`"rag_context"`) and leaves the user text unchanged; `GuardrailCallAdvisor` / the engine places it in the system prompt. `allowEmptyContext` → the main sentinel text. `SpringAiRagPipeline` → `RagService`. |
+| `RagService` fallback chain ADVANCED_FULL → HYBRID_GRAPH(_RERANK) → HYBRID(_RERANK) → QUERY_ROUTING / SIMPLE; `RagStrategy`, `RagOptions`, `RagTrace` / `StageEvent`; output = `--- TYPE ---` blocks + `--- Graph Context ---` + sentinel | `AugmentorRegistry` builds one `DefaultRetrievalAugmentor` per `RagStrategy`. `FallbackRetrievalAugmentor` encodes the default chain. `SystemPromptContentInjector implements ContentInjector` renders the same block string, adds `GraphRagService` context and puts it **in the system message slot** (it records it in `RagTrace`; the user message is unchanged). `TracingContentRetriever` / tracing wrappers emit `lexical`, `vector`, `multiQuery`, `hyde`, `rerank`, `graph` and `compression` stages. `LangChain4jRagPipeline.retrieve(..)` → `RagService`. | `AdvisorRegistry` builds one `RetrievalAugmentationAdvisor` per strategy (`queryTransformers`, `queryExpander`, `documentRetriever`, `documentJoiner`, `documentPostProcessors`, `queryAugmenter`). `FallbackDocumentRetriever` encodes the chain. `SystemPromptQueryAugmenter implements QueryAugmenter` writes the context into the advisor context (`"rag_context"`) and leaves the user text unchanged; the engine places it in the system prompt. `allowEmptyContext` → the main sentinel text. `SpringAiRagPipeline` → `RagService`. |
 
 Gaps:
 - Both frameworks inject context into the **user** message by default (`DefaultContentInjector`, `ContextualQueryAugmenter`). Both branches replace that, because prompt position is load-bearing behind the claude-proxy.
@@ -422,11 +423,11 @@ Notes:
 ### C14 Input + output guardrails
 | main | LangChain4j | Spring AI |
 |---|---|---|
-| Prompt text only, plus `JobPostingAiService.sanitizeSeedContext`. Track 0 adds `aichat.guardrail.policy.*`, called manually in `ManualProfileChatEngine` (input: anti-injection, scope, PII; output: identity, no-markdown, PII). | `@InputGuardrails({AntiInjectionInputGuardrail, ScopeInputGuardrail, PiiInputGuardrail})` and `@OutputGuardrails({IdentityOutputGuardrail, NoMarkdownOutputGuardrail, PiiOutputGuardrail})` on `ProfileChatAssistant`. Each wraps a policy: `Block` → `fatal(..)`, then the engine returns the policy's reply text; `Rewrite` → `successWith(rewritten)` (output) or a rewritten `UserMessage` (input). | `GuardrailCallAdvisor implements CallAdvisor` (order 100): before → input policies (`Block` short-circuits with a synthetic `ChatClientResponse`; `Rewrite` mutates the outgoing prompt copy); after → output policies. Plus `SafeGuardAdvisor(blocked_topics keywords, failureResponse=off_topic_response)`, but only if main has an equivalent keyword policy. Otherwise this is showcase config that is off by default. |
+| Prompt text only (`ProfileChatPromptAssembler` + sandwich reminder), plus `JobPostingAiService.sanitizeSeedContext`. No classifier / block / redaction / rewrite in the request path. | Same prompt text. `@InputGuardrails` / `@OutputGuardrails` are **documented only** (COMPARISON.md snippet showing how a rule would be wired and what it would cost), never on the runtime `ProfileChatAssistant`. | Same prompt text. A guardrail `CallAdvisor` / `SafeGuardAdvisor` is **documented only**, never in the runtime advisor chain. |
 
 Notes:
 - Sandwich reminder: on LC4j, an `InputGuardrail` rewrite is what gets stored in memory. The reminder is therefore **not** done as a guardrail. `ProfileChatAssistant` receives the history via `ProfileChatMemoryProvider`, whose store is read-only (`updateMessages` is a no-op), and the reminder is appended to the user message passed to the AiServices method. Nothing is persisted by the framework; `ChatService` persists messages exactly as on main. On Spring AI, `TurnReminderAdvisor` (order after `MessageChatMemoryAdvisor`) rewrites only the outgoing prompt, and the memory repository is read-only.
-- Spring AI has no first-class guardrail API (only `SafeGuardAdvisor` + custom advisors), and LC4j's guardrail API is young (since 1.1.0). Both facts go into COMPARISON.md.
+- Spring AI has no first-class guardrail API (only `SafeGuardAdvisor` + custom advisors), and LC4j's guardrail API is young (since 1.1.0). Both facts go into COMPARISON.md, together with the reason they are not wired: the product's design is prompt-only guardrails validated by the model (an extra classifier per turn costs tokens/latency and over-blocks legitimate recruiter questions).
 
 ### C15 Chat memory / history
 | main | LangChain4j | Spring AI |
@@ -513,14 +514,14 @@ Notes:
    - re-enable or fix the two `@Disabled` `ChatServiceTest` happy-path tests against the engine mock.
 3. `LlmRouterService`:
    - add `completeWithByokModel(ByokModelSpec, ..)`;
-   - move `SkillExtractionService` off the deprecated `complete` (`requestKind` = `SKILL_EXTRACTION`) and delete `complete`;
-   - `ByokAwareLlmRouter.mapErrorCode` uses `LlmErrorCategory`.
-4. Guardrail policies (`aichat.guardrail.policy.*`) wired manually in `ManualProfileChatEngine`.
-5. `OpenAiEmbeddingClient` sends `dimensions: 768` (parity fix, see C5).
+   - move `SkillExtractionService` / `LlmClientAdapter` off the deprecated `complete` to `completeWithRequest(..).response()` (identical call, no request kind) and delete `complete`;
+   - `ByokAwareLlmRouter.mapErrorCode` keeps the original message-text rule (1.1.0).
+4. ~~Guardrail policies wired in `ManualProfileChatEngine`~~ — removed in 1.1.0 (prompt-only).
+5. ~~`OpenAiEmbeddingClient` sends `dimensions: 768`~~ — reverted in 1.1.0 (request identical to `c40dbcf`).
 6. Validator simple names += `"ProfileChatEngine"`.
 7. Contract tests (see Testing Strategy) + `contract/support/BranchFixtures.java` (main version).
 8. The "Branch model & replication" section in `CLAUDE.md` and `AGENTS.md` (REQ-011), identical text. A COMPARISON.md skeleton with headings C1–C21 and TODO markers.
-9. Verify on main: `bootJar` + `test -PexcludeDocker` green. Commit, then create both branches from that commit (REQ-001).
+9. Verify on main: `bootJar` + FULL `test` (docker wrapper) green, then the verification strategy below vs `c40dbcf`. Commit, then create both branches from that commit (REQ-001).
 
 **Validation:**
 - [ ] `git merge-base impl/langchain4j impl/spring-ai` equals the Track 0 commit.
@@ -533,11 +534,11 @@ Order within each branch (each step compiles and keeps the unit suite green befo
 3. **C3** BYOK factory and cache; delete `ByokLlmClientFactory`.
 4. **C5/C6/C7** embedding models, prefix, store adapters, filter translator, ingestion; `EmbeddingService` / `ChunkingService` bodies.
 5. **C8/C9/C10/C11/C12** retrievers, RRF, transformers, router, rerank / compression, augmentor / advisor registry; `RagService` body. Twin reference class.
-6. **C13/C14/C15** prompt delegate, guardrail wrappers, memory, `*ProfileChatEngine`.
+6. **C13/C14/C15** prompt delegate (prompt-only guardrails), memory, `*ProfileChatEngine`.
 7. **C18/C20** structured callers; delete common `LlmClient` + `LlmClientAdapter`.
 8. **C16** showcase; **C21** health indicator source.
 9. Delete the dead `main` classes listed in the Deleted/Adapted table. A grep gate checks for raw provider HTTP (`RestClient` in `aichat/client`, `byok/service`) and must find none.
-10. Full verification: `bootJar` + `test -PexcludeDocker` + contract tests.
+10. Full verification: `bootJar` + FULL docker `test` + contract tests + the verification strategy below.
 
 Parallelism inside a branch: steps 3, 4 and 7 can proceed in parallel after step 2, as separate agents in separate worktrees of the same branch, queuing on the same lock. Steps 5 and 6 depend on 4 and 2. Tasks.md decides the split.
 
@@ -550,7 +551,15 @@ Parallelism inside a branch: steps 3, 4 and 7 can proceed in parallel after step
 
 ## Testing Strategy
 
-There is no Docker. Every new test is a plain JUnit/Mockito test or a minimal Spring slice without a DataSource.
+### Verification strategy (1.1.0 — the gate for every branch, baseline `c40dbcf`)
+1. **Full docker test suite.** `sudo -n -u unando -g docker env HOME=/home/unando PATH="$PATH" flock /tmp/claude-1001/gradle-<b>.lock ./gradlew test --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx1g` (no `-PexcludeDocker`). Every test green on `c40dbcf` is green; none deleted or `@Disabled`. Testcontainers image: `pgvector/pgvector:0.8.6-pg18-bookworm`.
+2. **LLM payload parity.** For a fixed synthetic scenario set (public profile chat incl. history, test-mode toggles, experimental block, empty context; the non-chat callers), capture the exact request bodies sent to the OpenAI-compatible endpoint and the resulting `chat_message` / `llm_usage_event` / `rag_audit` rows, and diff them against the same run on `c40dbcf`.
+3. **Local E2E.** Playwright smoke + chat specs against a local stack of the branch, `--workers=1` or `2`.
+4. **Spec 052 eval** on the local stack vs the `c40dbcf` result.
+
+Harness: `tooling/ai-parity/` (README there). Artifacts: `/tmp/claude-1001/ai-parity/<label>/`. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy (shared with production) at most 2 concurrent requests; ollama for embeddings. Synthetic data or the owner's public profile fixture only.
+
+New contract tests remain plain JUnit/Mockito tests or minimal Spring slices without a DataSource.
 
 ### Shared contract tests (byte-identical on all branches)
 Location: `src/ai-chat/src/test/java/com/interviewme/contract/` and `src/backend/src/test/java/com/interviewme/contract/`.
@@ -565,7 +574,6 @@ Location: `src/ai-chat/src/test/java/com/interviewme/contract/` and `src/backend
 | `ChatDegradedContractTest` | LLM failure → degraded `ChatResponse`, coin refunded, FAILED message saved | `ChatService` with `BranchFixtures.profileChatEngine(failing)` |
 | `UsageTrackingContractTest` | `track(..)` called once per call, with tokens normalised (bogus-proxy fixture) and the prompt hash | `BranchFixtures.scriptedRouter(..)` |
 | `StructuredOutputContractTest` | For each caller: fenced JSON, prose-wrapped JSON and garbage give the same domain object / fallback | `StructuredOutputParsers` + `BranchFixtures.structured(caller, raw)` |
-| `GuardrailPolicyContractTest` | Synthetic hostile inputs (injection, off-topic, PII) → same `GuardrailVerdict`; the rewrite is not stored in memory | policies + `BranchFixtures.profileChatEngine(scripted)` |
 
 `contract/support/BranchFixtures.java` is the **only** per-branch file in `contract/`, and it is excluded from the byte-identity check. On main it wires `FakeLlmClient` / Mockito repositories; on LC4j, `FakeChatModel` + store adapters over mocked repositories; on Spring AI, the same with its fakes. The fake repositories are in-memory implementations backed by `Map`s that emulate `findTopKBySimilarity*` with cosine in Java. This means the adapters' filter translation is exercised; only the SQL is not.
 
@@ -581,7 +589,7 @@ Location: `src/ai-chat/src/test/java/com/interviewme/contract/` and `src/backend
 - `*HybridRerankRagServiceTest`: a twin of `BasicHybridRerankRagServiceTest` (same fixture, same expected order).
 - `*RerankFallbackTest`, `*QueryTransformerTest` (multi-query, HyDE), `*QueryRoutingTest` (deterministic fake picks SKILL + PROJECT).
 - `*ChatMemoryTest`: FAILED skipped; reminder not persisted (store write is a no-op, verified via the mock).
-- `*GuardrailWiringTest`: an LC4j `InputGuardrail` fatal maps to the policy reply; the Spring AI advisor short-circuits.
+- (1.1.0) no guardrail wiring test: nothing is wired. `EngineTurnContractTest` / `SystemPromptGoldenTest` pin that the outgoing prompt and messages are untouched.
 - `*StructuredOutputTest` per caller (raw → record through the fake model).
 - `*ByokChatModelFactoryTest`: correct provider / model / baseUrl; `toString()` and the cache key do not contain the key.
 - `LlmResilienceContractValidatorBranchTest` (see C21).
@@ -647,13 +655,14 @@ Location: `src/ai-chat/src/test/java/com/interviewme/contract/` and `src/backend
 | # | Criterion | Command / check |
 |---|---|---|
 | 1 | Both branches compile | `flock /tmp/claude-1001/gradle-<b>.lock ./gradlew :sboot:bootJar -x test` → exit 0 on `impl-langchain4j`, `impl-spring-ai` |
-| 2 | Unit tests green, same exclusion | `flock … ./gradlew test -PexcludeDocker` → exit 0 on all 3; `excludeTags("docker")` identical in `src/build.gradle.kts` |
+| 2 | Full suite green incl. docker | docker wrapper + `flock … ./gradlew test` → exit 0 on all 3; every test green on `c40dbcf` still green |
 | 3 | No new Docker test | `git diff main..impl/<x> --name-only -- '*Test.java' \| xargs grep -l 'AbstractIntegrationTest\|org.testcontainers'` → empty |
 | 4 | Parity | `git diff main impl/<x> -- src/sboot/src/main/resources/db/changelog` → empty; `git diff main impl/<x> -- '*/controller/*' '*/dto/*' src/backend/src/main/java/com/interviewme/service/ChatService.java` → empty; `git diff main impl/<x> -- '*/contract/*' ':!*/contract/support/BranchFixtures.java'` → empty |
 | 5 | Concerns located | Every C1–C21 row in COMPARISON.md links an existing path; `ls src/ai-chat/src/main/java/com/interviewme/aichat/{lc4j,springai}/*` |
 | 6 | Comparison delivered | `docs/ai-frameworks/COMPARISON.md` identical on all 3 (`git diff main impl/<x> -- docs/ai-frameworks` → empty), a verdict per concern, and a data-rule grep (no real names / emails) |
 | 7 | Replication rule | `diff <(sed -n '/## Branch model & replication/,/^## /p' CLAUDE.md) <(sed -n '/## Branch model & replication/,/^## /p' AGENTS.md)` → empty, on all 3 branches |
-| 8 | No raw provider HTTP | `grep -rn "RestClient" src/ai-chat/src/main/java/com/interviewme/aichat/client src/backend/src/main/java/com/interviewme/byok/service` → empty on impl branches |
+| 8 | Behavior = `c40dbcf` | `tooling/ai-parity/` payload diff empty (or each residual delta listed with reason); local E2E green; Spec 052 eval within baseline |
+| 9 | No raw provider HTTP | `grep -rn "RestClient" src/ai-chat/src/main/java/com/interviewme/aichat/client src/backend/src/main/java/com/interviewme/byok/service` → empty on impl branches |
 
 ---
 
@@ -663,10 +672,10 @@ Location: `src/ai-chat/src/test/java/com/interviewme/contract/` and `src/backend
 - [x] Stock pgvector stores vs custom adapters → **custom adapters over the existing tables** (no schema change; BM25 lanes, NULL-embedding parents and the upsert key kept).
 - [x] Starters vs manual beans → **manual beans, non-starter modules** in both frameworks.
 - [x] Where `ChatService` changes → **once, on main (Track 0)**, by extracting `ProfileChatEngine`; afterwards it is byte-identical everywhere.
-- [x] Guardrail policies (spec Clarification 1) → added to all three branches as pure classes, wired manually on main.
+- [x] Guardrail policies (spec Clarification 1) → **1.1.0: prompt-only on all three branches**; policy classes deleted; framework guardrail APIs documented only.
 - [x] `LinkedInAnalysisService` quirks (spec Clarification 2) → kept on all branches.
-- [x] OpenAI embedding `dimensions=768` → fixed on all three branches.
-- [x] Deprecated `router.complete` → removed on all three branches (SkillExtraction gets `requestKind=SKILL_EXTRACTION`). This is a visible telemetry change on main and is listed in COMPARISON.md.
+- [x] OpenAI embedding `dimensions=768` → **1.1.0: not sent on any branch** (request identical to `c40dbcf`).
+- [x] Deprecated `router.complete` → removed; callers use the identical `completeWithRequest(..).response()` (1.1.0: no `SKILL_EXTRACTION` kind, telemetry unchanged).
 - [x] JobFit `[FIT_SCORE:]` tags → not ported to structured output, because that would change chat output.
 
 **Deferred:**
@@ -687,4 +696,4 @@ Location: `src/ai-chat/src/test/java/com/interviewme/contract/` and `src/backend
 **Ready for Implementation:** Yes. Phase 0 blocks the fork.
 **Recommended Next Command:** `/speckit.tasks`
 
-**Plan Version:** 1.0.0 · **Last Updated:** 2026-10-09
+**Plan Version:** 1.1.0 · **Last Updated:** 2026-10-10

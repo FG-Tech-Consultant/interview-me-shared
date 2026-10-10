@@ -85,7 +85,7 @@ Both `impl/*` branches fork from the same `main` commit. All three branches are 
 
 ### BRANCH PARITY RULE (normative)
 
-The three branches MUST be **functionally identical**. Only the AI plumbing differs. Concretely:
+The three branches MUST be **functionally identical**. Only the AI plumbing differs. The behavior baseline is commit `c40dbcf` (the shared snapshot before this spec): every branch, `main` included, must behave exactly like it — same prompts and messages sent to the LLM, same persistence, same error codes, same telemetry rows. Refactors and seams that keep that behavior are fine. Where a framework default would change behavior, the branch bypasses the default (custom template, augmenter, injector, etc.) instead of accepting the difference; any residual delta is listed explicitly with its reason in COMPARISON.md. Concretely:
 
 1. **Same functional behavior.** For the same inputs, with a deterministic fake model, every branch produces:
    - the same HTTP responses;
@@ -128,7 +128,7 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
 | C2 | **OpenAI-compatible proxy** (claude-proxy :3457/v1) | `OpenAiLlmClient` with a custom base URL, `OpenAiCompatibleLlmClient` | `OpenAiChatModel.builder().baseUrl(..)` | `OpenAiApi.builder().baseUrl(..)` → `OpenAiChatModel` | `.model` |
 | C3 | **BYOK (per-user key)** | `ByokAwareLlmRouter` + `ByokLlmClientFactory` (a duplicated RestClient copy) | Per-call model builders with `.apiKey(k)`. The factory is replaced; orchestration (cap, tenant check, test-result recording) is kept. | Per-call `OpenAiApi`/`AnthropicApi` + model built per call (optionally cached by user and config hash). Orchestration is kept. | `.byok` |
 | C4 | **Resilience / routing / failover / gate** | `LlmRouterService` (Semaphore gate, weighted round-robin, single-pass failover), `LlmErrorClassifier`, `LlmUnavailableException` | A routing **decorator `ChatModel`** carrying the gate, load balancing, failover and fake short-circuit. The classifier maps `dev.langchain4j.exception.*`. `maxRetries(0)`. | A routing `ChatModel`, or a custom `CallAdvisor` chain (gate / fake / usage). The classifier maps `TransientAiException` / `NonTransientAiException`. Retries are disabled (`spring.ai.retry.max-attempts=1`). | `.routing` |
-| C5 | **Embeddings** | `EmbeddingClient` (`OllamaEmbeddingClient`, `OpenAiEmbeddingClient`); callers add nomic prefixes themselves | `EmbeddingModel` (`OllamaEmbeddingModel` / `OpenAiEmbeddingModel.dimensions(768)`), with prefixes applied explicitly | `EmbeddingModel` (`OllamaEmbeddingModel` / `OpenAiEmbeddingModel` with `dimensions=768`), with prefixes applied explicitly | `.embedding` |
+| C5 | **Embeddings** | `EmbeddingClient` (`OllamaEmbeddingClient`, `OpenAiEmbeddingClient`); callers add nomic prefixes themselves. The OpenAI request body is `{model, input}` — no `dimensions` parameter. | `EmbeddingModel` (`OllamaEmbeddingModel` / `OpenAiEmbeddingModel`), prefixes applied explicitly, request identical to `main` (no `dimensions`) | `EmbeddingModel` (`OllamaEmbeddingModel` / `OpenAiEmbeddingModel`), prefixes applied explicitly, request identical to `main` (no `dimensions`) | `.embedding` |
 | C6 | **Ingestion / chunking** | `EmbeddingService` + `ChunkingService` (parents of 2000 chars / overlap 100 without embeddings, children of 500 / 50), native upsert | `DocumentSplitter` (custom parent-child) + `EmbeddingStoreIngestor` (a transformer adds tenant metadata and the `search_document:` prefix) | `DocumentTransformer` (custom parent-child `TextSplitter`) + an ETL pipeline into `VectorStore.add` | `.ingestion` |
 | C7 | **Vector retrieval with TENANT ISOLATION** | Native SQL `WHERE tenant_id=:t AND content_type <> 'JOB_POSTING'` on `content_embedding` / `document_chunk` | A custom `EmbeddingStore<TextSegment>` adapter over the existing tables, plus `EmbeddingStoreContentRetriever.dynamicFilter(q -> tenant_id == t AND content_type != JOB_POSTING)`. The tenant comes from real query metadata, never by abusing `chatMemoryId`. | A custom `VectorStore` adapter over the existing tables, plus `VectorStoreDocumentRetriever` with a `FilterExpression` (`tenant_id == t && content_type != 'JOB_POSTING'`) passed through the advisor context. | `.retrieval` |
 | C8 | **Hybrid lexical (BM25) + RRF** | `HybridRetrievalService` (4 lanes, RRF k=60, parent expansion) | A custom BM25 `ContentRetriever` (native tsquery SQL, kept) + `DefaultQueryRouter` (all lanes) + `ReciprocalRankFuser` in `DefaultContentAggregator`. Parent expansion runs as a post-step. | A custom BM25 `DocumentRetriever` (native SQL, kept) + a custom RRF `DocumentJoiner`. Parent expansion runs as a `DocumentPostProcessor`. | `.retrieval` |
@@ -137,7 +137,7 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
 | C11 | **Re-ranking / contextual compression** | `ReRankingService` (LLM as cross-encoder, regex scores, RRF fallback, `ai.rag.rerank-provider`), `ContextualCompressionService` | `ReRankingContentAggregator` with a custom LLM-backed `ScoringModel`. Compression is a custom aggregator/injector step (`CompressingQueryTransformer` compresses the query, not the documents, so it is not used for this). | Custom `DocumentPostProcessor`s for rerank and compression (Spring AI core ships no reranker) | `.rerank` |
 | C12 | **RAG orchestration + strategies + trace** | `RagService` fallback chain (ADVANCED_FULL → HYBRID_GRAPH(_RERANK) → HYBRID → QUERY_ROUTING → SIMPLE), `RagStrategy`, `RagOptions`, `RagTrace` / `StageEvent` | `DefaultRetrievalAugmentor` per `RagStrategy` (`Map<RagStrategy, RetrievalAugmentor>`), a custom `ContentInjector` keeping CONTEXT in the system prompt, and decorated components feeding `RagTrace` | `RetrievalAugmentationAdvisor` per strategy, a custom `QueryAugmenter` keeping CONTEXT in the system prompt, and components feeding `RagTrace` | `.rag` |
 | C13 | **System prompts / templates** | `rag-instructions.json` assembled by `StringBuilder` in fixed order, with Spec 045 toggles, the experimental block and a user-turn sandwich reminder. `AiPromptDefaults` / `AiPromptResolverService` for 3 wired slots. Inline prompts elsewhere. | `PromptTemplate` / `SystemMessageProvider` rendering from `rag-instructions.json` (still the source, so `promptTemplateHash` is unchanged). `@SystemMessage` on AiServices interfaces for the non-chat callers. | `PromptTemplate` / `SystemPromptTemplate` rendering from `rag-instructions.json`, plus `ChatClient.system(..)` for the non-chat callers | `.prompt` |
-| C14 | **Input + output guardrails** | Text-only (scope, blocked topics, personal data, off-topic, identity, beyond-work, anti-injection, context-only, no-markdown), `JobPostingAiService.sanitizeSeedContext` | `InputGuardrail` / `OutputGuardrail` (`@InputGuardrails` / `@OutputGuardrails`) wrapping the shared guardrail policies | A custom `CallAdvisor` (before/after) wrapping the shared guardrail policies, plus `SafeGuardAdvisor` for keyword blocking | `.guardrail` |
+| C14 | **Input + output guardrails** | Prompt text only (scope, blocked topics, personal data, off-topic, identity, beyond-work, anti-injection, context-only, no-markdown + the sandwich `user_turn_reminder`); the model validates. `JobPostingAiService.sanitizeSeedContext` | Same prompt text, rendered from `rag-instructions.json`. `InputGuardrail` / `OutputGuardrail` are **documented only** in COMPARISON.md, not wired. | Same prompt text, rendered from `rag-instructions.json`. `CallAdvisor` / `SafeGuardAdvisor` are **documented only** in COMPARISON.md, not wired. | `.prompt` (no runtime `.guardrail` package) |
 | C15 | **Chat memory / history** | Manual history window (last N, FAILED turns skipped, `freshContext`), loaded from `chat_message` | `ChatMemoryProvider` → `MessageWindowChatMemory` over a custom read-only `ChatMemoryStore` backed by `chat_message` | `MessageChatMemoryAdvisor` over a custom `ChatMemoryRepository` backed by `chat_message` | `.memory` |
 | C16 | **Streaming** | None at token level. The SSE endpoint streams `StageEvent`s, then the whole message (test mode). | Same blocking public path. Optional showcase: `StreamingChatModel` / `TokenStream` (REQ-010). | Same blocking public path. Optional showcase: `ChatClient.stream().content()` (REQ-010). | `.streaming` |
 | C17 | **Token usage / telemetry / cost** | `LlmUsageTrackingService` (REQUIRES_NEW), `LlmPricingService`, `OpenAiUsage` normalisation, `LlmUsageContext` thread-local, `PromptHash`, `TokenEstimator` | `ChatModelListener` → `LlmUsageTrackingService`, reading `TokenUsage` and keeping the `OpenAiUsage` normalisation | A `CallAdvisor` and/or `ObservationHandler` → `LlmUsageTrackingService`, reading `Usage` and keeping the normalisation | `.telemetry` |
@@ -186,15 +186,16 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
 #### Scenario 2: Compare guardrails
 
 **Actor:** Owner
-**Goal:** See how input guardrails (anti-injection, off-topic, PII) and output guardrails (candidate representation, no-markdown, PII leak) are expressed: prompt text on main, `InputGuardrail`/`OutputGuardrail` in LangChain4j, `CallAdvisor`/`SafeGuardAdvisor` in Spring AI.
+**Goal:** See how the guardrails are expressed. On all three branches they are prompt text only (the `rag-instructions.json` blocks plus the sandwich reminder) and the model is the validator; COMPARISON.md shows, as documentation, how the same rules *could* be wired with LangChain4j `InputGuardrail`/`OutputGuardrail` or Spring AI `CallAdvisor`/`SafeGuardAdvisor`, and why they are not (cost of an extra classifier per turn, over-blocking).
 
 **Steps:**
 1. Open COMPARISON.md § Guardrails.
-2. Read the per-guardrail table: where it lives, whether it can block or rewrite, whether it can re-prompt, and how it interacts with memory.
-3. Run the guardrail unit tests on each branch with synthetic hostile inputs.
+2. Read the per-guardrail table: which prompt block carries it, and what the framework API would add (block / rewrite / re-prompt) and cost.
+3. Run the system-prompt golden contract test on each branch.
 
 **Success Criteria:**
-- The same synthetic inputs yield the same verdict (pass / block / rewrite) on all three branches.
+- The system prompt and the outgoing message list are byte-identical on all three branches for the same synthetic inputs (golden test + LLM payload parity).
+- No branch blocks, classifies, redacts or rewrites anything in the request path.
 
 #### Scenario 3: Compare system prompts
 
@@ -380,16 +381,15 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
   - No real names, employers, emails or transcripts appear in the doc.
   - Every snippet compiles on its branch.
 
-**REQ-014: Shared guardrail policies (no one-branch behavior)**
-- **Description:** The guardrail rules that become code are implemented once as framework-agnostic pure policy classes (e.g. `com.interviewme.aichat.guardrail.policy.*`) present on all three branches. They cover anti-injection detection, off-topic / scope, PII redaction on input and output, candidate-representation / identity, and no-markdown. Wiring differs by branch:
-  - `main` invokes them manually in the chat orchestration;
-  - LangChain4j wraps them as `InputGuardrail` / `OutputGuardrail`;
-  - Spring AI wraps them as `CallAdvisor`s.
-
-  The prompt-text guardrails stay as they are on all branches. Any guardrail that is new behavior compared with current `main` is introduced on `main` in the same batch.
+**REQ-014: Prompt-only guardrails on all branches (REVERSED in 1.1.0)**
+- **Description:** Guardrails live ONLY as prompt text: the `rag-instructions.json` blocks assembled into the system prompt (with the Spec 045 test-mode toggles) and the sandwich `user_turn_reminder` appended to the outgoing last user turn. The model validates. This is a deliberate product decision (cost + over-blocking), so on every branch there is **no** pre-emptive blocking, input classifier, regex PII redaction or output rewriting in the request path.
+  - `main`: `ProfileChatPromptAssembler` (moved verbatim from `ChatService`) is the only guardrail surface.
+  - LangChain4j / Spring AI: the same text rendered through the framework's template mechanism. The framework guardrail APIs (`InputGuardrail` / `OutputGuardrail`; `CallAdvisor` / `SafeGuardAdvisor`) are **documented** in COMPARISON.md as the alternative, but not wired into any runtime path.
+  - The 1.0.0 "shared guardrail policies" (`com.interviewme.aichat.guardrail.policy.*`, C-007) are removed from all branches, together with their tests and the contract tests that asserted enforcement.
 - **Acceptance Criteria:**
-  - The same synthetic inputs produce the same verdicts on all branches (contract test).
-  - The guardrail rewrite of the outgoing request never persists into chat memory.
+  - No class under `com.interviewme.aichat.guardrail.policy` (or any framework guardrail/advisor that blocks or rewrites) exists in a runtime path on any branch.
+  - The system prompt golden test and the LLM payload parity run show byte-identical prompts and messages vs baseline `c40dbcf`.
+  - Trace warnings and `llm_usage_event` rows contain nothing guardrail-specific beyond what `c40dbcf` wrote (`guardrailsDisabled:*`, `experimentalGuardrail`).
 
 ---
 
@@ -397,8 +397,8 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
 
 1. **Both branches compile.**
    - Measurement: `cd src && ./gradlew :sboot:bootJar -x test` exits 0 on `impl/langchain4j` and on `impl/spring-ai`.
-2. **Unit tests are green on all three branches.**
-   - Measurement: the unit test suite exits 0 with the same set of Docker-only tests excluded on every branch. The Docker-only tests are the Testcontainers / `AbstractIntegrationTest` subclasses, `FreeTierServiceTest`, `CoinWalletServiceTest`, the BYOK integration tests, and the like. The exclusion mechanism (tag or filter) is identical on all branches and documented.
+2. **The FULL test suite is green on all three branches, Docker tests included.**
+   - Measurement: `./gradlew test` (no `-PexcludeDocker`) exits 0 on every branch, run through the docker wrapper (`sudo -n -u unando -g docker env HOME=/home/unando PATH="$PATH" ...`). Every test that passes on baseline `c40dbcf` passes; none is deleted or `@Disabled` to go green. `-PexcludeDocker` (tag `docker`) stays available as a fast inner loop only; it is not a gate. Testcontainers use the exact image tag `pgvector/pgvector:0.8.6-pg18-bookworm`.
 3. **No new test needs Docker.**
    - Measurement: no new test class extends `AbstractIntegrationTest` or imports `org.testcontainers`. Fakes and in-memory stores carry the verification.
 4. **Parity holds.**
@@ -410,7 +410,13 @@ Each concern below MUST have a clearly located implementation on each branch. Pa
    - Measurement: `docs/ai-frameworks/COMPARISON.md` exists on all branches, with a verdict per concern and an overall recommendation.
 7. **Replication rule documented.**
    - Measurement: the "Branch model & replication" section is present in `CLAUDE.md` and `AGENTS.md` on all three branches.
-8. **No raw provider HTTP on the impl branches.**
+8. **Behavior equals baseline `c40dbcf` (verification strategy).** All four are run per branch against the baseline:
+   - full docker test suite (criterion 2);
+   - **LLM payload parity**: the exact requests sent to the LLM endpoint (system prompt, messages, model, requestKind-driven usage rows) for a fixed synthetic scenario set are captured and diffed against `c40dbcf`;
+   - **local E2E**: the Playwright smoke + chat specs against a local stack of the branch (`--workers=1|2`);
+   - **Spec 052 eval**: the guardrail eval on the local stack, compared with the `c40dbcf` result (no statistically meaningful regression).
+   - The harness lives in `tooling/ai-parity/` (README there); artifacts in `/tmp/claude-1001/ai-parity/<label>/`. Only one local stack runs at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); the shared claude-proxy gets at most 2 concurrent requests.
+9. **No raw provider HTTP on the impl branches.**
    - Measurement: a grep for `RestClient` in `ai-chat/.../client` and `byok/service/ByokLlmClientFactory` on the impl branches finds no provider calls.
 
 ---
@@ -445,11 +451,11 @@ Metadata keys exposed to the frameworks: `tenant_id` (Long), `content_type` (Str
 
 ## Assumptions
 
-1. Docker / Testcontainers is unavailable to the build user. Verification relies on unit and slice tests with fake `ChatModel` / `EmbeddingModel` and in-memory or fake-repository stores. The pgvector and tsquery SQL itself is not exercised by new tests.
+1. Docker / Testcontainers is available through the docker wrapper (the build user is not in the `docker` group). New contract tests still prefer fakes and in-memory stores; the existing Testcontainers suite is part of the gate.
 2. Reusing the existing tables through custom store adapters is preferred over stock `PgVectorEmbeddingStore` / `PgVectorStore` tables, because it keeps schema parity and the BM25 lanes. COMPARISON.md shows how the stock stores would be configured, as reference.
 3. The claude-proxy ignores `response_format`, `max_tokens` and `temperature`, and reports unreliable usage. The branches must not depend on any of them.
 4. LangChain4j's guardrail API (present since 1.1.0) is usable in 1.22.0. Any experimental status is noted in COMPARISON.md.
-5. Nothing is deployed. Runtime behavior against real providers is not verified in this feature.
+5. Nothing is deployed. Runtime behavior is verified on a local stack only (local E2E, LLM payload parity, Spec 052 eval), using the shared claude-proxy and ollama read-only and under the concurrency limits above.
 
 ---
 
@@ -462,7 +468,6 @@ Metadata keys exposed to the frameworks: `tenant_id` (Long), `content_type` (Str
 5. Fixing pre-existing quirks on only one branch. This includes the client-decided test mode on the public chat, `absent_block` never being rendered, the `LlmClientAdapter` `actionType` drop and the missing profile-chat token cap. Such fixes, if wanted, are a separate spec applied to all branches.
 6. Token streaming on public endpoints.
 7. Replacing GraphRAG / LadybugDB, the RAGAS metric implementation, billing, or BYOK key encryption.
-8. Running the Testcontainers integration suite.
 9. Porting the 16 unused `AiPromptDefaults` slots beyond keeping their text. Only JOB_DESCRIPTION, LINKEDIN_POST_DRAFT and LINKEDIN_PROFILE_SCORER plus the profile chat are compared.
 
 ---
@@ -515,7 +520,7 @@ Metadata keys exposed to the frameworks: `tenant_id` (Long), `content_type` (Str
   - the multi-query and HyDE transformers;
   - query routing with a deterministic fake;
   - chat memory over a fake `chat_message` repository (FAILED skipped, reminder not stored);
-  - guardrails;
+  - prompt-only guardrails (golden prompt + reminder placement; no enforcement in the request path);
   - structured output per caller;
   - the BYOK per-call model build with no key in `toString`.
 - Twin tests `LangChain4jHybridRerankRagServiceTest` and `SpringAiHybridRerankRagServiceTest`, mirroring `BasicHybridRerankRagServiceTest`.
@@ -532,7 +537,7 @@ Metadata keys exposed to the frameworks: `tenant_id` (Long), `content_type` (Str
 
 ## Clarifications Needed
 
-1. **Shared guardrail policies (REQ-014).** Adding code-level PII / anti-injection guardrails is new behavior relative to `main`. The default in this spec is to add the policy classes to `main` too (manual wiring) to keep parity. The alternative is to keep guardrails prompt-only everywhere and have the impl branches only re-host the existing prompt blocks. Default: add them to all three.
+1. **Guardrails (REQ-014) — RESOLVED (1.1.0).** Prompt-only everywhere. The owner rejected code-level guardrails: the prompt-only design is deliberate (cost + over-blocking), and `main`'s behavior must not change. The impl branches re-host the existing prompt blocks; framework guardrail APIs are documentation only.
 2. **`LinkedInAnalysisService` tenant/requestKind on `@Async`.** The legacy adapter drops `actionType` and may lose `TenantContext` on the async thread. Default: preserve current behavior on all branches and record it as a known quirk in COMPARISON.md.
 
 ---
@@ -554,3 +559,4 @@ Metadata keys exposed to the frameworks: `tenant_id` (Long), `content_type` (Str
 | Version | Date | Changes | Author |
 |---------|------|---------|--------|
 | 1.0.0   | 2026-10-09 | Initial specification | Speckit spec writer (agent) |
+| 1.1.0   | 2026-10-10 | Owner review: behavior baseline = `c40dbcf` on all branches; REQ-014 reversed (prompt-only guardrails, framework guardrail APIs documented only, C-007 policies removed); C-006/C-008 deltas reverted; verification = full docker suite + LLM payload parity + local E2E + Spec 052 eval vs baseline (`tooling/ai-parity/`) | agent |
