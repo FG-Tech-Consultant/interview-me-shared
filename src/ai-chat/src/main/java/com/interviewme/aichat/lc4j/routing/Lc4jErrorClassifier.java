@@ -61,7 +61,10 @@ public final class Lc4jErrorClassifier {
                 || t instanceof ConnectException
                 || t instanceof UnknownHostException
                 || t instanceof UnresolvedAddressException
-                || t instanceof UnresolvedModelServerException) {
+                || t instanceof UnresolvedModelServerException
+                // main's RestClient wrapped EVERY transport IOException (reset, EOF, ...) in a
+                // ResourceAccessException, which classified as TIMEOUT
+                || t instanceof java.io.IOException) {
             return LlmErrorCategory.TIMEOUT;
         }
         if (t instanceof ModelNotFoundException || t instanceof InvalidRequestException) {

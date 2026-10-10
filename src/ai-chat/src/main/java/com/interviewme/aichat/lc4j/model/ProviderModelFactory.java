@@ -17,9 +17,8 @@ import java.util.List;
  *
  * <p>Every model gets the same hardening:
  * <ul>
- *   <li>{@link Lc4jHttpTimeouts} transport (connect 5 s / read 120 s by default); OpenAI-compatible
- *       models also get {@link OpenAiRequestShapeHttpClient} (main's request body: no
- *       {@code "stream": false});</li>
+ *   <li>{@link Lc4jHttpTimeouts} transport (connect 5 s / read 120 s by default); every model
+ *       also gets {@link RequestShapeHttpClient} (main's exact request bodies);</li>
  *   <li>{@code maxRetries(0)} — main never retried; failover is the router's job, and a retry
  *       inside the model would multiply claude-proxy subprocesses under load;</li>
  *   <li>{@code logRequests(false)} / {@code logResponses(false)} — prompts carry visitor text and
@@ -46,7 +45,7 @@ public final class ProviderModelFactory {
     public static ChatModel openAi(String baseUrl, String apiKey, String model, List<ChatModelListener> listeners,
                                    HttpClientBuilder transport) {
         return OpenAiChatModel.builder()
-                .httpClientBuilder(OpenAiRequestShapeHttpClient.wrap(transport))
+                .httpClientBuilder(RequestShapeHttpClient.wrap(transport, RequestShapeHttpClient.Flavor.OPENAI))
                 .baseUrl(baseUrl)
                 .apiKey(apiKey == null || apiKey.isBlank() ? NO_KEY : apiKey)
                 .modelName(model)
@@ -64,7 +63,7 @@ public final class ProviderModelFactory {
     public static ChatModel anthropic(String baseUrl, String apiKey, String model, List<ChatModelListener> listeners,
                                       HttpClientBuilder transport) {
         AnthropicChatModel.AnthropicChatModelBuilder builder = AnthropicChatModel.builder()
-                .httpClientBuilder(transport)
+                .httpClientBuilder(RequestShapeHttpClient.wrap(transport, RequestShapeHttpClient.Flavor.ANTHROPIC))
                 .apiKey(keyOrPlaceholder(apiKey))
                 .modelName(model)
                 .maxRetries(0)
@@ -84,7 +83,7 @@ public final class ProviderModelFactory {
     public static ChatModel gemini(String baseUrl, String apiKey, String model, List<ChatModelListener> listeners,
                                    HttpClientBuilder transport) {
         GoogleAiGeminiChatModel.GoogleAiGeminiChatModelBuilder builder = GoogleAiGeminiChatModel.builder()
-                .httpClientBuilder(transport)
+                .httpClientBuilder(RequestShapeHttpClient.wrap(transport, RequestShapeHttpClient.Flavor.GEMINI))
                 .apiKey(keyOrPlaceholder(apiKey))
                 .modelName(model)
                 .maxRetries(0)
@@ -111,7 +110,8 @@ public final class ProviderModelFactory {
     /** Ollama keeps main's {@code num_ctx=16384}. */
     public static ChatModel ollama(String baseUrl, String model, List<ChatModelListener> listeners) {
         return OllamaChatModel.builder()
-                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
+                .httpClientBuilder(RequestShapeHttpClient.wrap(Lc4jHttpTimeouts.httpClientBuilder(),
+                        RequestShapeHttpClient.Flavor.OLLAMA))
                 .baseUrl(baseUrl)
                 .modelName(model)
                 .numCtx(16384)

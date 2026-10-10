@@ -62,6 +62,9 @@ class Lc4jErrorClassifierTest {
         // what the JDK transport throws for a refused connection
         assertThat(Lc4jErrorClassifier.classify(new RuntimeException(new ConnectException("Connection refused"))))
                 .isEqualTo(LlmErrorCategory.TIMEOUT);
+        // any other transport IOException: main's ResourceAccessException → TIMEOUT
+        assertThat(Lc4jErrorClassifier.classify(new RuntimeException(new java.io.IOException("Connection reset"))))
+                .isEqualTo(LlmErrorCategory.TIMEOUT);
     }
 
     @Test
