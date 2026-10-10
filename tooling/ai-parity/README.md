@@ -199,7 +199,10 @@ requests on every run: `record_proxy.py --mode replay` answers them from
   `PARITY_LLM_REPLAY_LATENCY_MAX_MS` (5000). `0` = instant.
 * **Eval.** The spec-052 eval answers are in the cassette too: `PARITY_EVAL_LLM=replay
   ./eval.sh <label> <checkout>` runs the eval gate without a model call (misses in
-  `eval-llm-misses.jsonl`).
+  `eval-llm-misses.jsonl`). All 36 test-set cases are covered: the 29 of the recorded
+  baseline eval plus F4–F5 / H1–H5, seeded from a baseline run of those cases.
+  `PARITY_EVAL_CASES=B5,D1 ./eval.sh …` runs only the listed cases — used to re-sample a
+  case whose forward verdict disagrees with the baseline (the model is nondeterministic).
 * **Misses** (`LLM_MISS`, read by `stack.sh` / `record_proxy.py --llm-miss`):
 
   | `LLM_MISS` | Miss |
