@@ -115,6 +115,14 @@ through `cassettes/embeddings.jsonl`:
   float32 — the way ollama prints it). Entries are sorted by `(model, k)` and the file is
   rewritten whole on every addition, so the same vectors are the same bytes. Texts come
   only from repo fixtures, synthetic test data and stub answers.
+* **Run-unique texts.** Some fixed E2E tests still embed a text that changes every run:
+  the helpers put `Date.now()` (13-digit epoch millis, often with a random suffix such as
+  `-grot1`) or a UUID into names and titles (`Job Posting: Anon View Job 1791653991779 …`).
+  Such a text is stored once under its *template* (`… Job <run-id> …`, key =
+  `sha256(model + NUL + template)`) with the real example text it was embedded from;
+  every later variant is served that vector (the token is a meaningless id). Lookup is
+  exact text first, then template; `template_hits` counts the latter. `verify` re-embeds
+  the stored example. `cassette.py retemplate` folds existing exact entries into templates.
 * **Modes** (`EMBED_MODE`, read by `stack.sh` / `record_proxy.py --embed-mode`):
 
   | Mode | Hit | Miss |

@@ -262,7 +262,7 @@ def stub_ollama_chat(body):
 #   live    always ollama; each vector is compared with the cassette (dimension +
 #           cosine) and the drift is counted; the cassette is not modified
 
-EMBED_STATS = {"requests": 0, "texts": 0, "hits": 0, "misses": 0, "ollama_calls": 0, "ollama_texts": 0,
+EMBED_STATS = {"requests": 0, "texts": 0, "hits": 0, "template_hits": 0, "misses": 0, "ollama_calls": 0, "ollama_texts": 0,
                "appended": 0, "strict_failures": 0, "live_compared": 0, "live_new": 0,
                "live_min_cosine": None, "live_drift": 0, "live_dim_mismatch": 0}
 CASSETTE = None
@@ -309,10 +309,11 @@ def ollama_embed(body, legacy):
     else:
         inp = body.get("input")
         texts = inp if isinstance(inp, list) else [inp if inp is not None else ""]
-    keys = [cassette_mod.key(model, t) for t in texts]
-    vectors = [CASSETTE.get(k) for k in keys]
+    found = [CASSETTE.lookup(model, t) for t in texts]
+    vectors = [v for v, _ in found]
     missing = [i for i, v in enumerate(vectors) if v is None]
-    _embed_stat(requests=1, texts=len(texts), hits=len(texts) - len(missing), misses=len(missing))
+    _embed_stat(requests=1, texts=len(texts), hits=len(texts) - len(missing), misses=len(missing),
+                template_hits=sum(1 for _, how in found if how == "template"))
     mode = ARGS.embed_mode
     if mode == "live":
         status, err, live = _ollama_embed(model, texts, body)
@@ -349,7 +350,7 @@ def ollama_embed(body, legacy):
         _embed_stat(appended=added)
         # Serve what the cassette will serve next time (float32), so a miss run and a hit
         # run give the app identical vectors.
-        vectors = [CASSETTE.get(k) for k in keys]
+        vectors = [CASSETTE.lookup(model, t)[0] for t in texts]
     if legacy:
         resp = {"embedding": vectors[0]}
     else:

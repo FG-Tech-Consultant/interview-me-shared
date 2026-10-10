@@ -33,7 +33,13 @@ WORKERS="${PARITY_E2E_WORKERS:-2}"; (( WORKERS > 2 )) && WORKERS=2
 RERUNS="${PARITY_E2E_RERUNS:-2}"
 STARTED=0
 
-cleanup() { if [[ $STARTED == 1 ]]; then "$HERE/stack.sh" down; cp "$PARITY_STATE/embed-stats.json" "$OUT/" 2>/dev/null; fi; }
+cleanup() {
+  if [[ $STARTED == 1 ]]; then
+    "$HERE/stack.sh" down
+    cp "$PARITY_STATE/embed-stats.json" "$OUT/e2e-embed-stats.json" 2>/dev/null
+    cp "$PARITY_STATE/payloads.raw.jsonl" "$OUT/e2e-payloads.raw.jsonl" 2>/dev/null
+  fi
+}
 trap cleanup EXIT
 
 if [[ "$TARGET" == "--running" ]]; then
@@ -73,6 +79,9 @@ fi
 export BASE_URL="$PARITY_BASE/"
 export TEST_ENV=local
 export TEST_CLEANUP_API_KEY=test-cleanup-secret-key-dev
+# The stack runs with INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED=true (as DEV does);
+# the specs that depend on that flag learn it from this variable.
+export E2E_FEATURE_AI_PROMPTS_OVERRIDE=true
 unset CI
 
 run_pw() { # report-file extra-args...
@@ -92,4 +101,4 @@ for i in $(seq 1 "$RERUNS"); do
 done
 python3 "$HERE/e2e_summary.py" "$OUT" --write >/dev/null
 echo "[e2e] done in $(( $(date +%s) - start ))s"
-cat "$OUT/e2e-summary.txt" | head -40
+head -n 40 "$OUT/e2e-summary.txt"

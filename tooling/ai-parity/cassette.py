@@ -13,6 +13,18 @@ File format (tooling/ai-parity/cassettes/embeddings.jsonl, committed):
                     "models": {"nomic-embed-text": {"dim": 768, "ollama_digest": "...",
                                                     "ollama_version": "..."}}}
   line 2+  entry   {"k": "<sha256 hex>", "model": "...", "text": "...", "v": "<base64>"}
+           or, for a RUN-UNIQUE text (see below),
+                   {"k": sha256(model NUL template), "model": "...", "template": "...<run-id>...",
+                    "text": "<one real example>", "v": "<base64>"}
+
+Run-unique texts. Fixed tests still embed some texts that change on every run: the e2e
+helpers put Date.now() (13-digit epoch millis, often with a random base36 suffix, e.g.
+"Job 1791653991779" or "Fernando Gomes 1791653956146-grot1") or a UUID into names and
+titles. Such a text is stored ONCE under its template ("Job <run-id>") and every later
+run-unique variant of it is served that vector, so it never reaches ollama again. The
+token is a meaningless id, so the vector is equally valid; `text` keeps the real example
+the vector was computed from, which is what `verify` re-embeds. Lookup order: exact
+text, then template.
 
 Entries are sorted by (model, k) and the file is always rewritten whole, so the same
 set of vectors is the same file byte for byte (clean git diffs). Vectors are stored as
@@ -31,6 +43,7 @@ CLI
   cassette.py prune <raw-payload-log>...   keep only entries whose text was requested in the
                                             given runs (drops vectors of texts no test uses any
                                             more, e.g. after a prompt change altered stub text)
+  cassette.py retemplate                    fold exact entries of run-unique texts into templates
   cassette.py sort                          rewrite canonically (after a manual edit)
 """
 import argparse
@@ -48,7 +61,26 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_PATH = os.environ.get("PARITY_CASSETTE", os.path.join(HERE, "cassettes", "embeddings.jsonl"))
 HEADER_BASE = {"cassette": "ai-parity-embeddings", "format": 1, "encoding": "base64-f32le",
-               "key": "sha256(model + NUL + text)"}
+               "key": "sha256(model + NUL + text); run-unique texts: sha256(model + NUL + template)"}
+
+import re  # noqa: E402
+
+RUN_TOKEN = "<run-id>"
+# The run-unique tokens the e2e suite generates:
+#   Date.now()                    epoch millis 2020..2033, optionally + "-<random base36>"
+#   Date.now().toString(36)-rand  base36 millis (8 chars, k..p) + "-xxxx" (hiring-manager.spec)
+#   Date.now().toString(36).slice(-5) after "Public Page " (public-slug.spec)
+#   crypto.randomUUID()
+RUN_TOKEN_RE = re.compile(
+    r"\b1[6-9]\d{11}(?:[-_][a-z0-9]{2,12})?\b"
+    r"|(?<=-)[k-p][0-9a-z]{7}-[0-9a-z]{4}\b"
+    r"|(?<=Public Page )[0-9a-z]{5}\b"
+    r"|\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+
+
+def template(text):
+    """The text with run-unique tokens replaced by <run-id> (== text when there are none)."""
+    return RUN_TOKEN_RE.sub(RUN_TOKEN, text) if isinstance(text, str) else text
 
 
 def key(model, text):
@@ -130,15 +162,34 @@ class Cassette:
         e = self.entries.get(k)
         return e["text"] if e else None
 
+    def lookup(self, model, text):
+        """(vector, "exact"|"template") or (None, None)."""
+        v = self.get(key(model, text))
+        if v is not None:
+            return v, "exact"
+        t = template(text)
+        if t != text:
+            v = self.get(key(model, t))
+            if v is not None:
+                return v, "template"
+        return None, None
+
+    @staticmethod
+    def storage_key(model, text):
+        t = template(text)
+        return key(model, t), (t if t != text else None)
+
     def add(self, items, model_meta=None):
         """items: [(model, text, vector)]. Returns the number of new entries."""
         with self.lock:
             new = 0
             for model, text, vec in items:
-                k = key(model, text)
+                k, tmpl = self.storage_key(model, text)
                 if k in self.entries:
                     continue
                 self.entries[k] = {"k": k, "model": model, "text": text, "v": encode(vec)}
+                if tmpl is not None:
+                    self.entries[k]["template"] = tmpl
                 new += 1
                 m = self.header["models"].setdefault(model, {})
                 m.setdefault("dim", len(vec))
@@ -155,8 +206,11 @@ class Cassette:
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(json.dumps(self.header, sort_keys=True, ensure_ascii=False) + "\n")
             for e in sorted(self.entries.values(), key=lambda e: (e["model"], e["k"])):
-                f.write(json.dumps({"k": e["k"], "model": e["model"], "text": e["text"], "v": e["v"]},
-                                   ensure_ascii=False) + "\n")
+                out = {"k": e["k"], "model": e["model"]}
+                if e.get("template") is not None:
+                    out["template"] = e["template"]
+                out.update(text=e["text"], v=e["v"])
+                f.write(json.dumps(out, ensure_ascii=False) + "\n")
         os.replace(tmp, self.path)
 
 
@@ -256,7 +310,34 @@ def requested_keys(logs):
                 for t in (inp if isinstance(inp, list) else [inp]):
                     if isinstance(t, str):
                         keys.add(key(req.get("model"), t))
+                        keys.add(key(req.get("model"), template(t)))
     return keys
+
+
+def cmd_retemplate(c, _a):
+    """Turn exact entries of run-unique texts into template entries (one per template;
+    the example with the smallest text is kept, so the result is deterministic)."""
+    groups = {}
+    for e in list(c.entries.values()):
+        if e.get("template") is not None:
+            continue
+        k, tmpl = c.storage_key(e["model"], e["text"])
+        if tmpl is None:
+            continue
+        groups.setdefault(k, []).append(e)
+        del c.entries[e["k"]]
+    added = 0
+    for k, es in groups.items():
+        if k in c.entries:
+            continue
+        e = min(es, key=lambda x: x["text"])
+        c.entries[k] = {"k": k, "model": e["model"], "template": template(e["text"]), "text": e["text"], "v": e["v"]}
+        added += 1
+    c._decoded.clear()
+    c.save()
+    print(f"{sum(len(v) for v in groups.values())} run-unique exact entries -> {added} template entries; "
+          f"cassette now {len(c)}")
+    return 0
 
 
 def cmd_prune(c, a):
@@ -311,6 +392,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("stats")
     sub.add_parser("sort")
+    sub.add_parser("retemplate")
     p = sub.add_parser("import-cache")
     p.add_argument("cache")
     p.add_argument("logs", nargs="+")
@@ -330,6 +412,8 @@ def main():
         return 0
     if a.cmd == "import-cache":
         return cmd_import_cache(c, a)
+    if a.cmd == "retemplate":
+        return cmd_retemplate(c, a)
     if a.cmd == "prune":
         return cmd_prune(c, a)
     if a.cmd == "verify":

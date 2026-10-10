@@ -22,7 +22,13 @@ RUNPY="$REPO/specs/052-hypothetical-guardrail-eval/run.py"
 LABEL="${1:?usage: eval.sh <label> <checkout-dir>|--running}"; TARGET="${2:?checkout dir or --running}"
 OUT="$PARITY_OUT/$LABEL"; mkdir -p "$OUT"
 STARTED=0
-cleanup() { if [[ $STARTED == 1 ]]; then "$HERE/stack.sh" down; cp "$PARITY_STATE/embed-stats.json" "$OUT/" 2>/dev/null; fi; }
+cleanup() {
+  if [[ $STARTED == 1 ]]; then
+    "$HERE/stack.sh" down
+    cp "$PARITY_STATE/embed-stats.json" "$OUT/eval-embed-stats.json" 2>/dev/null
+    cp "$PARITY_STATE/payloads.raw.jsonl" "$OUT/eval-payloads.raw.jsonl" 2>/dev/null
+  fi
+}
 trap cleanup EXIT
 
 if [[ "$TARGET" != "--running" ]]; then
