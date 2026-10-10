@@ -3,16 +3,8 @@ package com.interviewme.aichat.springai.embedding;
 import com.interviewme.aichat.client.EmbeddingClient;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.springai.model.HttpTimeouts;
-import com.interviewme.aichat.springai.model.NoRetry;
-import com.interviewme.aichat.springai.model.ProviderModelFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.document.MetadataMode;
 import org.springframework.ai.embedding.EmbeddingModel;
-import org.springframework.ai.ollama.OllamaEmbeddingModel;
-import org.springframework.ai.ollama.api.OllamaApi;
-import org.springframework.ai.ollama.api.OllamaEmbeddingOptions;
-import org.springframework.ai.openai.OpenAiEmbeddingModel;
-import org.springframework.ai.openai.OpenAiEmbeddingOptions;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -24,11 +16,12 @@ import org.springframework.context.annotation.Configuration;
  * main's hand-rolled clients:
  * <ul>
  *   <li>OpenAI when {@code ai.embedding.provider != ollama} and {@code ai.openai.api-key} is
- *       set: {@code OpenAiEmbeddingModel}, no {@code dimensions} parameter (request identical
- *       to main / {@code c40dbcf}; C-008 reverted);</li>
- *   <li>otherwise Ollama when {@code ai.ollama.base-url} is set: {@code OllamaEmbeddingModel}
- *       ({@code keep_alive 10m}, as main sent).</li>
+ *       set;</li>
+ *   <li>otherwise Ollama when {@code ai.ollama.base-url} is set.</li>
  * </ul>
+ * Both are a {@link WireCompatibleEmbeddingModel}: the Spring AI {@code EmbeddingModel}
+ * contract with {@code c40dbcf}'s exact request bodies (the stock {@code OpenAiEmbeddingModel}
+ * / {@code OllamaEmbeddingModel} always send {@code input} as an array; see that class).
  * Bean order matters: the conditions are evaluated top to bottom in this class. Bean names
  * carry a {@code springAi} prefix because {@code QueryRoutingConfig} (LangChain4j, removed by
  * S-WP-RAG) still owns the name {@code ollamaEmbeddingModel}.
@@ -44,33 +37,19 @@ public class EmbeddingModelConfig {
     @Bean
     @ConditionalOnExpression("'${ai.embedding.provider:}' != 'ollama' and '${ai.openai.api-key:}' != ''")
     public EmbeddingModel springAiOpenAiEmbeddingModel(AiProperties ai) {
-        log.info("Spring AI OpenAiEmbeddingModel model={}", ai.getOpenai().getEmbeddingModel());
-        return new OpenAiEmbeddingModel(
-                ProviderModelFactory.openAiApi(ai.getOpenai().getBaseUrl(), ai.getOpenai().getApiKey(),
-                        HttpTimeouts.restClientBuilder()),
-                MetadataMode.EMBED,
-                OpenAiEmbeddingOptions.builder()
-                        .model(ai.getOpenai().getEmbeddingModel())
-                        .build(),
-                NoRetry.TEMPLATE);
+        log.info("Spring AI EmbeddingModel (OpenAI wire) model={}", ai.getOpenai().getEmbeddingModel());
+        return WireCompatibleEmbeddingModel.openAi(ai.getOpenai().getBaseUrl(), ai.getOpenai().getApiKey(),
+                ai.getOpenai().getEmbeddingModel(), HttpTimeouts.restClientBuilder());
     }
 
     @Bean
     @ConditionalOnExpression("'${ai.ollama.base-url:}' != ''")
     @ConditionalOnMissingBean(EmbeddingModel.class)
     public EmbeddingModel springAiOllamaEmbeddingModel(AiProperties ai) {
-        log.info("Spring AI OllamaEmbeddingModel base-url={} model={}",
+        log.info("Spring AI EmbeddingModel (Ollama wire) base-url={} model={}",
                 ai.getOllama().getBaseUrl(), ai.getOllama().getEmbeddingModel());
-        return OllamaEmbeddingModel.builder()
-                .ollamaApi(OllamaApi.builder()
-                        .baseUrl(ai.getOllama().getBaseUrl())
-                        .restClientBuilder(HttpTimeouts.restClientBuilder())
-                        .build())
-                .defaultOptions(OllamaEmbeddingOptions.builder()
-                        .model(ai.getOllama().getEmbeddingModel())
-                        .keepAlive("10m")
-                        .build())
-                .build();
+        return WireCompatibleEmbeddingModel.ollama(ai.getOllama().getBaseUrl(), ai.getOllama().getEmbeddingModel(),
+                HttpTimeouts.restClientBuilder());
     }
 
     @Bean

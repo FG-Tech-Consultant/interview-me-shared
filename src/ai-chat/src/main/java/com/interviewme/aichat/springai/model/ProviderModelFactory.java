@@ -31,6 +31,11 @@ import org.springframework.web.client.RestClient;
  * claude-proxy base {@code http://host:3457/v1} would become {@code /v1/v1/chat/completions}.
  *
  * <p>Every model gets {@link NoRetry#TEMPLATE}: failover belongs to {@code RoutingChatModel}.
+ *
+ * <p>Every RestClient-based model also gets a {@link MainWireBodyInterceptor}, which puts the
+ * serialised request back into main's exact body ({@code "stream": false} dropped for OpenAI and
+ * Anthropic, single text blocks as plain strings for Anthropic, no empty {@code tools} for
+ * Ollama). The Gemini model talks through the google-genai SDK and keeps the SDK's encoding.
  */
 public final class ProviderModelFactory {
 
@@ -62,7 +67,8 @@ public final class ProviderModelFactory {
     public static OpenAiChatModel openAi(String baseUrl, String apiKey, String model, ChatDefaults defaults,
                                          RestClient.Builder restClientBuilder) {
         return OpenAiChatModel.builder()
-                .openAiApi(openAiApi(baseUrl, apiKey, restClientBuilder))
+                .openAiApi(openAiApi(baseUrl, apiKey,
+                        restClientBuilder.requestInterceptor(new MainWireBodyInterceptor(ProviderKind.OPENAI_COMPATIBLE))))
                 .defaultOptions(OpenAiChatOptions.builder()
                         .model(model)
                         .maxTokens(defaults.maxTokens())
@@ -78,7 +84,7 @@ public final class ProviderModelFactory {
                 .baseUrl(baseUrl)
                 .completionsPath(ANTHROPIC_MESSAGES_PATH)
                 .apiKey(apiKey(apiKey))
-                .restClientBuilder(restClientBuilder)
+                .restClientBuilder(restClientBuilder.requestInterceptor(new MainWireBodyInterceptor(ProviderKind.ANTHROPIC)))
                 .build();
         return AnthropicChatModel.builder()
                 .anthropicApi(api)
@@ -120,7 +126,9 @@ public final class ProviderModelFactory {
 
     public static OllamaChatModel ollama(String baseUrl, String model, ChatDefaults defaults,
                                          RestClient.Builder restClientBuilder) {
-        OllamaApi api = OllamaApi.builder().baseUrl(baseUrl).restClientBuilder(restClientBuilder).build();
+        OllamaApi api = OllamaApi.builder().baseUrl(baseUrl)
+                .restClientBuilder(restClientBuilder.requestInterceptor(new MainWireBodyInterceptor(ProviderKind.OLLAMA)))
+                .build();
         return OllamaChatModel.builder()
                 .ollamaApi(api)
                 .defaultOptions(OllamaChatOptions.builder()
