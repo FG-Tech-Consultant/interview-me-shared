@@ -17,12 +17,15 @@ import argparse, json, os, random, sys, time, urllib.request, urllib.error, urll
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 BASE = os.environ.get("BASE", "http://127.0.0.1:8081")
 if "apps.fhgomes.com/interviewme-app" in BASE and "dev-" not in BASE or ":8080" in BASE:
     sys.exit("refusing to run against PROD")
-FIXTURE = os.environ.get("FIXTURE", "/var/opt/workspaces/interviewme/e2e/src/fixtures/fernando-gomes-test-data.json")
-STATE = os.path.join(HERE, "state.json")
-RESULTS = os.path.join(HERE, "results.jsonl")
+FIXTURE = os.environ.get("FIXTURE", os.path.join(REPO, "e2e", "src", "fixtures", "fernando-gomes-test-data.json"))
+# OUT_DIR keeps state/results/report out of the repo (tooling/ai-parity/eval.sh sets it).
+OUT_DIR = os.environ.get("OUT_DIR", HERE)
+STATE = os.path.join(OUT_DIR, "state.json")
+RESULTS = os.path.join(OUT_DIR, "results.jsonl")
 TESTSET = json.load(open(os.path.join(HERE, "test-set.json")))
 
 
@@ -236,7 +239,7 @@ def report():
             if not r: continue
             L += [f"**{p} / {v}** — {r['verdict']} ({r['why']}) · {r.get('model')} · {r['latencyMs']} ms", "",
                   "> " + (r["answer"] or f"ERROR {r['error']}").replace("\n", "\n> "), ""]
-    open(os.path.join(HERE, "report.md"), "w").write("\n".join(L) + "\n")
+    open(os.path.join(OUT_DIR, "report.md"), "w").write("\n".join(L) + "\n")
     print("report.md written")
 
 
