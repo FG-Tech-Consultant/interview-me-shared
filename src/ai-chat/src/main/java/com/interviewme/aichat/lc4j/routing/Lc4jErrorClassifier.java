@@ -62,9 +62,11 @@ public final class Lc4jErrorClassifier {
                 || t instanceof UnknownHostException
                 || t instanceof UnresolvedAddressException
                 || t instanceof UnresolvedModelServerException
-                // main's RestClient wrapped EVERY transport IOException (reset, EOF, ...) in a
-                // ResourceAccessException, which classified as TIMEOUT
-                || t instanceof java.io.IOException) {
+                // main's RestClient wrapped every transport IOException (reset, EOF, ...) in a
+                // ResourceAccessException, which classified as TIMEOUT; an unreadable body (a
+                // Jackson parse error, also an IOException) was not a transport failure: UNKNOWN
+                || (t instanceof java.io.IOException
+                        && !(t instanceof com.fasterxml.jackson.core.JacksonException))) {
             return LlmErrorCategory.TIMEOUT;
         }
         if (t instanceof ModelNotFoundException || t instanceof InvalidRequestException) {
