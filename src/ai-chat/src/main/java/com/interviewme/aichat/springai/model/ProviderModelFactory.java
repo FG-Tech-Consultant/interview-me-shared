@@ -17,6 +17,9 @@ import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -44,6 +47,29 @@ public final class ProviderModelFactory {
     public static final String OPENAI_EMBEDDINGS_PATH = "/embeddings";
     public static final String ANTHROPIC_MESSAGES_PATH = "/messages";
 
+    /**
+     * Defers every HTTP error to {@code RestClient}'s built-in default status handler, the one
+     * main's hand-written clients got from {@code retrieve()}: a 4xx/5xx becomes
+     * {@code HttpClientErrorException} / {@code HttpServerErrorException} (status subclass,
+     * message {@code "401 Unauthorized: <body>"}) instead of Spring AI's
+     * {@code NonTransientAiException("401 - <body>")}. Callers that read the exception (BYOK
+     * error codes, failover classification, failure events) therefore see exactly what they
+     * saw on main; e.g. a 403 still maps to {@code INVALID_API_KEY} through "Forbidden".
+     * ({@code hasError} is false, so this handler never handles anything itself; the client
+     * falls through to its default handler.)
+     */
+    static final ResponseErrorHandler MAIN_ERROR_HANDLER = new ResponseErrorHandler() {
+        @Override
+        public boolean hasError(ClientHttpResponse response) {
+            return false;
+        }
+
+        @Override
+        public void handleError(java.net.URI url, HttpMethod method, ClientHttpResponse response) {
+            // never called: hasError is always false
+        }
+    };
+
     /** Main's Ollama client always sent {@code num_ctx: 16384}. */
     static final int OLLAMA_NUM_CTX = 16_384;
 
@@ -61,6 +87,7 @@ public final class ProviderModelFactory {
                 .completionsPath(OPENAI_COMPLETIONS_PATH)
                 .embeddingsPath(OPENAI_EMBEDDINGS_PATH)
                 .restClientBuilder(restClientBuilder)
+                .responseErrorHandler(MAIN_ERROR_HANDLER)
                 .build();
     }
 
@@ -85,6 +112,7 @@ public final class ProviderModelFactory {
                 .completionsPath(ANTHROPIC_MESSAGES_PATH)
                 .apiKey(apiKey(apiKey))
                 .restClientBuilder(restClientBuilder.requestInterceptor(new MainWireBodyInterceptor(ProviderKind.ANTHROPIC)))
+                .responseErrorHandler(MAIN_ERROR_HANDLER)
                 .build();
         return AnthropicChatModel.builder()
                 .anthropicApi(api)
@@ -128,6 +156,7 @@ public final class ProviderModelFactory {
                                          RestClient.Builder restClientBuilder) {
         OllamaApi api = OllamaApi.builder().baseUrl(baseUrl)
                 .restClientBuilder(restClientBuilder.requestInterceptor(new MainWireBodyInterceptor(ProviderKind.OLLAMA)))
+                .responseErrorHandler(MAIN_ERROR_HANDLER)
                 .build();
         return OllamaChatModel.builder()
                 .ollamaApi(api)

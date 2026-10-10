@@ -78,7 +78,7 @@ class ByokRouterPathTest {
                 ByokModelSpec.of("custom-openai", stub.baseUrl(), "m", "sk-synthetic"), "sys",
                 List.of(new LlmChatMessage("user", "hi"))))
                 .isInstanceOf(LlmUnavailableException.class)
-                .hasRootCauseInstanceOf(org.springframework.ai.retry.NonTransientAiException.class);
+                .hasRootCauseInstanceOf(HttpClientErrorException.Unauthorized.class);
     }
 
     @Test
