@@ -37,8 +37,8 @@ class ByokModelSpecTest {
     @Test
     void preflightThrowsWhatBuildThrows() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
-                ByokLlmClientFactory.preflight(ByokModelSpec.of("custom-openai", " ", "m", "k")))
+                com.interviewme.aichat.springai.byok.ByokChatModelFactory.preflight(ByokModelSpec.of("custom-openai", " ", "m", "k")))
                 .isInstanceOf(IllegalArgumentException.class);
-        ByokLlmClientFactory.preflight(ByokModelSpec.of("openai", null, "m", "k"));
+        com.interviewme.aichat.springai.byok.ByokChatModelFactory.preflight(ByokModelSpec.of("openai", null, "m", "k"));
     }
 }

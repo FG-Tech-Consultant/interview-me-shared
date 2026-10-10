@@ -32,7 +32,7 @@ import java.util.function.IntSupplier;
  *       newest {@code n} stored messages go through {@link HistoryWindow#select} (FAILED turns
  *       skipped, chronological), the same rule as main;</li>
  *   <li>{@link #saveAll} / {@link #deleteByConversationId} — no-ops, so neither the turn
- *       reminder nor an input-guardrail rewrite can ever be stored by the framework.</li>
+ *       reminder nor any other outgoing-prompt change can ever be stored by the framework.</li>
  * </ul>
  *
  * <p><b>The current turn.</b> {@code ChatService} stores the visitor's question BEFORE the

@@ -8,12 +8,11 @@ import reactor.core.publisher.Flux;
  * {@code ChatClient.stream().content()}.
  *
  * <p>The public profile chat stays blocking on every branch (its SSE endpoint streams
- * {@code StageEvent}s and then the final message, after the output guardrails ran on the
- * whole answer), so no endpoint changes. This class only shows what the framework offers:
+ * {@code StageEvent}s and then the final message), so no endpoint changes. This class only shows what the framework offers:
  * a {@link Flux} of text chunks from any {@code StreamingChatModel}.
  *
  * <p>Caveats for COMPARISON.md: the routed {@code ChatClient}'s custom advisors
- * ({@code UsageTrackingAdvisor}, {@code FakeLlmAdvisor}, {@code GuardrailCallAdvisor}) are
+ * ({@code UsageTrackingAdvisor}, {@code FakeLlmAdvisor}, {@code TurnReminderAdvisor}) are
  * {@code CallAdvisor}s only, so a stream through it would skip them (Spring AI applies
  * {@code StreamAdvisor}s to streams); and {@code RoutingChatModel} implements blocking
  * {@code call} only. A streaming port would need stream twins of each, which is why the

@@ -85,8 +85,10 @@ class ByokRouterPathTest {
     void probe_success() {
         stub = OpenAiStubServer.start().enqueue(OpenAiStubServer.completion("OK", 5, 1, 6));
 
-        LlmResponse r = new ByokConnectionProbe().probe(
+        ByokConnectionProbe.Result probe = new ByokConnectionProbe().probe(
                 ByokModelSpec.of("custom-openai", stub.baseUrl(), "m", "sk-synthetic"), "Reply with exactly: OK", "ping", 8);
+        LlmResponse r = probe.response();
+        assertThat(probe.latencyMs()).isEqualTo(r.latencyMs());
 
         assertThat(r.content()).isEqualTo("OK");
         assertThat(r.provider()).isEqualTo("custom-openai");

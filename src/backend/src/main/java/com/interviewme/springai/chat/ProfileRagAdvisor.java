@@ -2,7 +2,6 @@ package com.interviewme.springai.chat;
 
 import com.interviewme.aichat.service.RagService;
 import com.interviewme.aichat.service.RagTrace;
-import com.interviewme.aichat.springai.guardrail.UserTurns;
 import com.interviewme.service.chat.ProfileChatPromptAssembler;
 import com.interviewme.service.chat.ProfileChatTurn;
 import lombok.extern.slf4j.Slf4j;
@@ -20,13 +19,9 @@ import java.util.Set;
 
 /**
  * Spec 053 S-043 — the retrieval step of one profile-chat turn, as a per-call
- * {@link CallAdvisor} between the guardrail ({@code -300}) and the turn reminder
- * ({@code -100}).
- *
- * <p>It runs INSIDE the chain on purpose: the input guardrail must be able to block the
- * turn before any retrieval happens, and a PII rewrite must reach the retrieval query (both
- * pinned by {@code GuardrailEngineContractTest}). So the query is the outgoing last user
- * turn as the guardrail left it, and the reminder (appended later) never reaches it.
+ * {@link CallAdvisor} between the memory advisor and the turn reminder ({@code -100}).
+ * The retrieval query is the visitor's question as stored ({@link ProfileChatTurn#question()}),
+ * exactly as on main; the reminder (appended later) never reaches it.
  *
  * <p>Retrieval goes through {@link RagService} (the stable seam: strategy fallback chain,
  * {@code RagTrace}, stage events), NOT a chat-attached {@code RetrievalAugmentationAdvisor}
@@ -62,7 +57,9 @@ final class ProfileRagAdvisor implements CallAdvisor {
 
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
-        String question = UserTurns.lastUserText(request.prompt());
+        // The visitor's question exactly as main passed it to retrieval (the turn reminder is
+        // appended later, by an inner advisor, so it never reaches the query).
+        String question = turn.question();
         Long tenantId = turn.tenantId();
 
         // 1. RAG. Spec 042 — an explicit strategy (test-mode selector) picks one pipeline generation.

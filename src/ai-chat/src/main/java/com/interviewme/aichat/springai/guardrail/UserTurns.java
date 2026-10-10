@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Spec 053 S-041 — the "last user turn" of an outgoing {@link Prompt}: the message the
- * guardrails check and rewrite, and the one the turn reminder is appended to. Same rule as
+ * Spec 053 S-041 — the "last user turn" of an outgoing {@link Prompt}: the one the turn
+ * reminder is appended to. Same rule as
  * main (the last message with role {@code user}). Prompts are immutable; a replacement
  * returns a copy with the same options.
  */

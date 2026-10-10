@@ -12,8 +12,10 @@ import java.util.Map;
  * Spec 053 S-041 (C14) — the "sandwich" turn reminder as a {@link CallAdvisor}: appends
  * {@code "\n\n[<reminder>]"} to the LAST user message of the OUTGOING prompt only.
  *
- * <p>Ordered after {@code MessageChatMemoryAdvisor} (and after the guardrail and the
- * retrieval step), so the memory advisor has already captured the visitor's text before the
+ * <p>This is the only guardrail piece in the chain, and it is prompt text: guardrails are
+ * enforced by the model (spec 053 1.1.0), never by an advisor that blocks or rewrites.
+ *
+ * <p>Ordered after {@code MessageChatMemoryAdvisor} (and after the retrieval step), so the memory advisor has already captured the visitor's text before the
  * reminder exists, and the retrieval query never contains it. Together with the read-only
  * {@code ChatMessageMemoryRepository} this is what keeps the reminder out of storage: on
  * Spring AI a prompt change made by an advisor never reaches the memory unless the memory
@@ -28,7 +30,7 @@ public class TurnReminderAdvisor implements CallAdvisor {
     /** Advisor-context key: the reminder text for this call (a {@code String}). */
     public static final String REMINDER = "im.turnReminder";
 
-    /** After the memory advisor, the guardrail ({@code -300}) and the retrieval step ({@code -200}); before usage tracking (0). */
+    /** After the memory advisor and the retrieval step ({@code -200}); before usage tracking (0). */
     public static final int ORDER = -100;
 
     /** The exact sandwich format main used: {@code content + "\n\n[" + reminder + "]"}. */

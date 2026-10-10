@@ -1,6 +1,5 @@
 package com.interviewme.springai.chat;
 
-import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.client.LlmRequest;
 import com.interviewme.aichat.client.LlmResponse;
@@ -12,7 +11,6 @@ import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.RagService;
 import com.interviewme.aichat.service.RagTrace;
-import com.interviewme.aichat.springai.guardrail.GuardrailCallAdvisor;
 import com.interviewme.aichat.springai.guardrail.TurnReminderAdvisor;
 import com.interviewme.aichat.springai.memory.ChatMessageMemoryRepository;
 import com.interviewme.aichat.springai.model.LlmMessageMapper;
@@ -34,7 +32,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -47,7 +44,7 @@ import java.util.function.Consumer;
  * router.chatClient(provider, model).prompt()
  *       .options(maxTokens, temperature, model)
  *       .messages(new UserMessage(question))
- *       .advisors(memory, guardrail, retrieval, reminder, captor)
+ *       .advisors(memory, retrieval, reminder, captor)
  *       .advisors(a -&gt; a.params(LlmAdvisorContext.params(tenant, owner, "PROFILE_CHAT", PLATFORM_PROXY) + per-turn keys))
  *       .call()
  * </pre>
@@ -57,11 +54,9 @@ import java.util.function.Consumer;
  *   <li>{@code MessageChatMemoryAdvisor} (default chat-memory precedence) over the read-only
  *       {@link ChatMessageMemoryRepository}: prepends the history window; omitted on a
  *       {@code freshContext} turn;</li>
- *   <li>{@link GuardrailCallAdvisor} ({@code -300}): input policies may block the turn
- *       (no retrieval, no model call, no usage row) or rewrite the outgoing question;
- *       output policies run on the answer;</li>
  *   <li>{@link ProfileRagAdvisor} ({@code -200}): {@code RagService} retrieval on the
- *       (possibly rewritten) question, empty-context fallback, system prompt assembly;</li>
+ *       visitor's question, empty-context fallback, system prompt assembly (the
+ *       {@code rag-instructions.json} guardrail blocks are part of that prompt);</li>
  *   <li>{@link TurnReminderAdvisor} ({@code -100}): sandwich reminder on the outgoing last
  *       user turn;</li>
  *   <li>{@link TurnState.Captor} ({@code -1}): records the request the audit shows;</li>
@@ -69,10 +64,17 @@ import java.util.function.Consumer;
  *       then {@code RoutingChatModel} (gate, routing, failover).</li>
  * </ol>
  *
- * <p>Behaviour is main's, pinned by the shared contract tests: the stored question is never
- * rewritten, the request kind is {@code PROFILE_CHAT} attributed to the profile owner, an
- * LLM outage is returned as a degraded outcome (never thrown), and the outcome carries the
- * exact request that was sent.
+ * <p>Behaviour is main's ({@code c40dbcf}), pinned by the shared contract tests and the
+ * {@code tooling/ai-parity} payload gate: the request kind is {@code PROFILE_CHAT} attributed
+ * to the profile owner, an LLM outage is returned as a degraded outcome (never thrown), and
+ * the outcome carries the exact request that was sent.
+ *
+ * <p><b>Guardrails are prompt text only</b> (owner decision, spec 053 1.1.0): the
+ * {@code rag-instructions.json} blocks in the system prompt plus the sandwich reminder on the
+ * last user turn; the model applies them. There is deliberately no guardrail advisor in this
+ * chain — no input classifier, no pre-emptive block, no PII redaction, no output rewriting
+ * (cost and over-blocking). Spring AI's {@code SafeGuardAdvisor} / a custom guardrail
+ * {@code CallAdvisor} are described in {@code docs/ai-frameworks/COMPARISON.md} only.
  *
  * <p>The user turn is added with {@code .messages(new UserMessage(q))}, not {@code .user(q)}:
  * the latter drops a blank text and would render the text as a template if params were ever
@@ -81,9 +83,6 @@ import java.util.function.Consumer;
 @Service
 @Slf4j
 public class SpringAiProfileChatEngine implements ProfileChatEngine {
-
-    /** Provider/model label of a reply produced by a blocking input guardrail. */
-    public static final String GUARDRAIL_PROVIDER = "guardrail";
 
     static final String REQUEST_KIND = "PROFILE_CHAT";
     private static final String GENERIC_FAILURE = "AI service temporarily unavailable";
@@ -94,7 +93,6 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
     private final ChatMessageRepository messageRepository;
     private final AiProperties aiProperties;
     private final ProfileChatPromptAssembler promptAssembler;
-    private final GuardrailCallAdvisor guardrails;
     private final TurnReminderAdvisor turnReminder = new TurnReminderAdvisor();
 
     public SpringAiProfileChatEngine(RagService ragService,
@@ -109,7 +107,6 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
         this.messageRepository = messageRepository;
         this.aiProperties = aiProperties;
         this.promptAssembler = promptAssembler;
-        this.guardrails = GuardrailCallAdvisor.profileChat(promptAssembler.offTopicResponse());
     }
 
     @Override
@@ -124,7 +121,7 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
         int maxTokens = aiProperties.getChat().getMaxTokens();
         double temperature = aiProperties.getChat().getTemperature();
 
-        List<Advisor> advisors = new ArrayList<>(5);
+        List<Advisor> advisors = new ArrayList<>(4);
         Map<String, Object> params = LlmAdvisorContext.params(tenantId, turn.ownerUserId(), REQUEST_KIND,
                 LlmSource.PLATFORM_PROXY);
         if (!turn.freshContext()) {
@@ -134,12 +131,9 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
             advisors.add(memory.advisor());
             params.put(ChatMemory.CONVERSATION_ID, ChatMessageMemoryRepository.conversationId(turn.sessionId()));
         }
-        advisors.add(guardrails);
         advisors.add(new ProfileRagAdvisor(ragService, promptAssembler, turn, ragTrace, state));
         advisors.add(turnReminder);
         advisors.add(new TurnState.Captor(state));
-        params.put(GuardrailCallAdvisor.DISABLED, disabled);
-        params.put(GuardrailCallAdvisor.LISTENER, guardrailListener(ragTrace, tenantId));
         params.put(LlmAdvisorContext.RAG_OPTIONS, turn.ragOptions());
         String reminder = promptAssembler.turnReminder(disabled);
         if (reminder != null) {
@@ -165,13 +159,12 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
                 // assembly): not an LLM outage, so it propagates, as on main.
                 throw e;
             }
+            // Main's router turns any failure inside the call (provider, usage tracking)
+            // into LlmUnavailableException; same outcome here.
             log.error("LLM call failed outside the provider path error={}", e.getMessage());
             return unavailable(state, maxTokens, temperature, turn, new LlmUnavailableException(GENERIC_FAILURE, e));
         }
 
-        if (response.context().get(GuardrailCallAdvisor.BLOCKED_BY) != null) {
-            return blockedOutcome(turn, LlmMessageMapper.text(response.chatResponse()));
-        }
         LlmResponse tracked = (LlmResponse) response.context().get(LlmAdvisorContext.LLM_RESPONSE);
         if (tracked == null) {
             return unavailable(state, maxTokens, temperature, turn, new LlmUnavailableException(GENERIC_FAILURE));
@@ -185,27 +178,13 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
             ragTrace.addStageLatency("llmAnswer", tracked.latencyMs(), llmLabel);
         }
 
-        // The usage row recorded the model's own answer; the visitor gets the guarded one.
-        String answer = LlmMessageMapper.text(response.chatResponse());
-        LlmResponse guarded = Objects.equals(answer, tracked.content()) ? tracked
-                : new LlmResponse(answer, tracked.inputTokens(), tracked.outputTokens(), tracked.totalTokens(),
-                        tracked.provider(), tracked.model(), tracked.latencyMs());
+        // The tracked response is the model's answer exactly as the usage row recorded it.
         LlmRequest request = sentRequest(state, maxTokens, temperature, turn);
         return ProfileChatOutcome.answered(state.retrievedContext(), state.ragMs(), state.systemPrompt(),
-                request.messages(), new LlmCompletionResult(request, guarded, LlmSource.PLATFORM_PROXY));
+                request.messages(), new LlmCompletionResult(request, tracked, LlmSource.PLATFORM_PROXY));
     }
 
-    private static GuardrailCallAdvisor.Listener guardrailListener(RagTrace ragTrace, Long tenantId) {
-        return (policy, action, reason, input) -> {
-            ragTrace.addWarning("guardrail:" + policy + ":" + action);
-            if ("block".equals(action)) {
-                log.info("profile_chat {} guardrail blocked tenantId={} policy={} reason={}",
-                        input ? "input" : "output", tenantId, policy, reason);
-            }
-        };
-    }
-
-    /** The request as it left the advisor pipeline (system prompt + history + rewrite + reminder). */
+    /** The request as it left the advisor pipeline (system prompt + history + reminder). */
     private static LlmRequest sentRequest(TurnState state, int maxTokens, double temperature, ProfileChatTurn turn) {
         if (state.outgoing() == null) {
             return new LlmRequest(state.systemPrompt(), List.of(), maxTokens, temperature, null, REQUEST_KIND,
@@ -219,16 +198,5 @@ public class SpringAiProfileChatEngine implements ProfileChatEngine {
                                                   ProfileChatTurn turn, LlmUnavailableException e) {
         return ProfileChatOutcome.unavailable(state.retrievedContext(), state.ragMs(), state.systemPrompt(),
                 sentRequest(state, maxTokens, temperature, turn).messages(), e);
-    }
-
-    /** A blocking input guardrail answers the turn itself: no retrieval, no LLM call, no usage row. */
-    private static ProfileChatOutcome blockedOutcome(ProfileChatTurn turn, String replyText) {
-        List<LlmChatMessage> history = List.of(new LlmChatMessage("user", turn.question()));
-        LlmRequest request = new LlmRequest("", history, 0, 0.0, null,
-                REQUEST_KIND, turn.ownerUserId(), turn.tenantId());
-        LlmResponse response = new LlmResponse(replyText, 0, 0, 0,
-                GUARDRAIL_PROVIDER, GUARDRAIL_PROVIDER, 0L);
-        return ProfileChatOutcome.answered("", 0L, "", history,
-                new LlmCompletionResult(request, response, LlmSource.PLATFORM_PROXY));
     }
 }
