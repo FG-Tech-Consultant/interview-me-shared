@@ -36,7 +36,10 @@ cd "$CHECKOUT/src"
 find . -path '*/build/test-results/test' -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 CMD=(flock "$LOCK" ./gradlew "${ARGS[@]}" --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx1g
-     -x :frontend:npmInstall -x :frontend:npmBuild)
+     -x :frontend:npmInstall -x :frontend:npmBuild -x :sboot:copyFrontend)
+# :sboot:copyFrontend is excluded too: after stack.sh built a jar WITH the frontend,
+# src/frontend/build exists and Gradle's task validation fails copyFrontend when
+# npmBuild is skipped. Tests never need the static bundle (same as a clean checkout).
 echo "[gradle-docker] $(date -u +%FT%TZ) checkout=$CHECKOUT args=${ARGS[*]}" | tee "$OUT/gradle-test.log"
 start=$(date +%s)
 if [[ "${PARITY_DOCKER_WRAP:-1}" == "1" ]]; then

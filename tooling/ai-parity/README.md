@@ -222,7 +222,9 @@ Notes:
   `docker` group. Set `PARITY_DOCKER_WRAP=0` where plain `docker` works.
 * Every Gradle call is serialised with `flock $PARITY_LOCK_DIR/gradle-<lock>.lock`
   (`PARITY_GRADLE_LOCK`, default `base`) and uses `--no-daemon --max-workers=2
-  -Dorg.gradle.jvmargs=-Xmx1g`.
+  -Dorg.gradle.jvmargs=-Xmx1g`. The test gate also skips `:frontend:npmInstall`,
+  `:frontend:npmBuild` and `:sboot:copyFrontend` (after `stack.sh` built a jar with the
+  frontend, Gradle's task validation would otherwise fail `copyFrontend`).
 * Ports, paths and upstreams are environment variables with defaults in `lib.sh`
   (`PARITY_PORT`, `PARITY_APP_PORT`, `PARITY_PROXY_PORT`, `PARITY_DB_PORT`,
   `PARITY_UPSTREAM_LLM`, `PARITY_UPSTREAM_OLLAMA`, `PARITY_OUT`, …).
