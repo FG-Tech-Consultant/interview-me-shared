@@ -3,7 +3,7 @@
 # built from ONE checkout + an nginx prefix gateway (same /interviewme-app/ subpath
 # handling as the real edge, which strips the prefix before the app).
 #
-#   stack.sh up <checkout-dir> [--llm stub|forward] [--no-build] [--env-file f]
+#   stack.sh up <checkout-dir> [--llm stub|forward|replay] [--no-build] [--env-file f]
 #   stack.sh down
 #   stack.sh status
 #   stack.sh env            # prints the running stack's variables (sourceable)
@@ -11,7 +11,7 @@
 # Topology (all loopback):
 #   client -> 127.0.0.1:$PARITY_PORT/interviewme-app/*   nginx (prefix stripped)
 #          -> 127.0.0.1:$PARITY_APP_PORT/*                 java -jar <checkout jar>
-#   app    -> 127.0.0.1:$PARITY_PROXY_PORT/v1               record_proxy.py (stub|forward)
+#   app    -> 127.0.0.1:$PARITY_PROXY_PORT/v1               record_proxy.py (stub|forward|replay)
 #          -> 127.0.0.1:$PARITY_PROXY_PORT (ollama API)     record_proxy.py -> ollama (cached)
 #   app    -> 127.0.0.1:$PARITY_DB_PORT                     $PARITY_DB_CONTAINER (tmpfs data)
 #
@@ -28,6 +28,11 @@
 #   INTERVIEWME_RATE_LIMIT_CHAT_RPM=100000   (per-IP limiter; the scenario is one IP)
 #   BILLING_FREE_CHAT_PER_MONTH=100000       (free tier; new tenants have 0 coins)
 # Extra/overriding env: --env-file <file> with KEY=VALUE lines.
+#
+# --llm replay answers chat completions from the LLM cassette ($PARITY_LLM_CASSETTE);
+# LLM_MISS=fail (default: miss -> HTTP 500 + llm-misses.jsonl) | record (miss -> claude-proxy,
+# answer appended). The app env is the forward-mode env, so replay sends exactly the
+# requests a forward run sends.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
@@ -169,10 +174,12 @@ start_db() {
 start_proxy() {
   local mode="$1"
   : >"$PARITY_STATE/payloads.raw.jsonl"
-  rm -f "$PARITY_STATE/embed-stats.json"
+  rm -f "$PARITY_STATE/embed-stats.json" "$PARITY_STATE/llm-stats.json" "$PARITY_STATE/llm-misses.jsonl"
   log "embeddings: EMBED_MODE=$EMBED_MODE cassette=$PARITY_CASSETTE"
+  [[ "$mode" == "replay" ]] && log "llm: replay from $PARITY_LLM_CASSETTE (LLM_MISS=$LLM_MISS)"
   nohup python3 "$HERE/record_proxy.py" --mode "$mode" --port "$PARITY_PROXY_PORT" \
     --log "$PARITY_STATE/payloads.raw.jsonl" --cassette "$PARITY_CASSETTE" --embed-mode "$EMBED_MODE" \
+    --llm-cassette "$PARITY_LLM_CASSETTE" --llm-miss "$LLM_MISS" --llm-miss-log "$PARITY_STATE/llm-misses.jsonl" \
     --upstream "$PARITY_UPSTREAM_LLM" --ollama "$PARITY_UPSTREAM_OLLAMA" --max-concurrent 2 \
     >"$PARITY_STATE/proxy.log" 2>&1 &
   echo $! >"$PARITY_STATE/proxy.pid"
@@ -330,8 +337,8 @@ cmd_up() {
       *) co="$1"; shift ;;
     esac
   done
-  [[ -n "$co" ]] || die "usage: stack.sh up <checkout-dir> [--llm stub|forward]"
-  [[ "$mode" == "stub" || "$mode" == "forward" ]] || die "--llm must be stub or forward"
+  [[ -n "$co" ]] || die "usage: stack.sh up <checkout-dir> [--llm stub|forward|replay]"
+  [[ "$mode" == "stub" || "$mode" == "forward" || "$mode" == "replay" ]] || die "--llm must be stub, forward or replay"
   co="$(cd "$co" && pwd)"
   [[ -d "$co/src/sboot" ]] || die "$co does not look like an Interview Me checkout"
   acquire_lock
@@ -368,7 +375,7 @@ EOF
 embed_report() {
   local stats
   stats=$(curl -fsS -m 5 "http://127.0.0.1:$PARITY_PROXY_PORT/__parity/stats" 2>/dev/null) || return 0
-  python3 "$HERE/embed_report.py" "$stats" "$PARITY_STATE/embed-stats.json" >&2 || true
+  python3 "$HERE/embed_report.py" "$stats" "$PARITY_STATE/embed-stats.json" "$PARITY_STATE/llm-stats.json" >&2 || true
 }
 
 cmd_down() {
@@ -404,5 +411,5 @@ case "${1:-}" in
   down) cmd_down ;;
   status) cmd_status ;;
   env) cat "$PARITY_STATE/stack.env" ;;
-  *) echo "usage: stack.sh up <checkout> [--llm stub|forward] [--no-build] [--env-file f] | down | status | env" >&2; exit 2 ;;
+  *) echo "usage: stack.sh up <checkout> [--llm stub|forward|replay] [--no-build] [--env-file f] | down | status | env" >&2; exit 2 ;;
 esac

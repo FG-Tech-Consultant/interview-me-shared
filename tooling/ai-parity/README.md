@@ -22,7 +22,7 @@ The reference ("baseline") is commit `c40dbcf` — the code before spec 053.
                                                               │          └──► pgvector :55432 (tmpfs, throwaway)
                                                               ▼
                                          record_proxy.py :13457
-                                           /v1/chat/completions ── stub (canned) | forward ──► claude-proxy :3457
+                                           /v1/chat/completions ── stub (canned) | replay (LLM cassette) | forward ──► claude-proxy :3457
                                            /api/embed (ollama)  ── cassette ──(miss only)──► ollama :11434
                                            every request body ──► payloads.raw.jsonl (tagged with the scenario step)
 ```
@@ -37,6 +37,9 @@ The reference ("baseline") is commit `c40dbcf` — the code before spec 053.
     application chat and job descriptions, `[i]: score` lines for the re-ranker — so
     every caller takes its success path. No model is contacted.
   * `forward` mode relays to the host claude-proxy with at most 2 requests in flight.
+  * `replay` mode answers from the committed **LLM cassette** (answers the baseline
+    received in its forward runs, see below); a request the baseline never sent is a
+    parity failure. No model is contacted.
   * Embeddings are served from the committed **embedding cassette** (see below): a text
     that was embedded once is never sent to ollama again.
 * **Scenario** (`scenario.py`) drives every LLM-reaching endpoint through the public API
@@ -55,11 +58,14 @@ The reference ("baseline") is commit `c40dbcf` — the code before spec 053.
 |---|---|---|
 | Unit + integration tests (incl. `@Tag("docker")` Testcontainers) | `PARITY_LABEL=<label> ./gradle-docker.sh <checkout>` | `gradle-test.log`, `gradle-summary.txt` |
 | Payload / response / persistence parity (stub LLM) | `./run-scenario.sh <checkout> <label>` then `./compare.py baseline <label>` | `payloads.jsonl`, `responses.jsonl`, `db.jsonl`, `scenario.log` |
-| E2E (real LLM) | `./e2e.sh <label> <checkout>` | `e2e.json`, `e2e-rerun-*.json`, `e2e-summary.txt` |
+| E2E, all specs, recorded LLM (fast, day to day) | `./e2e.sh <label> <checkout> --tier replay` | `e2e-replay.json`, `e2e-replay-summary.txt`, `e2e-replay-llm-misses.jsonl` |
+| E2E, AI-behaviour specs, real LLM | `./e2e.sh <label> <checkout> --tier live` | `e2e-live.json`, `e2e-live-summary.txt` |
+| E2E, all specs, real LLM (how the baseline was recorded) | `./e2e.sh <label> <checkout> --tier full` | `e2e.json`, `e2e-rerun-*.json`, `e2e-summary.txt` |
 | Guardrail eval, spec 052 V0 (real LLM) | `./eval.sh <label> <checkout>` | `eval.jsonl`, `eval-report.md`, `eval-verdicts.txt` |
 | Embedding cassette live check (CI) | `python3 cassette.py verify --ollama URL` | stdout (worst cosine, failures) |
 
-Every stack session also leaves `embed-stats.json` (cassette hits / misses / ollama calls).
+Every stack session also leaves `embed-stats.json` (cassette hits / misses / ollama calls)
+and, in replay mode, `llm-stats.json` (LLM cassette hits / context hits / misses).
 
 Determinism check of the harness itself: run the scenario twice on the same checkout
 and compare — the result must be `IDENTICAL`:
@@ -160,24 +166,148 @@ through `cassettes/embeddings.jsonl`:
   `http://127.0.0.1:1`) and never call it. Nothing to stub there.
 * `cassette.py stats | sort | import-cache | verify` — see its docstring.
 
+## LLM cassette (no claude-proxy on day-to-day E2E runs)
+
+The real model is the bottleneck of every forward gate: the host claude-proxy also serves
+production, so the harness keeps at most 2 requests in flight, and one full forward E2E
+run took ~25 min plus ~20 min of re-runs. The suite is fixed, so it sends the same model
+requests on every run: `record_proxy.py --mode replay` answers them from
+`cassettes/llm.jsonl` (module `llm_cassette.py`).
+
+* **Key.** The request is normalised the same way as everywhere else in the harness:
+  every string is templated like the embedding cassette (`Job 1791657578566-sjo9x` →
+  `Job <run-id>`), then `parity_common.normalize_json` (uuids, timestamps, "today", the
+  per-boot `Map.of` order of the graph context). `k = sha256(canonical(request))`. Model,
+  temperature, max_tokens, the whole system prompt (guardrail blocks, sandwich reminder)
+  and every user turn are part of the key, so **a changed prompt is a miss**.
+* **Context key.** A second key masks only the *retrieved* material: the CONTEXT block of
+  the chat system prompt, the `--- TYPE ---` chunk list of the compression prompt, the
+  `[i] document` list of the re-ranker, and the text of earlier assistant turns. With
+  several workers on one database, which chunks pgvector returns for the same question
+  depends on what other tests inserted first, so the retrieved block of the same
+  question differs between two runs of the same build (measured across the two baseline
+  forward runs). Lookup is exact key first, then context key; context hits are counted
+  separately (`context_hits`). Byte-for-byte parity of the retrieved context is the job
+  of the stub scenario gate (`run-scenario.sh` + `compare.py`), which runs serialised.
+* **Several answers per key.** When the baseline sent the same request more than once
+  (same question in several tests), every answer is kept in recording order and served
+  round robin per key, so the replay sees the same answers as the recorded run.
+* **Latency.** An instant model breaks timing assertions that the real one always meets
+  (`rag-stream.spec`: the stages must stream with a > 2 s gap before the final console).
+  Each answer stores the upstream time the baseline waited for it; replay sleeps
+  `PARITY_LLM_REPLAY_LATENCY` (default 0.25) × that, capped at
+  `PARITY_LLM_REPLAY_LATENCY_MAX_MS` (5000). `0` = instant.
+* **Eval.** The spec-052 eval answers are in the cassette too: `PARITY_EVAL_LLM=replay
+  ./eval.sh <label> <checkout>` runs the eval gate without a model call (misses in
+  `eval-llm-misses.jsonl`).
+* **Misses** (`LLM_MISS`, read by `stack.sh` / `record_proxy.py --llm-miss`):
+
+  | `LLM_MISS` | Miss |
+  |---|---|
+  | `fail` (default, parity mode) | HTTP 500 to the app (it takes its normal LLM-failure path); a record with the closest recorded request and a unified diff of the two (context-masked, so it shows the real change) goes to `llm-misses.jsonl`, and the E2E summary lists it under **PARITY FAILURES** |
+  | `record` | relayed to the claude-proxy (max 2 in flight), the answer is appended to the cassette and served |
+
+  The proxy log line `LLM cassette MISS (closest …, similarity …)` appears per miss.
+* **Seeded from the baseline, no new model calls.** The cassette was built from the raw
+  logs of the recorded baseline forward runs (E2E run 2 and the spec-052 eval), which
+  hold request + response:
+
+  ```bash
+  python3 llm_cassette.py seed e2e=$PARITY_OUT/baseline/e2e-payloads.raw.jsonl \
+                              eval=$PARITY_OUT/baseline/eval-payloads.raw.jsonl
+  python3 llm_cassette.py seed --new-context-only \
+                              e2e-run1=$PARITY_OUT/baseline-e2e-run1/e2e-payloads.raw.jsonl
+  ```
+
+  The recorded run (E2E run 2) is the primary source, so a replay reproduces its
+  answers. The other baseline forward run only fills request *variants* run 2 never
+  produced (`--new-context-only`: a request whose context key is new). Example: in
+  `beyond-work.spec` whether retrieval returns the `BEYOND_WORK` chunk for "What is his
+  main technology stack?" varies per run, and the app adds the "Outside work" guardrail
+  blocks to the system prompt only when it does — so the request itself differs, and
+  run 2 (where the test stopped at that assertion) never sent the follow-up question.
+  Result: 66 keys / 97 answers / 60 context keys (35 from E2E run 2, 2 from run 1, 29 from
+  the eval), ~1 MB. Re-seeding is idempotent. Refresh after an intended prompt change: re-record
+  the baseline (`--tier full`) and seed again, or run `--tier replay` with
+  `LLM_MISS=record`.
+* **Data rule.** Only normalised requests and answers are stored. Their content is the
+  repo owner's public profile fixture (`e2e/src/fixtures/fernando-gomes-test-data.json`),
+  synthetic E2E tenants (`Forget Me Candidate`, `Beyond Work Candidate`, `E2E QA Job
+  <run-id>`, wizard jobs), the committed spec-052 test-set questions, and model answers
+  about them. `python3 llm_cassette.py scan` checks for e-mail addresses, phone numbers
+  and CPF-like ids (0 findings at commit time); the name/title lines were reviewed by
+  hand. Never seed it from a run that used real visitor data.
+* **Embeddings in replay.** Text the model wrote (multi-query variants, HyDE passages,
+  generated job descriptions) is no longer run-unique under replay — the answers are
+  fixed — so it is stored in the embedding cassette like any fixed text (forward mode
+  still never stores it). The first replay run after seeding appended 24 such vectors;
+  later runs make 0 ollama calls.
+
 ## E2E against a local stack
 
-`e2e.sh` runs **every** Playwright project (setup, no-auth, flow, oauth, wave27-30, rag,
-llm-resilience, chromium) against a fresh local stack in forward mode, re-runs failures up
-to twice and writes `e2e-summary.txt` (passed / flaky / stable failures / skipped).
+`e2e.sh <label> <checkout> --tier replay|live|full` runs the Playwright suite against a
+fresh local stack:
+
+| Tier | Specs | Model | Workers | Use |
+|---|---|---|---|---|
+| `replay` (default) | all (setup, no-auth, flow, oauth, wave27-30, rag, llm-resilience, chromium) | LLM cassette (`LLM_MISS=fail`) | 4 (`PARITY_E2E_WORKERS`, max 6) | every branch, every change |
+| `live` | AI-behaviour specs only: `chat-guardrail-behavior rag-chat-quality guardrail-toggles beyond-work visitor-chat public-chat job-fit*` (`PARITY_E2E_LIVE_SPECS`) | real claude-proxy | ≤ 2 | before a merge that touches prompts / the AI request path |
+| `full` | all | real claude-proxy | ≤ 2 | re-recording the baseline |
+
+**Known failures and re-runs.** `e2e-known-failures.txt` lists the 52 tests that failed
+in *both* full baseline runs, each with its cause (test drift or an app bug in the
+reference build — none is environmental). They run once, are reported under KNOWN
+FAILURES, and are never re-run (re-running them cost ~20 min on the baseline). Only a
+test that PASSED on the baseline (`e2e-baseline-status.txt`, the per-test outcome of the
+recorded baseline run) and failed now is re-run, at most `PARITY_E2E_RERUNS` (default 2)
+times, through a filtered `test-results/.last-run.json` + `--last-failed`.
+
+**Summary** (`<prefix>-summary.txt`, exit code 1 when either of the first two is non-empty):
+
+1. PARITY FAILURES — LLM cassette misses, with the diff to the closest recorded request;
+2. REGRESSIONS — passed on the baseline, failing now after re-runs;
+3. PASS SET vs baseline — `EQUAL`, or the missing / extra tests;
+4. flaky, known failures still failing, **known failures that now pass** (also a
+   difference to the baseline), other failures, skipped, passed;
+
+plus the LLM and embedding cassette counters of the session.
+
+**Measured on the baseline (c40dbcf), tier replay, workers 4:**
+| Run | LLM cassette (hits / context hits / misses) | Embeddings (hits / misses / ollama calls) | Pass set vs baseline | Wall time (first run / total incl. re-runs) |
+|---|---|---|---|---|
+| baseline, `--tier full` (recorded run 2, forward) | — (66 real model calls) | 4812 / 21 / 21 | — (399 passed + 1 flaky) | 25.4 min / 45.8 min (2 re-runs of the 53 failures, 10 min each) |
+| replay #1 (first after seeding) | 40 / 19 / **0** | 2082 / 26 / 26 (model-written texts, now fixed, appended once) | **EQUAL** (399) | 15.3 min / 16.9 min |
+| replay #3 (final cassette, latency 0.25) | 44 / 17 / **0** | 2267 / **0** / **0** | **EQUAL** (399) | 13.7 min / 14.5 min (1 re-run, 5 tests) |
+| `--tier live` (48 AI-behaviour tests, real model, workers 2) | — (38 real model calls) | 1241 / 7 / 7 (all model-written, not stored) | **EQUAL** (19 of the 19 baseline passes it selects) | 8.0 min / 9.0 min |
+
+Replay #2 (before the run-1 variants and the latency were added) showed exactly the two
+gaps fixed since: 2 misses in `beyond-work.spec` (a request variant run 2 never sent)
+and `rag-stream.spec` failing its > 2 s liveness gap with an instant model. Total wall
+time including stack boot: ~16 min vs ~48 min for the forward run (3x faster, 0 calls to the production-shared proxy). Flaky under 4
+workers (pass on re-run, so not regressions): a few `spec048-quota-incident`,
+`job-wizard-create`, `full-flow` and `chat-guardrail-behavior` tests — concurrency, not
+the model. The 52 known failures cost ~8 min of test time per run (run once, never
+re-run).
+
 Notes:
 
 * The stack enables the AI-prompts override like DEV
   (`INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED=true`), so `e2e.sh` exports
   `E2E_FEATURE_AI_PROMPTS_OVERRIDE=true` — the specs that branch on that flag read it.
+* RAGAS judging stays off in all three tiers (`AI_AUDIT_RAGAS_ENABLED=false`, as when the
+  baseline was recorded); the stub scenario covers it.
 * Nothing in the suite needs DEV-only state: a fresh DB carries the seeded admin and
-  Sigma demo accounts the specs log in with. On the reference build every stable failure
-  is a property of the build itself (test drift or an app bug), identical on every run —
-  not of the local environment. The baseline list is in `$PARITY_OUT/baseline/
-  e2e-summary.txt`; what matters for a branch is the *difference* to it.
+  Sigma demo accounts the specs log in with.
 * A few specs assert on the real model's wording (persona / rag-chat-quality /
-  beyond-work / job-fit dialog); they can flip between runs of the same build. Compare
-  such specs across two runs before calling a difference a regression.
+  beyond-work / job-fit dialog). Under replay they see the baseline's recorded answers,
+  so they behave as in the recorded run. In the `live` tier they can flip between runs
+  of the same build; compare such specs across two runs before calling a difference a
+  regression.
+* `beyond-work.spec` "guardrail exception appears only when the question brings it up"
+  depends on *retrieval*, not on the model: it fails when pgvector returns the
+  `BEYOND_WORK` chunk for the professional question (baseline run 2: failed; run 1:
+  passed). It is in neither the known-failure list nor the baseline pass set, so it is
+  reported under OTHER FAILURES when it fails and never re-run.
 * Specs that cannot run against a local stack at all: none found. (PROD-only checks are
   not part of this suite; `TEST_ENV=prod` must never be used — see the repo rules.)
 
@@ -193,7 +323,7 @@ Notes:
   * stub mode: `INTERVIEWME_RATE_LIMIT_CHAT_RPM=100000` and
     `BILLING_FREE_CHAT_PER_MONTH=100000`, so the ~100 scripted chat turns from one IP
     and one tenant are never cut by the per-IP limiter or the free tier;
-  * forward mode (`e2e.sh`, `eval.sh`): `AI_AUDIT_RAGAS_ENABLED=false` — RAGAS judging is
+  * forward and replay mode (`e2e.sh`, `eval.sh`): `AI_AUDIT_RAGAS_ENABLED=false` — RAGAS judging is
     5 extra model calls per answer against a proxy shared with production, and no E2E
     test asserts on it (it is fully exercised by the stub scenario).
     `PARITY_FORWARD_RAGAS=1` turns it back on;
@@ -234,7 +364,10 @@ Notes:
 Everything the harness sends is synthetic or comes from the repo owner's own public
 profile fixture (`e2e/src/fixtures/fernando-gomes-test-data.json`). Never feed real
 visitor transcripts, names or e-mails into it, and never commit its outputs — they live
-under `$PARITY_OUT` (default `/tmp/claude-<uid>/ai-parity/`).
+under `$PARITY_OUT` (default `/tmp/claude-<uid>/ai-parity/`). The two cassettes are the
+only committed run material: they hold normalised requests, vectors and model answers
+built from that same synthetic/owner data, and `llm_cassette.py scan` must report 0
+findings before a cassette change is committed.
 
 ## Reading a compare report
 

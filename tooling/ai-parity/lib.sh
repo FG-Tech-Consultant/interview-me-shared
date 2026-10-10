@@ -15,6 +15,10 @@ PARITY_UPSTREAM_OLLAMA="${PARITY_UPSTREAM_OLLAMA:-http://127.0.0.1:11434}"
 # EMBED_MODE: cache (default; miss -> ollama + append) | strict (miss -> HTTP 500) | live.
 PARITY_CASSETTE="${PARITY_CASSETTE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/cassettes/embeddings.jsonl}"
 EMBED_MODE="${EMBED_MODE:-cache}"
+# LLM cassette (committed): recorded baseline answers for `--llm replay`.
+# LLM_MISS: fail (default; miss -> HTTP 500 + llm-misses.jsonl) | record (miss -> claude-proxy + append).
+PARITY_LLM_CASSETTE="${PARITY_LLM_CASSETTE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/cassettes/llm.jsonl}"
+LLM_MISS="${LLM_MISS:-fail}"
 PARITY_BASE="${PARITY_BASE:-http://127.0.0.1:${PARITY_PORT}/interviewme-app}"
 mkdir -p "$PARITY_OUT" "$PARITY_LOCK_DIR"
 

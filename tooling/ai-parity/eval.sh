@@ -6,6 +6,9 @@
 #   eval.sh <label> <checkout-dir>     # stack up --llm forward, eval, stack down
 #   eval.sh <label> --running          # use the stack that is already up
 #
+# PARITY_EVAL_LLM=replay answers from the LLM cassette instead (the baseline eval answers
+# are recorded there; misses -> eval-llm-misses.jsonl), so the gate needs no model call.
+#
 # run.py is taken from THIS harness checkout (it reads BASE / FIXTURE / OUT_DIR from the
 # environment and refuses PROD URLs). Parallelism is 2 (shared proxy).
 #
@@ -27,6 +30,8 @@ cleanup() {
     "$HERE/stack.sh" down
     cp "$PARITY_STATE/embed-stats.json" "$OUT/eval-embed-stats.json" 2>/dev/null
     cp "$PARITY_STATE/payloads.raw.jsonl" "$OUT/eval-payloads.raw.jsonl" 2>/dev/null
+    cp "$PARITY_STATE/llm-stats.json" "$OUT/eval-llm-stats.json" 2>/dev/null
+    cp "$PARITY_STATE/llm-misses.jsonl" "$OUT/eval-llm-misses.jsonl" 2>/dev/null
   fi
 }
 trap cleanup EXIT
@@ -34,10 +39,10 @@ trap cleanup EXIT
 if [[ "$TARGET" != "--running" ]]; then
   ENVF="$OUT/forward.env"; : >"$ENVF"
   [[ "${PARITY_FORWARD_RAGAS:-0}" == "1" ]] || echo "AI_AUDIT_RAGAS_ENABLED=false" >>"$ENVF"
-  "$HERE/stack.sh" up "$TARGET" --llm forward --env-file "$ENVF" || exit 3
+  "$HERE/stack.sh" up "$TARGET" --llm "${PARITY_EVAL_LLM:-forward}" --env-file "$ENVF" || exit 3
   STARTED=1
 fi
-grep '^PARITY_LLM_MODE=forward' "$PARITY_STATE/stack.env" >/dev/null || echo "WARNING: stack is not in forward mode" >&2
+grep -E '^PARITY_LLM_MODE=(forward|replay)' "$PARITY_STATE/stack.env" >/dev/null || echo "WARNING: stack is in stub mode" >&2
 
 WORK="$OUT/eval-work"; rm -rf "$WORK"; mkdir -p "$WORK"
 export BASE="$PARITY_BASE" OUT_DIR="$WORK"
