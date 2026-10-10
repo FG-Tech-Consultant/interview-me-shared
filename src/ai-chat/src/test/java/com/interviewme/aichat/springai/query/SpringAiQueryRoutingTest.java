@@ -30,10 +30,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Spec 053 S-028 (C10) — LLM query routing: a deterministic fake picks SKILL + PROJECT (options
- * 1 and 3), the store is searched with {@code tenant_id == t && content_type IN [SKILL, PROJECT]},
- * the prompt is LangChain4j's router template verbatim, and an unusable reply routes to all
- * seven types.
+ * Spec 053 S-028 (C10) — LLM query routing with c40dbcf's semantics: a deterministic fake
+ * picks SKILL + PROJECT (options 1 and 3), each type is embedded and searched on its own and
+ * the lists are concatenated in reply order, the prompt is LangChain4j's router template
+ * verbatim, and an unusable reply routes nowhere (LangChain4j {@code DO_NOT_ROUTE}).
  */
 class SpringAiQueryRoutingTest {
 
@@ -65,7 +65,7 @@ class SpringAiQueryRoutingTest {
         List<Document> docs = routing.retrieve(new Query("Which Kafka projects?", List.of(),
                 Map.of(RagQueryContext.TENANT_ID, 1L)));
 
-        assertThat(docs).extracting(Document::getId).containsExactlyInAnyOrder("ce:1:SKILL:10", "ce:1:PROJECT:20");
+        assertThat(docs).extracting(Document::getId).containsExactly("ce:1:SKILL:10", "ce:1:PROJECT:20");
         verify(repo, never()).findTopKBySimilarityAndType(anyLong(), anyString(), eq("JOB"), anyInt(), anyDouble());
         verify(repo, never()).findTopKBySimilarity(anyLong(), anyString(), anyInt(), anyDouble());
 
@@ -89,18 +89,28 @@ class SpringAiQueryRoutingTest {
         ContentTypeRoutingDocumentRetriever routing = kit(ScriptedChatModel.replying("3,1"),
                 mock(ContentEmbeddingRepository.class)).routing;
 
-        assertThat(routing.route(1L, "q")).containsExactly(ContentType.PROJECT, ContentType.SKILL);
+        assertThat(routing.route("q")).containsExactly(ContentType.PROJECT, ContentType.SKILL);
     }
 
     @Test
-    void unparsableOrEmptySelection_routesToAllSeven() {
-        List<ContentType> all = List.of(ContentType.SKILL, ContentType.STORY, ContentType.PROJECT, ContentType.JOB,
-                ContentType.EDUCATION, ContentType.PROFILE_SUMMARY, ContentType.LANGUAGE);
-
+    void unparsableReplyOrFailedCall_routesNowhere() {
         assertThat(kit(ScriptedChatModel.replying("FAKE_OK_RESPONSE"), mock(ContentEmbeddingRepository.class))
-                .routing.route(1L, "q")).containsExactlyElementsOf(all);
-        assertThat(kit(ScriptedChatModel.replying("9"), mock(ContentEmbeddingRepository.class))
-                .routing.route(1L, "q")).containsExactlyElementsOf(all);
+                .routing.route("q")).isEmpty();
+        assertThat(kit(ScriptedChatModel.failing(), mock(ContentEmbeddingRepository.class))
+                .routing.route("q")).isEmpty();
+        assertThat(kit(ScriptedChatModel.replying("FAKE_OK_RESPONSE"), mock(ContentEmbeddingRepository.class))
+                .routing.retrieve(new Query("q", List.of(), Map.of(RagQueryContext.TENANT_ID, 1L)))).isEmpty();
+    }
+
+    @Test
+    void outOfRangeOptionFailsTheRetrieval() {
+        ContentTypeRoutingDocumentRetriever routing = kit(ScriptedChatModel.replying("1, 9"),
+                mock(ContentEmbeddingRepository.class)).routing;
+
+        assertThat(routing.route("q")).containsExactly(ContentType.SKILL, null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                routing.retrieve(new Query("q", List.of(), Map.of(RagQueryContext.TENANT_ID, 1L))))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test

@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Spec 053 S-011 — {@link EmbeddingModelConfig} picks the embedding model under main's
  * conditions, exposes the {@link EmbeddingClient} port only when a model exists, and the
- * OpenAI model sends {@code dimensions: 768} to {@code <base>/embeddings}.
+ * OpenAI model posts to {@code <base>/embeddings} without a {@code dimensions} parameter (as c40dbcf).
  */
 class EmbeddingModelConfigTest {
 
@@ -99,6 +99,6 @@ class EmbeddingModelConfigTest {
             });
 
         assertThat(paths).containsExactly("/v1/embeddings");
-        assertThat(bodies.get(0)).contains("\"dimensions\":768").contains("search_query: alpha");
+        assertThat(bodies.get(0)).doesNotContain("dimensions").contains("search_query: alpha");
     }
 }

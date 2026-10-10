@@ -97,7 +97,7 @@ public class LinkedInChatCalls {
 
     static StructuredOutputConverter<LinkedInLlmResult> scoreConverter(Function<String, LinkedInLlmResult> mainParser) {
         return StructuredOutputs.json(ScoreReply.class, LinkedInChatCalls::cleanJsonResponse,
-                (reply, raw) -> toResult(reply), mainParser, false);
+                (reply, raw) -> toResult(reply), mainParser);
     }
 
     private static boolean isInt(JsonNode node) {
@@ -106,7 +106,7 @@ public class LinkedInChatCalls {
 
     static StructuredOutputConverter<List<String>> suggestionsConverter(Function<String, List<String>> mainParser) {
         return StructuredOutputs.json(SuggestionsReply.class, LinkedInChatCalls::cleanJsonResponse,
-                (reply, raw) -> toSuggestions(reply), mainParser, true);
+                (reply, raw) -> toSuggestions(reply), mainParser);
     }
 
     static StructuredOutputConverter<DraftReply> draftConverter(Function<String, DraftReply> mainParser) {
@@ -114,7 +114,7 @@ public class LinkedInChatCalls {
                 (reply, raw) -> new DraftReply(
                         reply.category() != null ? reply.category() : "OTHER",
                         reply.suggestedReply() != null ? reply.suggestedReply() : raw),
-                mainParser, true);
+                mainParser);
     }
 
     /** Main's scoring rules: clamp to 0..100, per-field defaults, every {@link ProfileSection} present. */

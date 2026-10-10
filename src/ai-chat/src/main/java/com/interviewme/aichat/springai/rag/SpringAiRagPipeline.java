@@ -42,7 +42,7 @@ import java.util.Map;
  * the same context string as main's hand-rolled {@code RagService}; the steps are Spring AI
  * RAG components:
  * <pre>
- *   QueryExpander (stock MultiQueryExpander)      multiQuery     (ADVANCED_FULL, config-gated)
+ *   QueryExpander (QueryExpanders, main's prompt) multiQuery     (ADVANCED_FULL, config-gated)
  *   QueryTransformer (HydeQueryTransformer)       hyde           (config-gated / test-mode)
  *   DocumentRetriever (HybridDocumentRetriever:   lexical / embedding / vector
  *     2x BM25 + 2x VectorStoreDocumentRetriever)
@@ -129,6 +129,14 @@ public class SpringAiRagPipeline {
 
     /** Default chain: ADVANCED_FULL (if an LLM stage is enabled) / HYBRID_GRAPH(_RERANK) → HYBRID(_RERANK) → QUERY_ROUTING / SIMPLE. */
     public String retrieveContext(Long tenantId, String question, RagTrace trace, RagOptions opts) {
+        try {
+            return defaultChain(tenantId, question, trace, opts);
+        } finally {
+            embedder.clear();
+        }
+    }
+
+    private String defaultChain(Long tenantId, String question, RagTrace trace, RagOptions opts) {
         trace.setStrategy("DEFAULT");
         AiProperties.RagConfig rag = aiProperties.getRag();
         boolean advanced = rag.isMultiQueryEnabled() || rag.isCompressionEnabled()
@@ -169,6 +177,15 @@ public class SpringAiRagPipeline {
         if (strategy == null) {
             return retrieveContext(tenantId, question, trace, opts);
         }
+        try {
+            return explicitStrategy(tenantId, question, strategy, trace, opts);
+        } finally {
+            embedder.clear();
+        }
+    }
+
+    private String explicitStrategy(Long tenantId, String question, RagStrategy strategy, RagTrace trace,
+                                    RagOptions opts) {
         trace.setStrategy(strategy.name());
         trace.setResolvedPath(strategy.name());
         try {
@@ -279,7 +296,7 @@ public class SpringAiRagPipeline {
         AiProperties.RagConfig rag = aiProperties.getRag();
         Query original = query(tenantId, question, topK, trace);
 
-        // 1. Multi-query expansion (stock MultiQueryExpander).
+        // 1. Multi-query expansion (main's request through a QueryExpander).
         long t0 = System.nanoTime();
         List<Query> queries;
         if (forceFull || rag.isMultiQueryEnabled()) {
@@ -292,13 +309,14 @@ public class SpringAiRagPipeline {
 
         // 2. HyDE: passage → embedded as a document → extra content-row lane.
         Query hydeQuery = null;
+        float[] hydeVector = null;
         if (rag.isHydeEnabled() || opts.hydeOverride()) {
             t0 = System.nanoTime();
             Query transformed = hyde.transform(original);
             if (RagQueryContext.hyde(transformed)) {
                 String asDocument = NomicPrefix.document(transformed.text());
                 try {
-                    embedder.embed(asDocument);
+                    hydeVector = embedder.embed(asDocument);
                     hydeQuery = transformed.mutate().text(asDocument).build();
                 } catch (Exception e) {
                     log.warn("HyDE generation failed, will use standard query embedding: {}", e.getMessage());
@@ -311,10 +329,14 @@ public class SpringAiRagPipeline {
         t0 = System.nanoTime();
         Map<Query, List<List<Document>>> perQuery = new LinkedHashMap<>();
         for (int i = 0; i < queries.size(); i++) {
-            Query q = i == 0 ? queries.get(i) : RagQueryContext.untraced(queries.get(i));
-            perQuery.putIfAbsent(q, List.of(hybrid.retrieve(q)));
+            // Every variant is retrieved, even one whose text repeats an earlier one (main's
+            // loop over the list); the variant index keeps the map keys distinct.
+            Query q = i == 0 ? queries.get(i) : RagQueryContext.variant(queries.get(i), i);
+            perQuery.put(q, List.of(hybrid.retrieve(q)));
         }
         if (hydeQuery != null) {
+            // Main searched with the vector embedded above: no second embedding call.
+            embedder.reuse(hydeQuery.text(), hydeVector);
             Query hq = RagQueryContext.untraced(hydeQuery);
             perQuery.put(hq, List.of(VectorStoreDocumentRetriever.builder()
                     .vectorStore(contentStore)
@@ -374,15 +396,9 @@ public class SpringAiRagPipeline {
 
     private String retrieveWithQueryRouting(Long tenantId, String question, RagTrace trace) {
         Query query = query(tenantId, question, aiProperties.getEmbedding().getTopK(), trace);
-        List<Document> docs;
-        try {
-            docs = routing.retrieve(query);
-        } catch (Exception e) {
-            log.warn("Query routing failed, falling back to default retrieval: {}", e.getMessage());
-            trace.markFallback("query routing failed: " + e.getMessage());
-            trace.setResolvedPath("SIMPLE");
-            return retrieveSimple(tenantId, question, trace);
-        }
+        // Main's router never threw (DO_NOT_ROUTE: a failed or unparsable routing call routes
+        // nowhere); a failure of the per-type retrieval propagates, as it did on main.
+        List<Document> docs = routing.retrieve(query);
         if (docs.isEmpty()) {
             trace.addWarning("emptyRetrieval");
             return EMPTY;

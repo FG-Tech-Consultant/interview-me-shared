@@ -57,7 +57,7 @@ public class SkillExtractionChatCalls {
     static StructuredOutputConverter<List<ExtractedSkillEntry>> converter(
             Function<String, List<ExtractedSkillEntry>> mainParser) {
         return StructuredOutputs.json(ENTRIES, SkillExtractionChatCalls::firstArray, SkillExtractionChatCalls::keepNamed,
-                mainParser, true);
+                mainParser);
     }
 
     /** Main's extraction rule: the first (lazy) {@code [...]} block, or nothing. */

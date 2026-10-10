@@ -49,7 +49,7 @@ public class SalaryChatCalls {
 
     static StructuredOutputConverter<SalarySuggestion> converter(Function<String, SalarySuggestion> mainParser) {
         return StructuredOutputs.json(SalaryReply.class, SalaryChatCalls::stripFence, SalaryChatCalls::toSuggestion,
-                mainParser, true);
+                mainParser);
     }
 
     /** Main's defaults: no currency → unparseable (declined, so main's parser decides); min/max → -1; reasoning → "". */

@@ -24,8 +24,8 @@ import org.springframework.context.annotation.Configuration;
  * main's hand-rolled clients:
  * <ul>
  *   <li>OpenAI when {@code ai.embedding.provider != ollama} and {@code ai.openai.api-key} is
- *       set: {@code OpenAiEmbeddingModel} with {@code dimensions = ai.embedding.dimension}
- *       (768, the {@code vector(768)} columns; parity rule 7, same as main since C-008);</li>
+ *       set: {@code OpenAiEmbeddingModel}, no {@code dimensions} parameter (request identical
+ *       to main / {@code c40dbcf}; C-008 reverted);</li>
  *   <li>otherwise Ollama when {@code ai.ollama.base-url} is set: {@code OllamaEmbeddingModel}
  *       ({@code keep_alive 10m}, as main sent).</li>
  * </ul>
@@ -44,15 +44,13 @@ public class EmbeddingModelConfig {
     @Bean
     @ConditionalOnExpression("'${ai.embedding.provider:}' != 'ollama' and '${ai.openai.api-key:}' != ''")
     public EmbeddingModel springAiOpenAiEmbeddingModel(AiProperties ai) {
-        log.info("Spring AI OpenAiEmbeddingModel model={} dimensions={}",
-                ai.getOpenai().getEmbeddingModel(), ai.getEmbedding().getDimension());
+        log.info("Spring AI OpenAiEmbeddingModel model={}", ai.getOpenai().getEmbeddingModel());
         return new OpenAiEmbeddingModel(
                 ProviderModelFactory.openAiApi(ai.getOpenai().getBaseUrl(), ai.getOpenai().getApiKey(),
                         HttpTimeouts.restClientBuilder()),
                 MetadataMode.EMBED,
                 OpenAiEmbeddingOptions.builder()
                         .model(ai.getOpenai().getEmbeddingModel())
-                        .dimensions(ai.getEmbedding().getDimension())
                         .build(),
                 NoRetry.TEMPLATE);
     }

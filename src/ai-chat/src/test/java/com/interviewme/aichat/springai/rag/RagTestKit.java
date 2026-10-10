@@ -87,7 +87,7 @@ public final class RagTestKit {
         this.hyde = new HydeQueryTransformer(calls, embedder);
         this.graph = new GraphContextPostProcessor(graphService);
         this.compression = new CompressionPostProcessor(calls);
-        this.routing = new ContentTypeRoutingDocumentRetriever(router, contentStore, props);
+        this.routing = new ContentTypeRoutingDocumentRetriever(contentStore, embedder, props, chatModel);
         this.pipeline = new SpringAiRagPipeline(props, router, embedder, contentStore, chunkStore, hybrid, rerank,
                 expanders, hyde, graph, compression, routing, augmenter);
     }

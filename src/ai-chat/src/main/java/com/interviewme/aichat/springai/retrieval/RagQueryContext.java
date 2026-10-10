@@ -71,6 +71,17 @@ public final class RagQueryContext {
         return ctx;
     }
 
+    /** Index of a secondary multi-query variant (keeps equal-text variants distinct map keys). */
+    public static final String VARIANT = "rag_variant";
+
+    /** A secondary multi-query variant: {@link #untraced} plus its index in the expansion. */
+    public static Query variant(Query query, int index) {
+        Map<String, Object> ctx = new HashMap<>(query.context());
+        ctx.remove(TRACE);
+        ctx.put(VARIANT, index);
+        return query.mutate().context(ctx).build();
+    }
+
     /** {@code query} with a copy of its context minus the trace (secondary multi-query variants). */
     public static Query untraced(Query query) {
         Map<String, Object> ctx = new HashMap<>(query.context());

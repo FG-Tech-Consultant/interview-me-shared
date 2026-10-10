@@ -20,10 +20,10 @@ import java.util.function.UnaryOperator;
  * pass to {@code ChatClient...call().entity(..)}.
  *
  * <ul>
- *   <li>{@link #json(Class, UnaryOperator, BiFunction, Function, boolean)} /
- *       {@link #json(ParameterizedTypeReference, UnaryOperator, BiFunction, Function, boolean)}:
+ *   <li>{@link #json(Class, UnaryOperator, BiFunction, Function)} /
+ *       {@link #json(ParameterizedTypeReference, UnaryOperator, BiFunction, Function)}:
  *       JSON replies bound to a record by {@link BeanOutputConverter}, main's parser as the
- *       fallback ({@link LenientOutputConverter});</li>
+ *       fallback ({@link LenientOutputConverter}); no format instructions are added;</li>
  *   <li>{@link #text(Function)}: replies that are not JSON (the job-posting tag format, free
  *       text). The converter is the caller's parser; no format instructions are added.</li>
  * </ul>
@@ -43,19 +43,17 @@ public final class StructuredOutputs {
 
     public static <R, T> LenientOutputConverter<R, T> json(Class<R> type, UnaryOperator<String> cleaner,
                                                           BiFunction<R, String, T> mapper,
-                                                          Function<String, T> fallback,
-                                                          boolean formatInPrompt) {
+                                                          Function<String, T> fallback) {
         return new LenientOutputConverter<>(new BeanOutputConverter<>(type, STRICT_MAPPER, text -> text),
-                cleaner, mapper, fallback, formatInPrompt);
+                cleaner, mapper, fallback);
     }
 
     public static <R, T> LenientOutputConverter<R, T> json(ParameterizedTypeReference<R> type,
                                                           UnaryOperator<String> cleaner,
                                                           BiFunction<R, String, T> mapper,
-                                                          Function<String, T> fallback,
-                                                          boolean formatInPrompt) {
+                                                          Function<String, T> fallback) {
         return new LenientOutputConverter<>(new BeanOutputConverter<>(type, STRICT_MAPPER, text -> text),
-                cleaner, mapper, fallback, formatInPrompt);
+                cleaner, mapper, fallback);
     }
 
     /** A converter for non-JSON replies: {@code parser} is the whole conversion, and the prompt is left as is. */

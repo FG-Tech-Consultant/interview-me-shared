@@ -109,7 +109,7 @@ public class ContentEmbeddingVectorStore implements VectorStore {
         FilterExpressionTranslator.Scope scope = FilterExpressionTranslator.translate(request.getFilterExpression());
         String text = request.getQuery();
         String prefixed = text.startsWith(NomicPrefix.DOCUMENT) ? text : NomicPrefix.query(text);
-        float[] queryVector = embedder.embed(prefixed);
+        float[] queryVector = embedder.vectorFor(prefixed);
         String literal = EmbeddingService.floatArrayToString(queryVector);
         double threshold = request.getSimilarityThreshold();
         int topK = request.getTopK();

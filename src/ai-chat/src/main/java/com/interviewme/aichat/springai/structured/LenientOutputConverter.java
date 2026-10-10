@@ -30,11 +30,10 @@ import java.util.function.UnaryOperator;
  *       (it would log every miss at ERROR, raw text included).</li>
  * </ul>
  *
- * <p>{@link #getFormat()} returns the bean converter's JSON-schema instructions when
- * {@code formatInPrompt} is set; {@code ChatClient.entity(..)} then appends them to the user
- * message. The proxy ignores {@code response_format}, so the prompt is the only channel.
- * Callers whose prompt already fixes a different format (tenant-overridable templates,
- * tagged replies) pass {@code false}.
+ * <p>{@link #getFormat()} is always empty: {@code ChatClient.entity(..)} would otherwise
+ * append the bean converter's JSON-schema instructions to the user message, and the wire
+ * request must stay main's (spec 053 1.1.0 parity rule). Each caller's prompt already states
+ * the reply format, as on main.
  */
 @Slf4j
 public final class LenientOutputConverter<R, T> implements StructuredOutputConverter<T> {
@@ -43,16 +42,13 @@ public final class LenientOutputConverter<R, T> implements StructuredOutputConve
     private final UnaryOperator<String> cleaner;
     private final BiFunction<R, String, T> mapper;
     private final Function<String, T> fallback;
-    private final boolean formatInPrompt;
 
     LenientOutputConverter(BeanOutputConverter<R> primary, UnaryOperator<String> cleaner,
-                           BiFunction<R, String, T> mapper, Function<String, T> fallback,
-                           boolean formatInPrompt) {
+                           BiFunction<R, String, T> mapper, Function<String, T> fallback) {
         this.primary = primary;
         this.cleaner = cleaner;
         this.mapper = mapper;
         this.fallback = fallback;
-        this.formatInPrompt = formatInPrompt;
     }
 
     @Override
@@ -85,6 +81,6 @@ public final class LenientOutputConverter<R, T> implements StructuredOutputConve
 
     @Override
     public String getFormat() {
-        return formatInPrompt ? primary.getFormat() : "";
+        return "";
     }
 }

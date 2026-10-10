@@ -2,31 +2,30 @@ package com.interviewme.aichat.springai.query;
 
 import com.interviewme.aichat.springai.rag.RagSideCalls;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.rag.Query;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
 import org.springframework.ai.rag.preretrieval.query.expansion.QueryExpander;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Spec 053 S-023 (C9) — multi-query expansion on Spring AI's stock {@link MultiQueryExpander}
- * ({@code numberOfQueries = 3}, {@code includeOriginal = true}) with main's prompt text.
+ * Spec 053 S-023 (C9) — multi-query expansion as a Spring AI {@link QueryExpander}.
  *
- * <p>Differences forced by the stock component (recorded for COMPARISON.md):
- * <ul>
- *   <li>It sends ONE user message (the rendered template). Main sent its instruction as the
- *       system message and {@code "Query: <q>"} as the user message; the template below is that
- *       instruction followed by {@code "\n\nQuery: {query}"}, with {@code {number}} where main
- *       hard-coded 3 (the template must contain both placeholders).</li>
- *   <li>It keeps the variants only when the reply has EXACTLY 3 lines (else the original
- *       only); main tolerated blank lines. Main's line clean-up (strip {@code "1."}/{@code "2)"}
- *       numbering, drop lines of 5 chars or fewer) is applied to the variants it returns.</li>
- * </ul>
- * A failing call returns the original query only, like main. The client is the routed one,
- * attributed to the tenant ({@link RagSideCalls#attributedBuilder}).
+ * <p>The request is main's ({@code c40dbcf} {@code MultiQueryExpander}): the instruction as
+ * the system message and {@code "Query: <q>"} as the one user message, through the routed
+ * client ({@link RagSideCalls#call}, tenant attribution, request kind {@code UNSPECIFIED}).
+ * The reply is parsed with main's rule: non-blank lines, leading {@code 1.} / {@code 2)}
+ * numbering stripped, lines of 5 chars or fewer dropped, at most 3 variants after the
+ * original. A failing call returns the original query only.
+ *
+ * <p>Why not the stock {@link MultiQueryExpander}: it renders ONE user message from a
+ * template (no system message) and keeps the variants only when the reply has exactly
+ * {@code numberOfQueries} lines, so both the wire request and the variants would differ from
+ * main. The parity rule (spec 053 1.1.0) prefers bypassing a framework default over a
+ * behaviour change; the stock component is described in COMPARISON.md.
  */
 @Component
 @Slf4j
@@ -34,13 +33,11 @@ public class QueryExpanders {
 
     public static final int NUMBER_OF_QUERIES = 3;
 
-    /** Main's {@code MultiQueryExpander.SYSTEM_PROMPT}, then main's user line. */
-    public static final PromptTemplate MULTI_QUERY_TEMPLATE = new PromptTemplate(
-            "You are a query expansion assistant. Given a user query, generate exactly {number} alternative "
-                    + "versions of the query that capture different perspectives or aspects. "
-                    + "Each version should help find relevant documents that the original query might miss. "
-                    + "Output ONLY the queries, one per line, numbered 1-{number}. Do not include explanations."
-                    + "\n\nQuery: {query}");
+    /** Main's {@code MultiQueryExpander.SYSTEM_PROMPT}, byte for byte. */
+    public static final String SYSTEM_PROMPT = "You are a query expansion assistant. Given a user query, generate "
+            + "exactly 3 alternative versions of the query that capture different perspectives or aspects. "
+            + "Each version should help find relevant documents that the original query might miss. "
+            + "Output ONLY the queries, one per line, numbered 1-3. Do not include explanations.";
 
     private final RagSideCalls calls;
 
@@ -48,29 +45,16 @@ public class QueryExpanders {
         this.calls = calls;
     }
 
-    /** The stock expander, built per tenant (its client carries the tenant attribution). */
-    public MultiQueryExpander stock(Long tenantId) {
-        return MultiQueryExpander.builder()
-                .chatClientBuilder(calls.attributedBuilder(tenantId))
-                .promptTemplate(MULTI_QUERY_TEMPLATE)
-                .numberOfQueries(NUMBER_OF_QUERIES)
-                .includeOriginal(true)
-                .build();
-    }
-
-    /** Stock expansion plus main's line clean-up and failure fallback. First element = original. */
+    /** Main's expansion: first element = the original query, then up to 3 variants in reply order. */
     public QueryExpander multiQuery(Long tenantId) {
         return query -> {
+            List<Query> out = new ArrayList<>();
+            out.add(query);
             try {
-                List<Query> expanded = stock(tenantId).expand(query);
-                List<Query> out = new ArrayList<>();
-                out.add(query);
-                for (Query q : expanded) {
-                    if (q == query) continue;
-                    String cleaned = q.text().trim().replaceFirst("^\\d+[.):\\-]?\\s*", "");
-                    if (cleaned.length() > 5 && out.size() <= NUMBER_OF_QUERIES) {
-                        out.add(q.mutate().text(cleaned).build());
-                    }
+                String content = calls.call(tenantId, null, SYSTEM_PROMPT, "Query: " + query.text());
+                List<String> expanded = parseQueries(content);
+                for (String text : expanded.subList(0, Math.min(NUMBER_OF_QUERIES, expanded.size()))) {
+                    out.add(query.mutate().text(text).build());
                 }
                 log.info("Multi-query expansion: original='{}' expanded={}", truncate(query.text()), out.size() - 1);
                 return out;
@@ -79,6 +63,16 @@ public class QueryExpanders {
                 return List.of(query);
             }
         };
+    }
+
+    /** Main's {@code MultiQueryExpander.parseQueries}. */
+    static List<String> parseQueries(String response) {
+        return Arrays.stream(response.split("\n"))
+                .map(String::trim)
+                .filter(line -> !line.isEmpty())
+                .map(line -> line.replaceFirst("^\\d+[.):\\-]?\\s*", ""))
+                .filter(line -> !line.isEmpty() && line.length() > 5)
+                .toList();
     }
 
     private static String truncate(String s) {

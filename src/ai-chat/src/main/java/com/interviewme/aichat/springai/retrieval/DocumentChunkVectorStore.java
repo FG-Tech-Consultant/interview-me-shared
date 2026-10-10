@@ -110,7 +110,7 @@ public class DocumentChunkVectorStore implements VectorStore {
         }
         String text = request.getQuery();
         String prefixed = text.startsWith(NomicPrefix.DOCUMENT) ? text : NomicPrefix.query(text);
-        float[] queryVector = embedder.embed(prefixed);
+        float[] queryVector = embedder.vectorFor(prefixed);
         List<DocumentChunk> rows = repository.findByVectorSimilarity(scope.tenantId(),
                 EmbeddingService.floatArrayToString(queryVector), request.getTopK(), request.getSimilarityThreshold());
         List<Document> out = new ArrayList<>(rows.size());
