@@ -25,6 +25,7 @@
 | Frontend page / component | `src/AGENTS.md` (subpath, soft-auth, i18n lockstep) → golden example row |
 | DB migration | `.specify/memory/liquibase-guidelines.md` → the idempotent migration example |
 | E2E test | `e2e/CLAUDE.md` + `e2e/.specify/memory/` (POM, relative paths, DEV-only) |
+| Prompt / guardrail change (public chat) | [`guardrail-eval-playbook.md`](./guardrail-eval-playbook.md) — prompt-only strategy, eval before rule, contract tests |
 | Build / test / lint / run | [`verified-commands.md`](./verified-commands.md) — the only place with executed, labeled commands |
 | Architecture / ADR | `docs/adr/ADR-*.md` + `.specify/memory/tech-context.md` |
 | Business / positioning / ICP | Obsidian vault `10_Projects/interview-me/strategy/` (see CLAUDE.md "Knowledge Vault") |

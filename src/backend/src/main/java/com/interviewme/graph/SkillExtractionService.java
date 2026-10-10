@@ -2,6 +2,7 @@ package com.interviewme.graph;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interviewme.aichat.lc4j.routing.LlmCallContext;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.dto.skill.SkillDto;
 import com.interviewme.lc4j.structured.SkillExtractionAssistant;
@@ -95,12 +96,12 @@ public class SkillExtractionService {
         String truncated = text.length() > 4000 ? text.substring(0, 4000) : text;
 
         try {
-            // Spec 053 C-006 — audited call with its own request kind (was the deprecated
-            // complete(..), which recorded these rows as UNSPECIFIED).
             // Spec 053 L-062 — a LangChain4j AiServices call over the routed platform model.
+            // Same call as main's completeWithRequest(tenantId, ..): no user, default request
+            // kind (usage rows stay UNSPECIFIED, as before).
             String content = StructuredCalls.assistant(SkillExtractionAssistant.class,
                             StructuredCalls.attributed(llmRouterService.chatModel(null, null), tenantId, null,
-                                    "SKILL_EXTRACTION"))
+                                    LlmCallContext.DEFAULT_REQUEST_KIND))
                     .extract(SYSTEM_PROMPT, truncated);
             log.debug("LLM extraction raw response: {}", content);
 

@@ -2,20 +2,19 @@ package com.interviewme.aichat.lc4j.embedding;
 
 import com.interviewme.aichat.client.EmbeddingClient;
 import com.interviewme.aichat.config.AiProperties;
-import com.interviewme.aichat.lc4j.model.Lc4jHttpTimeouts;
 import dev.langchain4j.model.embedding.EmbeddingModel;
-import dev.langchain4j.model.ollama.OllamaEmbeddingModel;
-import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Spec 053 L-011 (C5) — the platform embedding model, selected by exactly main's conditions:
+ * Spec 053 L-011 (C5) — the platform embedding model ({@link RestEmbeddingModel}: main's exact
+ * HTTP requests behind the LangChain4j {@link EmbeddingModel} interface), selected by exactly
+ * main's conditions:
  * <ul>
  *   <li>OpenAI when {@code ai.embedding.provider != ollama} and an OpenAI key is set
- *       ({@code dimensions} pinned to {@code ai.embedding.dimension}, 768 — the C-008 fix);</li>
+ *       (no {@code dimensions} parameter — the request is the same as {@code c40dbcf}'s);</li>
  *   <li>otherwise Ollama when {@code ai.ollama.base-url} is set ({@code nomic-embed-text});</li>
  *   <li>otherwise none — the {@link EmbeddingClient} port is absent and the RAG services skip
  *       embedding, as on main.</li>
@@ -36,18 +35,9 @@ public class EmbeddingModelConfig {
     @Bean
     @ConditionalOnExpression(OPENAI)
     public EmbeddingModel platformOpenAiEmbeddingModel(AiProperties ai) {
-        log.info("OpenAI embedding model={} dimensions={}", ai.getOpenai().getEmbeddingModel(),
-                ai.getEmbedding().getDimension());
-        return OpenAiEmbeddingModel.builder()
-                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
-                .baseUrl(ai.getOpenai().getBaseUrl())
-                .apiKey(ai.getOpenai().getApiKey())
-                .modelName(ai.getOpenai().getEmbeddingModel())
-                .dimensions(ai.getEmbedding().getDimension())
-                .maxRetries(0)
-                .logRequests(false)
-                .logResponses(false)
-                .build();
+        log.info("OpenAI embedding model={}", ai.getOpenai().getEmbeddingModel());
+        return RestEmbeddingModel.openAi(ai.getOpenai().getBaseUrl(), ai.getOpenai().getApiKey(),
+                ai.getOpenai().getEmbeddingModel(), ai.getEmbedding().getDimension());
     }
 
     @Bean
@@ -55,14 +45,8 @@ public class EmbeddingModelConfig {
     public EmbeddingModel platformOllamaEmbeddingModel(AiProperties ai) {
         log.info("Ollama embedding base-url={} model={}", ai.getOllama().getBaseUrl(),
                 ai.getOllama().getEmbeddingModel());
-        return OllamaEmbeddingModel.builder()
-                .httpClientBuilder(Lc4jHttpTimeouts.httpClientBuilder())
-                .baseUrl(ai.getOllama().getBaseUrl())
-                .modelName(ai.getOllama().getEmbeddingModel())
-                .maxRetries(0)
-                .logRequests(false)
-                .logResponses(false)
-                .build();
+        return RestEmbeddingModel.ollama(ai.getOllama().getBaseUrl(), ai.getOllama().getEmbeddingModel(),
+                ai.getEmbedding().getDimension());
     }
 
     @Bean

@@ -70,7 +70,16 @@ public final class TracingContentRetriever implements ContentRetriever {
     @Override
     public List<Content> retrieve(Query query) {
         RagRun run = RagRun.current();
-        boolean primary = run != null && !RagQueries.isHyde(query) && run.question().equals(query.text());
+        if (run == null) {
+            return retrieve(query, null, false);
+        }
+        boolean primary = run.isPrimary(query);
+        // Main embedded each retrieval query once per hybrid call (both vector lanes share it) and
+        // again for every further query, even one with the same text: the memo is per query object.
+        return run.retrievingFor(query, () -> retrieve(query, run, primary));
+    }
+
+    private List<Content> retrieve(Query query, RagRun run, boolean primary) {
         return switch (kind) {
             case LEXICAL -> lexical(query, run, primary);
             case VECTOR -> vector(query, run, primary);

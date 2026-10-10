@@ -1,5 +1,6 @@
 package com.interviewme.aichat.lc4j.memory;
 
+import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.model.ChatMessage;
 import com.interviewme.aichat.model.ChatMessageRole;
@@ -34,8 +35,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * Spec 053 L-042 / L-045 — the read-only LangChain4j chat memory over the stored session
- * (synthetic messages): the shared history window (FAILED turns skipped), the current question
- * dropped from the read (AiServices re-adds it with the reminder), and nothing ever written back.
+ * (synthetic messages): the shared history window (FAILED turns skipped), a per-turn memory seeded
+ * with the turns before the last user message (AiServices sends that one with the reminder), and
+ * nothing ever written back.
  */
 class Lc4jChatMemoryTest {
 
@@ -111,7 +113,7 @@ class Lc4jChatMemoryTest {
     }
 
     @Test
-    void aTurnSendsTheWindowPlusTheOutgoingMessageAndPersistsNothing() {
+    void aTurnSendsTheSeededTurnsPlusTheOutgoingMessageAndPersistsNothing() {
         stored(ChatMessageRole.USER, "q1", ChatMessageStatus.DELIVERED);
         stored(ChatMessageRole.ASSISTANT, "a1", ChatMessageStatus.DELIVERED);
         stored(ChatMessageRole.ASSISTANT, "degraded", ChatMessageStatus.FAILED);
@@ -125,8 +127,11 @@ class Lc4jChatMemoryTest {
             }
         };
         ProfileChatMemoryProvider provider = new ProfileChatMemoryProvider(store);
+        List<LlmChatMessage> window = provider.window(SESSION);
+        assertThat(window).containsExactly(new LlmChatMessage("user", "q1"), new LlmChatMessage("assistant", "a1"),
+                new LlmChatMessage("user", "What does Candidate Alpha build?"));
         Assistant assistant = AiServices.builder(Assistant.class)
-                .chatModel(model).chatMemoryProvider(provider.forTurn(false)).build();
+                .chatModel(model).chatMemoryProvider(provider.forTurn(window.subList(0, window.size() - 1))).build();
         String outgoing = "What does Candidate Alpha build?\n\n[Stay on the profile.]";
 
         assertThat(assistant.ask(SESSION, "SYSTEM", outgoing)).isEqualTo("Pipelines.");
@@ -143,22 +148,22 @@ class Lc4jChatMemoryTest {
     }
 
     @Test
-    void freshContextIsAnEmptyMemory() {
+    void anEmptySeedIsAnEmptyMemory() {
         stored(ChatMessageRole.USER, "q1", ChatMessageStatus.DELIVERED);
-        ChatMemory memory = new ProfileChatMemoryProvider(store).memoryFor(SESSION, true);
+        ChatMemory memory = new ProfileChatMemoryProvider(store).memoryFor(SESSION, List.of());
 
         assertThat(memory.messages()).isEmpty();
         verifyNoMoreInteractions(repository);
     }
 
     @Test
-    void eachTurnStartsFromTheStoreAgain() {
-        stored(ChatMessageRole.USER, "q1", ChatMessageStatus.DELIVERED);
+    void eachTurnStartsFromItsSeedAgain() {
         ProfileChatMemoryProvider provider = new ProfileChatMemoryProvider(store);
-        ChatMemory first = provider.memoryFor(SESSION, false);
+        List<LlmChatMessage> seed = List.of(new LlmChatMessage("user", "q1"));
+        ChatMemory first = provider.memoryFor(SESSION, seed);
         first.add(UserMessage.from("turn-local"));
 
-        assertThat(provider.memoryFor(SESSION, false).messages()).isEmpty();
-        assertThat(first.messages()).containsExactly(UserMessage.from("turn-local"));
+        assertThat(provider.memoryFor(SESSION, seed).messages()).containsExactly(UserMessage.from("q1"));
+        assertThat(first.messages()).containsExactly(UserMessage.from("q1"), UserMessage.from("turn-local"));
     }
 }

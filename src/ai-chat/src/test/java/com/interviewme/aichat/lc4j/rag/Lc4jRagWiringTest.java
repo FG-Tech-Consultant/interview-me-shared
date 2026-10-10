@@ -30,7 +30,12 @@ import static org.mockito.Mockito.mock;
 class Lc4jRagWiringTest {
 
     private final ApplicationContextRunner base = new ApplicationContextRunner()
-            .withBean(AiProperties.class, AiProperties::new)
+            .withBean(AiProperties.class, () -> {
+                // what binding ai.ollama.base-url gives the real app (only read when the property is set)
+                AiProperties p = new AiProperties();
+                p.getOllama().setBaseUrl("http://ollama.invalid:11434");
+                return p;
+            })
             .withBean(ContentEmbeddingRepository.class, () -> mock(ContentEmbeddingRepository.class))
             .withBean(DocumentChunkRepository.class, () -> mock(DocumentChunkRepository.class))
             .withBean(GraphRagService.class, () -> mock(GraphRagService.class))

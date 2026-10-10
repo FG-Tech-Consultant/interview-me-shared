@@ -1,6 +1,7 @@
 package com.interviewme.aichat.lc4j.byok;
 
 import com.interviewme.aichat.byok.ByokModelSpec;
+import com.interviewme.aichat.lc4j.model.Lc4jHttpTimeouts;
 import com.interviewme.aichat.lc4j.model.ProviderModelFactory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
@@ -14,7 +15,8 @@ import java.util.List;
  * <p>Providers: {@code openai} (api.openai.com), {@code claude} (Anthropic), {@code gemini}
  * (Google AI), {@code custom-openai} (any OpenAI-compatible base URL, required). The decrypted key
  * is turned into a {@code String} only inside the builder call ({@link ByokModelSpec#apiKeyAsString()}
- * as the argument) and is never logged: every model has request/response logging off.
+ * as the argument) and is never logged: every model has request/response logging off. As on main,
+ * BYOK calls have no HTTP timeouts ({@link Lc4jHttpTimeouts#unboundedHttpClientBuilder()}).
  */
 public final class ByokChatModelFactory {
 
@@ -30,10 +32,14 @@ public final class ByokChatModelFactory {
      */
     public static ChatModel create(ByokModelSpec spec, List<ChatModelListener> listeners) {
         return switch (spec.provider()) {
-            case "openai" -> ProviderModelFactory.openAi(OPENAI_DEFAULT_BASE, spec.apiKeyAsString(), spec.model(), listeners);
-            case "claude" -> ProviderModelFactory.anthropic(CLAUDE_DEFAULT_BASE, spec.apiKeyAsString(), spec.model(), listeners);
-            case "gemini" -> ProviderModelFactory.gemini(GEMINI_DEFAULT_BASE, spec.apiKeyAsString(), spec.model(), listeners);
-            case "custom-openai" -> ProviderModelFactory.openAi(requireBaseUrl(spec), spec.apiKeyAsString(), spec.model(), listeners);
+            case "openai" -> ProviderModelFactory.openAi(OPENAI_DEFAULT_BASE, spec.apiKeyAsString(), spec.model(), listeners,
+                    Lc4jHttpTimeouts.unboundedHttpClientBuilder());
+            case "claude" -> ProviderModelFactory.anthropic(CLAUDE_DEFAULT_BASE, spec.apiKeyAsString(), spec.model(), listeners,
+                    Lc4jHttpTimeouts.unboundedHttpClientBuilder());
+            case "gemini" -> ProviderModelFactory.gemini(GEMINI_DEFAULT_BASE, spec.apiKeyAsString(), spec.model(), listeners,
+                    Lc4jHttpTimeouts.unboundedHttpClientBuilder());
+            case "custom-openai" -> ProviderModelFactory.openAi(requireBaseUrl(spec), spec.apiKeyAsString(), spec.model(), listeners,
+                    Lc4jHttpTimeouts.unboundedHttpClientBuilder());
             default -> throw new IllegalArgumentException("Unknown BYOK provider: " + spec.provider());
         };
     }

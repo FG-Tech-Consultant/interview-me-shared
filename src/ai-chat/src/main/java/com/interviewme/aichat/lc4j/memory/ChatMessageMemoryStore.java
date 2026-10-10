@@ -45,15 +45,23 @@ public class ChatMessageMemoryStore implements ChatMemoryStore {
         return Math.max(1, aiProperties.getChat().getMaxContextMessages());
     }
 
-    @Override
-    public List<dev.langchain4j.data.message.ChatMessage> getMessages(Object memoryId) {
+    /**
+     * The session's history window as main's {@code ManualProfileChatEngine.loadHistory} reads it
+     * (one repository query, {@link HistoryWindow} rule), in the neutral message type.
+     */
+    public List<LlmChatMessage> window(Object memoryId) {
         Long sessionId = sessionId(memoryId);
-        if (sessionId == null) {
-            return new ArrayList<>();
-        }
         int limit = windowSize();
         List<ChatMessage> recent = repository.findBySessionIdOrderByCreatedAtDesc(sessionId, PageRequest.of(0, limit));
-        List<LlmChatMessage> window = HistoryWindow.select(recent, limit, false, null);
+        return HistoryWindow.select(recent, limit, false, null);
+    }
+
+    @Override
+    public List<dev.langchain4j.data.message.ChatMessage> getMessages(Object memoryId) {
+        if (sessionId(memoryId) == null) {
+            return new ArrayList<>();
+        }
+        List<LlmChatMessage> window = window(memoryId);
         List<dev.langchain4j.data.message.ChatMessage> out = new ArrayList<>(window.size());
         for (LlmChatMessage m : window) {
             out.add(LlmMessageMapper.toChatMessage(m));

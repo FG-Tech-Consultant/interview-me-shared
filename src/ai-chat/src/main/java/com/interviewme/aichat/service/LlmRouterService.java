@@ -155,8 +155,13 @@ public class LlmRouterService {
 
             @Override
             public ChatResponse doChat(ChatRequest request) {
-                try (LlmCallContext.Scope ignored = LlmCallContext.openLike(LlmCallContext.current(), provider)) {
-                    return routing.chat(request);
+                LlmCallContext outer = LlmCallContext.current();
+                try (LlmCallContext.Scope scope = LlmCallContext.openLike(outer, provider)) {
+                    ChatResponse response = routing.chat(request);
+                    if (outer != null) {
+                        outer.adoptServed(scope.context());
+                    }
+                    return response;
                 }
             }
         };

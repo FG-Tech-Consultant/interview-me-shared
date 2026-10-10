@@ -74,7 +74,7 @@ class Lc4jRagPipelineTest {
 
     private LangChain4jRagPipeline pipeline(LlmRouterService router, boolean withRouting) {
         ContentEmbeddingStore ceStore = new ContentEmbeddingStore(ceRepo);
-        var routing = withRouting ? ProfileQueryRouterConfig.build(router.chatModel("ollama", null), ceStore, embeddings, 10, 0.25) : null;
+        var routing = withRouting ? ProfileQueryRouterConfig.build(router.chatModel("ollama", null), ceRepo, embeddings, 10, 0.25) : null;
         return new LangChain4jRagPipeline(ai, router, new AugmentorRegistry(ai, router, graph, ceStore,
                 new DocumentChunkStore(chunkRepo), chunkRepo, embeddings, routing));
     }
@@ -84,7 +84,7 @@ class Lc4jRagPipelineTest {
         return new RecordingChatModel(r -> {
             String system = RecordingChatModel.system(r);
             String user = RecordingChatModel.user(r);
-            if (system == null && user.startsWith("You are a query expansion assistant")) return "1. Kafka experience of Alpha";
+            if (system != null && system.startsWith("You are a query expansion assistant")) return "1. Kafka experience of Alpha";
             if (system == null && user.startsWith("Based on the user query")) return "1";
             if (system.startsWith("You expand search queries")) return "Alpha operated Kafka clusters.";
             if (system.startsWith("You are a relevance scoring system")) return rerank.apply(r);
@@ -172,6 +172,22 @@ class Lc4jRagPipelineTest {
         assertThat(RecordingChatModel.user(model.requests.get(3)))
                 .startsWith("Query: " + Q + "\n\nDocuments:\n--- SKILL ---\n")
                 .contains("--- Graph Context ---");
+    }
+
+    @Test
+    void advancedFull_aVariantRepeatingTheQuestion_isRetrievedAndEmbeddedAgain_asMainDid() {
+        // main ran one hybrid retrieval (one query embedding) per multi-query entry, duplicates included
+        RecordingChatModel model = new RecordingChatModel(r -> {
+            String s = RecordingChatModel.system(r);
+            if (s != null && s.startsWith("You are a query expansion assistant")) return "1. " + Q;
+            if (s != null && s.startsWith("You are a relevance scoring system")) return "[0]: 5";
+            return "";
+        });
+
+        pipeline(router(model), false).retrieveWithStrategy(1L, Q, RagStrategy.ADVANCED_FULL, new RagTrace(),
+                new RagOptions(false, false, true));
+
+        assertThat(embeddings.seenTexts().stream().filter(t -> t.equals("search_query: " + Q))).hasSize(2);
     }
 
     @Test

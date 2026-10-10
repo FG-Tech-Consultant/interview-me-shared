@@ -48,7 +48,7 @@ class ByokChatModelFactoryTest {
             stub.enqueue(OpenAiStubServer.completion("OK", 5, 1, 6));
             ByokModelSpec spec = ByokModelSpec.of("custom-openai", stub.baseUrl(), "custom-synthetic", KEY);
 
-            LlmResponse response = new ByokConnectionProbe().probe(spec, "Reply with exactly: OK", "ping", 8);
+            LlmResponse response = new ByokConnectionProbe().probe(spec, "Reply with exactly: OK", "ping", 8).response();
 
             assertThat(response.content()).isEqualTo("OK");
             assertThat(response.provider()).isEqualTo("custom-openai");

@@ -1,6 +1,5 @@
 package com.interviewme.lc4j.structured;
 
-import dev.langchain4j.model.output.structured.Description;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
@@ -28,13 +27,12 @@ public interface LinkedInAssistant {
     @UserMessage("{{prompt}}")
     String complete(@V("prompt") String prompt);
 
-    /** Inbox draft (category + reply) as a record. */
+    /**
+     * Inbox draft. Raw reply too, parsed by main's rules in {@code LinkedInDraftService} (JSON →
+     * category + reply, anything else → OTHER + raw text): a record return type would append
+     * AiServices' JSON-format instructions to the prompt, which main never sent.
+     */
     @SystemMessage(SYSTEM_PROMPT)
     @UserMessage("{{prompt}}")
-    DraftReply draft(@V("prompt") String prompt);
-
-    record DraftReply(
-            @Description("one of RECRUITER, AGENCY, FOUNDER, SPAM, OTHER") String category,
-            @Description("the reply draft, 2-4 sentences") String suggestedReply) {
-    }
+    String draft(@V("prompt") String prompt);
 }

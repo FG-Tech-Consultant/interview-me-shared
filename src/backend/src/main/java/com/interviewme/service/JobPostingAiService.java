@@ -1,12 +1,10 @@
 package com.interviewme.service;
 
-import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
-import com.interviewme.lc4j.structured.FacadeChatModel;
 import com.interviewme.lc4j.structured.JobPostingAssistant;
 import com.interviewme.lc4j.structured.StructuredCalls;
 import com.interviewme.model.AiPromptSlot;
@@ -81,8 +79,9 @@ public class JobPostingAiService {
             String content = StructuredCalls.assistant(JobPostingAssistant.class, model)
                 .write(systemPrompt, userMessage);
 
-            log.info("AI job description generated for '{}' source={}", request.title(),
-                model instanceof FacadeChatModel facade ? facade.source() : LlmSource.PLATFORM_PROXY);
+            StructuredCalls.Served served = StructuredCalls.lastServed();
+            log.info("AI job description generated for '{}' tokens={} source={}",
+                request.title(), served.tokensUsed(), served.source());
 
             return parseResponse(content);
         } catch (LlmUnavailableException ex) {

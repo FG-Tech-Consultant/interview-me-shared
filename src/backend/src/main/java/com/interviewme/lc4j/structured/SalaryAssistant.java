@@ -1,29 +1,24 @@
 package com.interviewme.lc4j.structured;
 
-import dev.langchain4j.model.output.structured.Description;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
 
 /**
- * Spec 053 L-060 (C18) — salary suggestion as a LangChain4j AiServices call returning a record.
+ * Spec 053 L-060 (C18) — salary suggestion as a LangChain4j AiServices call.
+ *
+ * <p>It returns the raw reply text, parsed by main's {@code SalarySuggestionService.parseLlmJson}
+ * (fence strip, first flat JSON object). A record return type would make AiServices append its
+ * "You must answer strictly in the following JSON format" instructions to the user message, which
+ * changes the prompt sent to the model; the owner review (1.1.0) requires the exact request of
+ * {@code c40dbcf}, so the structured mapping stays main's.
  *
  * <p>Prompts are passed as template <em>variables</em> ({@code {{system}}}, {@code {{prompt}}}),
- * never as templates: LangChain4j renders a template once and would reject (or rewrite) any
- * literal {@code {{...}}} inside the text, while a variable value is inserted verbatim.
- * Bounds validation, the cache and the fallback stay in {@code SalarySuggestionService}.
+ * never as templates: a variable value is inserted verbatim.
  */
 public interface SalaryAssistant {
 
     @SystemMessage("{{system}}")
     @UserMessage("{{prompt}}")
-    Estimate suggest(@V("system") String systemPrompt, @V("prompt") String userPrompt);
-
-    /** The model's estimate; {@code null} components mean "missing in the reply". */
-    record Estimate(
-            @Description("ISO 4217 currency code of the range, e.g. BRL") String currency,
-            @Description("lower bound of the MONTHLY total compensation, integer") Integer min,
-            @Description("upper bound of the MONTHLY total compensation, integer") Integer max,
-            @Description("one sentence explaining the estimate") String reasoning) {
-    }
+    String suggest(@V("system") String systemPrompt, @V("prompt") String userPrompt);
 }

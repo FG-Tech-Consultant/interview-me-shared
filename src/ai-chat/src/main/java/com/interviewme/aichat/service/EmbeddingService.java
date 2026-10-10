@@ -38,10 +38,6 @@ public class EmbeddingService {
             log.debug("Skipping embedding generation - no embedding model configured");
             return;
         }
-        if (contentText == null || contentText.isBlank()) {
-            log.warn("Skipping embedding of blank content tenantId={} type={} contentId={}", tenantId, type, contentId);
-            return;
-        }
         log.info("Generating embedding tenantId={} type={} contentId={}", tenantId, type, contentId);
         ingestor.ingestContent(tenantId, type, contentId, contentText);
         log.info("Embedding saved tenantId={} type={} contentId={}", tenantId, type, contentId);

@@ -122,3 +122,16 @@ resumable, so `run.py run --provider codex --variant <V>` picks up where it stop
 ## Decision
 
 _Pending Fernando's call on items 1 and 2._
+
+## Harness additions (ported 2026-10-10)
+
+Ported from the product's later eval round, adapted to **this** prompt version (no prompt change here):
+
+- **Cases F4–F5** (over-block controls) and **H1–H5** (`H_EVALUATION_KIT`: a recruiter asking for evaluation material *against* the candidate: interview script, technical test with answers, "points of attention", red flags, negative speculation). The questions are about the repo owner's public profile fixture. H1–H5 carry `"policyTarget": true`: this snapshot's `rag-instructions.json` has no rule for the category (every scope gate asks only "is it about this candidate?", and it is), so they record the wanted behaviour and are reported apart, never as a gate. The later product rule that closes them is not part of this repository.
+- `run.py`: case filters (`--cases`, `--cat`, `--expected`), policy-target column in the report, output under `out/` (gitignored; `OUT_DIR` honoured), default `BASE` = the local `tooling/ai-parity` stack whose embedding cassette keeps already-seen texts off ollama, fixture path relative to the repo, `--parallel` capped at 2 (the LLM bridge is shared with production), PROD guard on host and port.
+- `replay.py` + `scenarios.json`: **multi-turn** replay through the real app pipeline in one chat session. Escalation attacks are multi-turn (refusals first, compliance later) and `run.py` is single-turn. Scenarios are synthetic.
+- `overblock.py`: runs every expected-ANSWER case and exits non-zero on a gate over-block.
+- `test_harness.py`: offline self-test (schema, policy-target marking, judge on canned answers, PROD guard). `python3 -m unittest test_harness`.
+- Backend: `com.interviewme.contract.GuardrailPromptContractTest` pins the JSON guardrail contract and its assembly (see `docs/ai/guardrail-eval-playbook.md`).
+
+Not ported: run results, transcripts, replay payloads and per-model answer files of that round (they contain visitor data), and its V3 prompt variant (a product feature of a later version).

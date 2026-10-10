@@ -22,6 +22,8 @@ import dev.langchain4j.rag.AugmentationResult;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
 import dev.langchain4j.rag.RetrievalAugmentor;
 import dev.langchain4j.rag.content.aggregator.ContentAggregator;
+import dev.langchain4j.rag.content.Content;
+import dev.langchain4j.rag.content.injector.ContentInjector;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import dev.langchain4j.rag.content.retriever.EmbeddingStoreContentRetriever;
 import dev.langchain4j.rag.query.router.DefaultQueryRouter;
@@ -199,10 +201,28 @@ public final class AugmentorRegistry {
             log.info("Query routing routedTo=[{}]", String.join(",", types));
             return routed;
         };
+        // The routed retrievers return "--- TYPE ---\n<text>" segments; the context is each
+        // segment followed by a blank line (the pre-053 QUERY_ROUTING rendering).
+        ContentInjector routedInjector = (contents, chatMessage) -> {
+            RagRun run = RagRun.current();
+            String context;
+            if (contents.isEmpty()) {
+                if (run != null) run.trace().addWarning("emptyRetrieval");
+                context = RagContextRenderer.EMPTY;
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (Content c : contents) {
+                    sb.append(c.textSegment().text()).append("\n\n");
+                }
+                context = sb.toString();
+            }
+            if (run != null) run.context(context);
+            return chatMessage;
+        };
         return DefaultRetrievalAugmentor.builder()
                 .queryRouter(logging)
                 .contentAggregator(new ConcatenatingContentAggregator())
-                .contentInjector(new SystemPromptContentInjector(renderer, false))
+                .contentInjector(routedInjector)
                 .executor(DIRECT)
                 .build();
     }

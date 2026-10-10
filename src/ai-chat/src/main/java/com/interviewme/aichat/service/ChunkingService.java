@@ -1,7 +1,6 @@
 package com.interviewme.aichat.service;
 
 import com.interviewme.aichat.lc4j.ingestion.ContentIngestor;
-import com.interviewme.aichat.lc4j.ingestion.ParentChildDocumentSplitter;
 import com.interviewme.aichat.lc4j.retrieval.DocumentChunkStore;
 import com.interviewme.aichat.model.ContentType;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +16,7 @@ import java.util.List;
  * Child chunks = small retrieval units (~128 tokens) linked to parent.
  *
  * <p>Spec 053 L-021 — public API unchanged; {@link #chunkAndStore} runs LangChain4j ingestion
- * ({@link ParentChildDocumentSplitter} over {@link #splitText}, so boundaries are identical).
+ * ({@link ContentIngestor}: main's parent-child loop over {@link #splitText}, same order).
  */
 @Service
 @Slf4j
@@ -54,11 +53,9 @@ public class ChunkingService {
             return;
         }
         ingestor.ingestChunks(tenantId, contentType, contentId, content);
-        log.info("Chunked content tenantId={} type={} contentId={} length={}",
-            tenantId, contentType, contentId, content.length());
     }
 
-    /** Sentence-aware sliding window (also the boundaries of {@link ParentChildDocumentSplitter}). */
+    /** Sentence-aware sliding window (the chunk boundaries used by {@link ContentIngestor}). */
     public static List<String> splitText(String text, int chunkSize, int overlap) {
         List<String> chunks = new ArrayList<>();
         int start = 0;

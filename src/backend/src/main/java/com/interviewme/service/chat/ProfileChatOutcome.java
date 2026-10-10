@@ -12,7 +12,7 @@ import java.util.List;
  * @param retrievedContext the CONTEXT block actually sent (after the empty-context fallback)
  * @param ragMs            retrieval wall time
  * @param systemPrompt     the system prompt actually sent ({@code ""} when no LLM call was made)
- * @param history          the outgoing message list (with the turn reminder / input rewrites)
+ * @param history          the outgoing message list (with the sandwich turn reminder)
  * @param completion       request + response + source; null when {@link #degraded()}
  * @param failure          the LLM outage; null on success
  */

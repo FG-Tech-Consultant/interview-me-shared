@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 /**
  * Spec 053 C-005 — the seam between the public profile chat's domain flow
  * ({@code ChatService}: billing, session, persistence, degraded fallback, audit) and the
- * AI pipeline (RAG, prompt assembly, history window, guardrails, the LLM call).
+ * AI pipeline (RAG, prompt assembly, history window, prompt-only guardrails, the LLM call).
  *
  * <p>{@code ChatService} is byte-identical on every branch; only the engine differs:
  * {@code ManualProfileChatEngine} on {@code main}, a LangChain4j and a Spring AI engine on

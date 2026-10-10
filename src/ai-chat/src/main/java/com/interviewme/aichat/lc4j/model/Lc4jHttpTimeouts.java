@@ -41,6 +41,19 @@ public final class Lc4jHttpTimeouts {
                 .readTimeout(readTimeout());
     }
 
+    /**
+     * BYOK transport: main's BYOK clients were plain {@code RestClient}s with NO timeouts (only the
+     * platform clients had {@code LlmHttpTimeouts}). LangChain4j falls back to 15 s / 60 s when a
+     * transport has none, so "no timeout" is expressed as the largest practical one.
+     */
+    public static HttpClientBuilder unboundedHttpClientBuilder() {
+        Duration unbounded = Duration.ofMillis(Integer.MAX_VALUE);
+        return JdkHttpClient.builder()
+                .httpClientBuilder(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1))
+                .connectTimeout(unbounded)
+                .readTimeout(unbounded);
+    }
+
     static long parse(String value, long fallback) {
         try {
             return value != null && !value.isBlank() ? Long.parseLong(value.trim()) : fallback;

@@ -82,7 +82,7 @@ public class ProfileChatPromptAssembler {
         try {
             return new ObjectMapper().readTree(raw);
         } catch (IOException e) {
-            log.warn("Could not parse rag-instructions.json, using default system prompt: {}", e.getMessage());
+            log.warn("Could not load rag-instructions.json, using default system prompt: {}", e.getMessage());
             return null;
         }
     }

@@ -11,9 +11,8 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.model.ollama.OllamaChatModel;
-import dev.langchain4j.model.ollama.OllamaEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
-import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
+import com.interviewme.aichat.lc4j.embedding.RestEmbeddingModel;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -65,7 +64,7 @@ class Lc4jChatModelRegistryConfigTest {
                     assertThat(registry.info("openai")).isEqualTo(new ChatModelRegistry.ProviderInfo(
                             "openai", "http://proxy.invalid:3457/v1", "claude-sonnet-synthetic"));
                     // OpenAI embeddings follow the same key (provider not forced to ollama)
-                    assertThat(ctx.getBean(EmbeddingModel.class)).isInstanceOf(OpenAiEmbeddingModel.class);
+                    assertThat(ctx.getBean(EmbeddingModel.class)).isInstanceOf(RestEmbeddingModel.class);
                     assertThat(ctx).hasSingleBean(EmbeddingClient.class);
                 });
     }
@@ -93,7 +92,7 @@ class Lc4jChatModelRegistryConfigTest {
                     assertThat(registry.info("codex").model()).isEqualTo("codex-synthetic");
                     assertThat(registry.has("blank")).isFalse();
                     // embedding.provider=ollama → Ollama embeddings even though an OpenAI key is set
-                    assertThat(ctx.getBean(EmbeddingModel.class)).isInstanceOf(OllamaEmbeddingModel.class);
+                    assertThat(ctx.getBean(EmbeddingModel.class)).isInstanceOf(RestEmbeddingModel.class);
                     assertThat(ctx).hasSingleBean(EmbeddingClient.class);
                     // no raw ChatModel beans: providers are published as Provider records only
                     assertThat(ctx).doesNotHaveBean(ChatModel.class);

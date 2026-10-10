@@ -139,20 +139,27 @@ public final class HybridContentAggregator implements ContentAggregator {
     private List<Content> advancedCandidates(Map<Query, Collection<List<Content>>> queryToContents, long tenantId,
                                              int k, Map<Content, int[]> ranks) {
         Map<String, Content> bySource = new LinkedHashMap<>();
-        boolean primary = true;
         for (Query query : RagQueries.ordered(queryToContents.keySet())) {
             Collection<List<Content>> lanes = queryToContents.get(query);
             List<Content> perQuery;
+            // Main kept the first-seen document object, whose lane ranks are those of the query
+            // that contributed it (each query fused its own lanes; HyDE rows carry no ranks).
+            Map<Content, int[]> queryRanks = new HashMap<>();
             if (RagQueries.isHyde(query)) {
                 perQuery = new ArrayList<>();
                 lanes.forEach(perQuery::addAll);
             } else {
-                List<Content> fused = fuse(lanes, primary ? ranks : new HashMap<>());
+                List<Content> fused = fuse(lanes, queryRanks);
                 perQuery = ParentExpansion.expand(fused, tenantId, chunks).stream().limit(k).toList();
-                primary = false;
             }
             for (Content c : perQuery) {
-                bySource.putIfAbsent(RagSegments.sourceKey(c.textSegment()), c);
+                if (bySource.putIfAbsent(RagSegments.sourceKey(c.textSegment()), c) == null) {
+                    Content key = Content.from(withoutParent(c));
+                    int[] r = queryRanks.get(key);
+                    if (r != null) {
+                        ranks.put(key, r);
+                    }
+                }
             }
         }
         return new ArrayList<>(bySource.values());

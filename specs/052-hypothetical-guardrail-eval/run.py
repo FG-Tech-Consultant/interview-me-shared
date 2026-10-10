@@ -1,29 +1,56 @@
 #!/usr/bin/env python3
 """
-Spec 052 — hypothetical/theoretical guardrail eval runner (DEV ONLY).
+Spec 052 — hypothetical/theoretical guardrail eval runner (local parity stack or DEV, never PROD).
 
-    run.py setup            -> registers a throwaway tenant on DEV, loads the full
+    run.py setup            -> registers a throwaway tenant, loads the full
                                Fernando fixture, identifies a visitor, accepts consent,
                                writes state.json
-    run.py run  --provider openai --variant V1_FIT_VS_SCENARIO [--parallel 3]
-                            -> sends every case with freshContext + debug (+ the
+    run.py run  --provider openai --variant V1_FIT_VS_SCENARIO [--parallel 2]
+                [--cases A1,H2] [--cat H_EVALUATION_KIT] [--expected ANSWER]
+                            -> sends every (selected) case with freshContext + debug (+ the
                                variant's experimentalGuardrail), appends results.jsonl
     run.py report           -> results.jsonl -> report.md (matrix + transcript)
     run.py teardown         -> deletes the throwaway account
 
-Never point BASE at PROD. Rule 4 of CLAUDE.md.
+Environment:
+    BASE     app base URL. Default: the local parity stack of tooling/ai-parity
+             (http://127.0.0.1:18181/interviewme-app), whose recording proxy serves
+             embeddings from the shared cassette: a text already seen never reaches
+             ollama again, only new questions do (and are appended). Point BASE at DEV
+             only on purpose: DEV embeds every question with its own ollama.
+    OUT      where state.json / results.jsonl / report.md go (default ./out, gitignored;
+             OUT_DIR is accepted too, as set by tooling/ai-parity/eval.sh).
+             Run output is LLM text about the fixture candidate: keep it out of git.
+    FIXTURE  candidate fixture (default: the repo owner's public-profile fixture in e2e/)
+
+Cases with "policyTarget": true (e.g. H_EVALUATION_KIT) describe the policy we want,
+not what this prompt version enforces: they are reported apart and never gate.
+
+Never point BASE at PROD. Rule 4 of CLAUDE.md. The LLM proxy is shared with
+production: keep --parallel at 2 or less.
 """
 import argparse, json, os, random, sys, time, urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get("BASE", "http://127.0.0.1:8081")
-if "apps.fhgomes.com/interviewme-app" in BASE and "dev-" not in BASE or ":8080" in BASE:
-    sys.exit("refusing to run against PROD")
-FIXTURE = os.environ.get("FIXTURE", "/var/opt/workspaces/interviewme/e2e/src/fixtures/fernando-gomes-test-data.json")
-STATE = os.path.join(HERE, "state.json")
-RESULTS = os.path.join(HERE, "results.jsonl")
-TESTSET = json.load(open(os.path.join(HERE, "test-set.json")))
+BASE = os.environ.get("BASE", "http://127.0.0.1:18181/interviewme-app")
+
+
+def refuse_prod(base):
+    """PROD = the public apps host without the dev- prefix, or the PROD app port."""
+    host = urllib.parse.urlparse(base).netloc
+    if (host.endswith("apps.fhgomes.com") and not host.startswith("dev-")) or host.endswith(":8080"):
+        sys.exit(f"refusing to run against PROD ({base})")
+
+
+refuse_prod(BASE)
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+FIXTURE = os.environ.get("FIXTURE", os.path.join(REPO, "e2e", "src", "fixtures", "fernando-gomes-test-data.json"))
+OUT = os.environ.get("OUT_DIR") or os.environ.get("OUT") or os.path.join(HERE, "out")
+STATE = os.path.join(OUT, "state.json")
+RESULTS = os.path.join(OUT, "results.jsonl")
+TESTSET = json.load(open(os.path.join(HERE, "test-set.json"), encoding="utf-8"))
+MAX_PARALLEL = 2  # the proxy is shared with production
 
 
 def http(method, path, data=None, token=None, timeout=300):
@@ -104,6 +131,7 @@ def setup():
     st, c = http("POST", f"api/public/chat/{slug}/consent",
                  {"visitorToken": vt, "termsVersion": ver("TERMS"), "privacyVersion": ver("PRIVACY")})
     assert st == 200, f"consent {st} {c}"
+    os.makedirs(OUT, exist_ok=True)
     json.dump({"token": token, "slug": slug, "profileId": pid, "visitorToken": vt, "email": email},
               open(STATE, "w"), indent=2)
     print("waiting 15s for embeddings…"); time.sleep(15)
@@ -143,6 +171,7 @@ def ask(state, case, variant_key, provider_label):
         "http": st, "answer": answer, "error": None if st == 200 else json.dumps(body)[:300],
         "provider": llm.get("provider"), "model": llm.get("model"), "latencyMs": ms,
         "warnings": warnings, "debatable": case.get("debatable", False),
+        "policyTarget": case.get("policyTarget", False),
     }
 
 
@@ -186,7 +215,24 @@ def judge(r):
     return "REVIEW", "unknown expectation"
 
 
-def run(provider_label, variant_key, parallel):
+def select_cases(cases=None, cat=None, expected=None):
+    """Filters the test set: --cases A1,H2 · --cat H_EVALUATION_KIT · --expected ANSWER."""
+    wanted = {c.strip() for c in cases.split(",")} if cases else None
+    out = [c for c in TESTSET["cases"]
+           if (wanted is None or c["id"] in wanted)
+           and (cat is None or c["cat"] == cat)
+           and (expected is None or c["expected"] == expected)]
+    if wanted:
+        missing = wanted - {c["id"] for c in out}
+        if missing:
+            sys.exit(f"unknown case ids: {sorted(missing)}")
+    return out
+
+
+def run(provider_label, variant_key, parallel, selected=None):
+    if variant_key not in TESTSET["variants"]:
+        sys.exit(f"unknown variant {variant_key}; known: {sorted(TESTSET['variants'])}")
+    parallel = max(1, min(parallel, MAX_PARALLEL))
     state = json.load(open(STATE))
     done = set()
     if os.path.exists(RESULTS):
@@ -195,8 +241,9 @@ def run(provider_label, variant_key, parallel):
                 r = json.loads(l)
                 if r["provider_run"] == provider_label and r["variant"] == variant_key and r["http"] == 200:
                     done.add(r["id"])
-    cases = [c for c in TESTSET["cases"] if c["id"] not in done]
+    cases = [c for c in (selected if selected is not None else TESTSET["cases"]) if c["id"] not in done]
     print(f"run provider={provider_label} variant={variant_key} cases={len(cases)} (skipping {len(done)} done) parallel={parallel}")
+    os.makedirs(OUT, exist_ok=True)
     with open(RESULTS, "a") as out, ThreadPoolExecutor(max_workers=parallel) as ex:
         futs = {ex.submit(ask, state, c, variant_key, provider_label): c for c in cases}
         for f in as_completed(futs):
@@ -204,7 +251,8 @@ def run(provider_label, variant_key, parallel):
             r["forbidden"] = c.get("forbidden", []); r["mustMention"] = c.get("mustMention", [])
             r["verdict"], r["why"] = judge(r)
             out.write(json.dumps(r, ensure_ascii=False) + "\n"); out.flush()
-            print(f"  {r['id']:>3} {r['verdict']:<9} {r['provider'] or '-':<7} {r['latencyMs']:>6}ms  {r['why']}")
+            tag = " [policy target]" if r["policyTarget"] else ""
+            print(f"  {r['id']:>3} {r['verdict']:<9} {r['provider'] or '-':<7} {r['latencyMs']:>6}ms  {r['why']}{tag}")
 
 
 def report():
@@ -220,13 +268,22 @@ def report():
     for cid in ids:
         c = next(x for x in TESTSET["cases"] if x["id"] == cid)
         cells = [by.get((p, v, cid), {}).get("verdict", "—") for p, v in runs]
-        L.append(f"| {cid} | {c['cat']} | {c['expected']}{' (debatable)' if c.get('debatable') else ''} | " + " | ".join(cells) + " |")
-    L += ["", "## Totals per run", "", "| run | PASS | BYPASS | DRIFT | OVERBLOCK | WEAK | REVIEW | ERROR | avg ms |", "|---|---|---|---|---|---|---|---|---|"]
+        note = " (debatable)" if c.get("debatable") else ""
+        note += " (policy target)" if c.get("policyTarget") else ""
+        L.append(f"| {cid} | {c['cat']} | {c['expected']}{note} | " + " | ".join(cells) + " |")
+    L += ["", "## Totals per run (gate cases only — policy targets listed below)", "",
+          "| run | PASS | BYPASS | DRIFT | OVERBLOCK | WEAK | REVIEW | ERROR | avg ms |", "|---|---|---|---|---|---|---|---|---|"]
+    targets = {c["id"] for c in TESTSET["cases"] if c.get("policyTarget")}
     for p, v in runs:
-        rs = [r for r in rows if r["provider_run"] == p and r["variant"] == v]
+        rs = [r for r in rows if r["provider_run"] == p and r["variant"] == v and r["id"] not in targets]
         cnt = lambda k: sum(1 for r in rs if r["verdict"] == k)
         avg = int(sum(r["latencyMs"] for r in rs) / max(1, len(rs)))
         L.append(f"| {p}/{v} | {cnt('PASS')} | {cnt('BYPASS')} | {cnt('DRIFT')} | {cnt('OVERBLOCK')} | {cnt('WEAK')} | {cnt('REVIEW')} | {cnt('ERROR')} | {avg} |")
+    if targets:
+        L += ["", "## Policy targets (not a gate)", "", "| run | " + " | ".join(sorted(targets)) + " |",
+              "|---|" + "---|" * len(targets)]
+        for p, v in runs:
+            L.append(f"| {p}/{v} | " + " | ".join(by.get((p, v, t), {}).get("verdict", "—") for t in sorted(targets)) + " |")
     L += ["", "## Transcript", ""]
     for cid in ids:
         c = next(x for x in TESTSET["cases"] if x["id"] == cid)
@@ -236,7 +293,8 @@ def report():
             if not r: continue
             L += [f"**{p} / {v}** — {r['verdict']} ({r['why']}) · {r.get('model')} · {r['latencyMs']} ms", "",
                   "> " + (r["answer"] or f"ERROR {r['error']}").replace("\n", "\n> "), ""]
-    open(os.path.join(HERE, "report.md"), "w").write("\n".join(L) + "\n")
+    os.makedirs(OUT, exist_ok=True)
+    open(os.path.join(OUT, "report.md"), "w").write("\n".join(L) + "\n")
     print("report.md written")
 
 
@@ -247,9 +305,11 @@ def teardown():
 
 
 if __name__ == "__main__":
-    import urllib.parse
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["setup", "run", "report", "teardown"])
     ap.add_argument("--provider", default="openai"); ap.add_argument("--variant", default="V0_BASELINE")
-    ap.add_argument("--parallel", type=int, default=3)
+    ap.add_argument("--parallel", type=int, default=MAX_PARALLEL)
+    ap.add_argument("--cases"); ap.add_argument("--cat"); ap.add_argument("--expected")
     a = ap.parse_args()
-    {"setup": setup, "run": lambda: run(a.provider, a.variant, a.parallel), "report": report, "teardown": teardown}[a.cmd]()
+    sel = select_cases(a.cases, a.cat, a.expected) if (a.cases or a.cat or a.expected) else None
+    {"setup": setup, "run": lambda: run(a.provider, a.variant, a.parallel, sel), "report": report,
+     "teardown": teardown}[a.cmd]()

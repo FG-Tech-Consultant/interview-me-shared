@@ -124,6 +124,21 @@ public final class LlmCallContext {
         this.response = response;
     }
 
+    /**
+     * Copies what {@code inner} (a nested scope that ran the call) recorded about the served
+     * attempt into this context, so a caller holding the outer scope can read the tracked
+     * response (provider, model, normalised usage) after the nested scope closed.
+     */
+    public void adoptServed(LlmCallContext inner) {
+        if (inner == null || inner == this) return;
+        this.servedProvider = inner.servedProvider;
+        this.servedModel = inner.servedModel;
+        this.openAiCompatible = inner.openAiCompatible;
+        this.attemptStartMillis = inner.attemptStartMillis;
+        this.sentRequest = inner.sentRequest;
+        this.response = inner.response;
+    }
+
     /** Closes the scope, restoring the enclosing context. */
     public static final class Scope implements AutoCloseable {
         private final LlmCallContext context;

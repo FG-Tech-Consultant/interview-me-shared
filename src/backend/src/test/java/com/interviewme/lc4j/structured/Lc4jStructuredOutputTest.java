@@ -54,9 +54,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Spec 053 L-065 — per caller, the LangChain4j structured path (AiServices record + the
- * {@link StructuredCalls} fallback) yields what main's own parser yields for the same raw reply
- * (fenced, prose-wrapped, garbage), and the prompts / attribution AiServices sends match main.
+ * Spec 053 L-065 — per caller, the LangChain4j AiServices path sends main's prompts (no
+ * JSON-format instructions: every assistant returns the raw reply, parsed by main's own parser)
+ * with main's attribution, and yields what main yields for the same raw reply (fenced,
+ * prose-wrapped, garbage).
  * Synthetic data only.
  */
 class Lc4jStructuredOutputTest {
@@ -72,78 +73,62 @@ class Lc4jStructuredOutputTest {
     @Nested
     class Salary {
         static final String JSON = "{\"currency\":\"usd\",\"min\":5000,\"max\":8000,\"reasoning\":\"synthetic\"}";
+        static final SalarySuggestRequest REQUEST = new SalarySuggestRequest("Backend", "Senior", "BR", null, "Remote", null);
 
-        private final SalarySuggestionService service = new SalarySuggestionService(mock(LlmRouterService.class),
-                mock(ByokAwareLlmRouter.class), Caffeine.newBuilder().build(), new IsoCurrency(),
-                new SalaryBoundsValidator(Map.of("default", 50_000)));
-
-        @ParameterizedTest
-        @ValueSource(strings = {
-                JSON,
-                "```json\n" + JSON + "\n```",
-                "Here is the estimate: " + JSON + " Hope it helps.",
-                "{\"min\":5000,\"max\":8000}",
-                "{\"currency\":\"BRL\",\"max\":8000}",
-                "I cannot estimate that.",
-                "{\"currency\": \"BRL\", \"min\": ",
-        })
-        void sameAsMainsParser(String raw) {
-            SalarySuggestion viaLc4j = viaAssistant(ScriptedChatModel.replying(raw));
-            SalarySuggestion viaMain = service.parseLlmJson(raw);
-
-            if (viaMain == null) {
-                assertThat(viaLc4j).isNull();
-            } else {
-                assertThat(viaLc4j).usingRecursiveComparison().ignoringFields("generatedAt").isEqualTo(viaMain);
-            }
+        private SalarySuggestionService service(ChatModel model) {
+            LlmRouterService router = mock(LlmRouterService.class);
+            when(router.chatModel(null, null)).thenReturn(model);
+            ByokAwareLlmRouter byok = mock(ByokAwareLlmRouter.class);
+            when(byok.userHasByok(anyLong(), anyLong())).thenReturn(false);
+            return new SalarySuggestionService(router, byok, Caffeine.newBuilder().build(),
+                    new IsoCurrency(), new SalaryBoundsValidator(Map.of("BR", 200_000, "default", 50_000)));
         }
 
         @Test
-        void recordReturnType_appendsFormatInstructions_withoutResponseFormat() {
+        void rawReplyAssistant_sendsMainsPromptsWithoutFormatInstructions() {
             ScriptedChatModel model = ScriptedChatModel.replying(JSON);
 
-            viaAssistant(model);
+            service(model).suggest(7L, 21L, REQUEST);
 
             ChatRequest sent = model.lastRequest();
             assertThat(sent.responseFormat()).isNull();
+            assertThat(sent.messages()).hasSize(2);
             assertThat(((SystemMessage) sent.messages().get(0)).text()).isEqualTo(SalaryPrompts.SYSTEM_PROMPT);
-            String user = ((UserMessage) sent.messages().get(1)).singleText();
-            assertThat(user).startsWith("Role family: Backend");
-            assertThat(user).contains("You must answer strictly in the following JSON format");
-            assertThat(user).contains("\"currency\": (ISO 4217 currency code");
+            assertThat(((UserMessage) sent.messages().get(1)).singleText()).isEqualTo(SalaryPrompts.userTemplate(REQUEST));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "Here is the estimate: " + JSON + " Hope it helps.",
+                "```json\n" + JSON + "\n```",
+        })
+        void mainsParserReadsTheRawReply(String raw) {
+            SalarySuggestion s = service(ScriptedChatModel.replying(raw)).suggest(7L, 21L, REQUEST);
+
+            assertThat(s.source()).isEqualTo(SalarySuggestion.Source.LLM);
+            assertThat(s.currency()).isEqualTo("USD");
+            assertThat(s.min()).isEqualTo(5000);
+            assertThat(s.max()).isEqualTo(8000);
         }
 
         @Test
         void fakeHarness_okAndGarbage_areUnparseable_asOnMain() {
-            assertThat(viaAssistant(new FakeChatModel(List.of()))).isNull();
+            assertThat(service(new FakeChatModel(List.of())).suggest(7L, 21L, REQUEST).source())
+                    .isEqualTo(SalarySuggestion.Source.FALLBACK);
             FakeLlmHolder.set(FakeLlmBehavior.GARBAGE);
-            assertThat(viaAssistant(new FakeChatModel(List.of()))).isNull();
-            assertThat(service.parseLlmJson(FakeChatModel.GARBAGE_CONTENT)).isNull();
+            assertThat(service(new FakeChatModel(List.of())).suggest(7L, 22L, REQUEST).source())
+                    .isEqualTo(SalarySuggestion.Source.FALLBACK);
         }
 
         @Test
         void platformCall_isAttributedToSalarySuggestion() {
             CapturingModel model = new CapturingModel(JSON);
-            LlmRouterService router = mock(LlmRouterService.class);
-            when(router.chatModel(null, null)).thenReturn(model);
-            ByokAwareLlmRouter byok = mock(ByokAwareLlmRouter.class);
-            when(byok.userHasByok(anyLong(), anyLong())).thenReturn(false);
-            SalarySuggestionService svc = new SalarySuggestionService(router, byok, Caffeine.newBuilder().build(),
-                    new IsoCurrency(), new SalaryBoundsValidator(Map.of("BR", 200_000, "default", 50_000)));
 
-            SalarySuggestion s = svc.suggest(7L, 21L, new SalarySuggestRequest("Backend", "Senior", "BR", null, "Remote", null));
+            SalarySuggestion s = service(model).suggest(7L, 21L, REQUEST);
 
             assertThat(s.source()).isEqualTo(SalarySuggestion.Source.LLM);
             assertThat(s.currency()).isEqualTo("USD");
             assertContext(model.contexts.get(0), 7L, 21L, "SALARY_SUGGESTION");
-        }
-
-        private SalarySuggestion viaAssistant(ChatModel model) {
-            SalaryAssistant assistant = StructuredCalls.assistant(SalaryAssistant.class, model);
-            String user = SalaryPrompts.userTemplate(new SalarySuggestRequest("Backend", "Senior", "BR", null, "Remote", null));
-            return StructuredCalls.parseOrFallback(
-                    () -> SalarySuggestionService.fromEstimate(assistant.suggest(SalaryPrompts.SYSTEM_PROMPT, user)),
-                    service::parseLlmJson);
         }
     }
 
@@ -182,7 +167,7 @@ class Lc4jStructuredOutputTest {
             assertThat(((SystemMessage) sent.messages().get(0)).text()).isEqualTo("You are a helpful AI assistant.");
             assertThat(((UserMessage) sent.messages().get(1)).singleText())
                     .contains("Hi from {{acme-widgets}}") // braces in user text are sent verbatim
-                    .contains("You must answer strictly in the following JSON format");
+                    .doesNotContain("You must answer strictly in the following JSON format");
         }
 
         private com.interviewme.service.LinkedInDraftService draftService(ChatModel model) {
@@ -234,7 +219,7 @@ class Lc4jStructuredOutputTest {
     // ── skill extraction / job posting: raw-reply assistants ────────────────
 
     @Test
-    void skillExtraction_isAttributedToSkillExtraction_andKeepsMainsSystemPrompt() {
+    void skillExtraction_isUnattributedAsOnMain_andKeepsMainsSystemPrompt() {
         CapturingModel model = new CapturingModel("```json\n[{\"name\":\"Java\",\"category\":\"Programming Languages\"}]\n```");
         LlmRouterService router = mock(LlmRouterService.class);
         when(router.chatModel(null, null)).thenReturn(model);
@@ -246,7 +231,7 @@ class Lc4jStructuredOutputTest {
                 .extractAndSync(3L, "Candidate Beta writes Java.");
 
         assertThat(result).extracting("name").containsExactly("Java");
-        assertContext(model.contexts.get(0), 3L, null, "SKILL_EXTRACTION");
+        assertContext(model.contexts.get(0), 3L, null, LlmCallContext.DEFAULT_REQUEST_KIND);
         assertThat(((SystemMessage) model.requests.get(0).messages().get(0)).text())
                 .startsWith("You are a skill extraction assistant.")
                 .contains("[{\"name\":\"Java\",\"category\":\"Programming Languages\"}");

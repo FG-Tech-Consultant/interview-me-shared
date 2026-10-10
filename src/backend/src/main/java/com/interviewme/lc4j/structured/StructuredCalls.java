@@ -35,6 +35,26 @@ import java.util.function.Supplier;
 public final class StructuredCalls {
 
     private static final ThreadLocal<String> LAST_REPLY = new ThreadLocal<>();
+    private static final ThreadLocal<Served> LAST_SERVED = new ThreadLocal<>();
+
+    /**
+     * What the router tracked for the last call made on this thread through {@link #attributed} or
+     * a {@link FacadeChatModel}: the normalised token count main's callers logged
+     * ({@code LlmResponse.tokensUsed()}) and the {@link LlmSource}.
+     */
+    public record Served(int tokensUsed, LlmSource source) {
+        static final Served NONE = new Served(0, LlmSource.PLATFORM_PROXY);
+    }
+
+    /** The {@link Served} record of the last call on this thread (never {@code null}). */
+    public static Served lastServed() {
+        Served s = LAST_SERVED.get();
+        return s != null ? s : Served.NONE;
+    }
+
+    static void recordServed(int tokensUsed, LlmSource source) {
+        LAST_SERVED.set(new Served(tokensUsed, source));
+    }
 
     private StructuredCalls() {
     }
@@ -80,9 +100,13 @@ public final class StructuredCalls {
         return new Decorator(delegate) {
             @Override
             public ChatResponse doChat(ChatRequest request) {
-                try (LlmCallContext.Scope ignored = LlmCallContext.open(tenantId.get(), userId, requestKind,
+                LAST_SERVED.remove();
+                try (LlmCallContext.Scope scope = LlmCallContext.open(tenantId.get(), userId, requestKind,
                         LlmSource.PLATFORM_PROXY, null)) {
-                    return delegate.chat(request);
+                    ChatResponse response = delegate.chat(request);
+                    var tracked = scope.context().response();
+                    recordServed(tracked != null ? tracked.tokensUsed() : 0, LlmSource.PLATFORM_PROXY);
+                    return response;
                 }
             }
         };

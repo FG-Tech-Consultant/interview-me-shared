@@ -56,6 +56,7 @@ public final class FacadeChatModel implements ChatModel {
         LlmRequest flat = LlmMessageMapper.toLlmRequest(request, null, null, null);
         LlmCompletionResult result = completion.complete(flat.systemPrompt(), flat.messages());
         LlmResponse response = result.response();
+        StructuredCalls.recordServed(response.tokensUsed(), result.source());
         return ChatResponse.builder()
                 .aiMessage(AiMessage.builder().text(response.content()).build())
                 .tokenUsage(new TokenUsage(response.inputTokens(), response.outputTokens(), response.totalTokens()))

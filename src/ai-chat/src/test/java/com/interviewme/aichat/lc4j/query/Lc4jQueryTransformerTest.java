@@ -12,13 +12,21 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Spec 053 L-028 — multi-query expansion on the stock {@code ExpandingQueryTransformer} (original
- * kept first, main's parsing) and the custom HyDE transformer (passage emitted as a hyde-flagged
+ * Spec 053 L-028 — multi-query expansion as a {@code QueryTransformer} (main's system + user
+ * request, original kept first, main's parsing) and the custom HyDE transformer (passage emitted as a hyde-flagged
  * query). The pipeline-level HyDE embedding prefix is covered in {@code Lc4jRagPipelineTest}.
  */
 class Lc4jQueryTransformerTest {
 
     private static final Query ORIGINAL = RagQueries.query("Does Candidate Alpha know Kafka?", 1L);
+
+    @Test
+    void multiQuery_keepsDuplicateVariants_asMainDid() {
+        RecordingChatModel model = RecordingChatModel.answering("1. same variant text\n2. same variant text");
+
+        assertThat(new ArrayList<>(QueryTransformers.multiQuery(model).transform(ORIGINAL))).extracting(Query::text)
+                .containsExactly("Does Candidate Alpha know Kafka?", "same variant text", "same variant text");
+    }
 
     @Test
     void multiQuery_keepsTheOriginalFirstAndParsesNumberedVariants() {
@@ -34,9 +42,11 @@ class Lc4jQueryTransformerTest {
                 "message broker projects");
         // variants keep the tenant
         assertThat(queries).allSatisfy(q -> assertThat(TenantFilters.tenantOf(q)).isEqualTo(1L));
-        String prompt = RecordingChatModel.user(model.requests.get(0));
-        assertThat(prompt).startsWith("You are a query expansion assistant. Given a user query, generate exactly 3 alternative versions")
-                .endsWith("\n\nQuery: Does Candidate Alpha know Kafka?");
+        // main's request: the instruction as the system message, "Query: <q>" as the user message
+        assertThat(RecordingChatModel.system(model.requests.get(0)))
+                .isEqualTo(QueryTransformers.SYSTEM_PROMPT)
+                .startsWith("You are a query expansion assistant. Given a user query, generate exactly 3 alternative versions");
+        assertThat(RecordingChatModel.user(model.requests.get(0))).isEqualTo("Query: Does Candidate Alpha know Kafka?");
     }
 
     @Test

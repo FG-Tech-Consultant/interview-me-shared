@@ -35,7 +35,11 @@ public final class RagRun {
     // primary-query lanes, pushed into the trace by the aggregator
     private final List<RetrievedDocument> lexical = new ArrayList<>();
     private final List<RetrievedDocument> vector = new ArrayList<>();
-    private final Map<String, Embedding> embeddingMemo = new HashMap<>();
+    /** Query embeddings memoised per retrieval query OBJECT (identity) and text — see {@link RunScopedEmbeddingModel}. */
+    private final Map<Object, Map<String, Embedding>> embeddingMemo = new java.util.IdentityHashMap<>();
+    private static final Object NO_QUERY = new Object();
+    private dev.langchain4j.rag.query.Query currentQuery;
+    private dev.langchain4j.rag.query.Query primaryQuery;
     private long embeddingMs;
     private long retrievalStartNanos;
     private boolean graphDone;
@@ -77,7 +81,33 @@ public final class RagRun {
 
     List<RetrievedDocument> lexical() { return lexical; }
     List<RetrievedDocument> vector() { return vector; }
-    Map<String, Embedding> embeddingMemo() { return embeddingMemo; }
+    /** The memo of the query the vector lanes are retrieving for right now. */
+    Map<String, Embedding> embeddingMemo() {
+        return embeddingMemo.computeIfAbsent(currentQuery != null ? currentQuery : NO_QUERY, k -> new HashMap<>());
+    }
+
+    /** Runs {@code retrieval} with {@code query} as the current retrieval query (embedding memo scope). */
+    <T> T retrievingFor(dev.langchain4j.rag.query.Query query, java.util.function.Supplier<T> retrieval) {
+        dev.langchain4j.rag.query.Query previous = currentQuery;
+        currentQuery = query;
+        try {
+            return retrieval.get();
+        } finally {
+            currentQuery = previous;
+        }
+    }
+
+    /**
+     * Whether {@code query} is the user's question itself — the first retrieval query of this attempt
+     * carrying the question's text (not a multi-query variant that happens to repeat it, not HyDE).
+     * Main traced only the first query's lanes.
+     */
+    boolean isPrimary(dev.langchain4j.rag.query.Query query) {
+        if (primaryQuery == null && !RagQueries.isHyde(query) && question.equals(query.text())) {
+            primaryQuery = query;
+        }
+        return primaryQuery == query;
+    }
     long embeddingMs() { return embeddingMs; }
     void addEmbeddingMs(long ms) { embeddingMs += ms; }
     long retrievalStartNanos() { return retrievalStartNanos; }
@@ -89,6 +119,9 @@ public final class RagRun {
     /** A failed fallback step must not leak its partial lanes / context into the next one. */
     void resetAttempt() {
         lexical.clear();
+        // each fallback step embeds its queries again, as each pre-053 retrieval method did
+        embeddingMemo.clear();
+        primaryQuery = null;
         vector.clear();
         graphDone = false;
         graphContext = "";

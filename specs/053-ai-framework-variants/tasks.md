@@ -1,7 +1,7 @@
 # Tasks: AI framework variants (LangChain4j vs Spring AI)
 
 **Feature ID:** 053-ai-framework-variants
-**Status:** In Progress (C-001…C-017 done; impl branches forked at b43af28, synced with main; C-018 pending)
+**Status:** In Progress — owner review 1.1.0: behavior baseline = `c40dbcf` on all branches; C-007 / C-008 and the C-006 behavior deltas reverted on `main` (C-019); verification redone with the docker suite + `tooling/ai-parity/` (C-020…C-023); C-018 pending
 **Created:** 2026-10-09
 **Last Updated:** 2026-10-10
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
@@ -118,7 +118,7 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
   - After this task, `ChatService.java` must never change on an impl branch.
   - Done note: an LLM outage is returned as `ProfileChatOutcome.degraded()` (not thrown) so ChatService can still audit retrieval. All three `@Disabled` processMessage tests re-enabled (the refund one now asserts the degraded turn).
 
-- [X] **C-006** [AI] [SECURITY] Neutral BYOK seam + router API cleanup
+- [X] **C-006** [AI] [SECURITY] Neutral BYOK seam + router API cleanup — *behavior deltas reverted in C-019 (seam kept)*
   - Add the `ByokModelSpec` record `(provider, baseUrl, model, char[] apiKey, String configHash)`. It lives in `ai-chat` `com.interviewme.aichat.byok`, and its `toString` redacts the key.
   - Add `LlmRouterService.completeWithByokModel(Long tenantId, Long userId, String requestKind, ByokModelSpec spec, String system, List<LlmChatMessage> history)`.
   - Move `backend/.../byok/service/ByokLlmClientFactory` to `ai-chat/.../aichat/byok/ByokLlmClientFactory`. This is a package move, so the router (in `ai-chat`) can build the client. Callers (`ByokAwareLlmRouter`, `UserLlmConfigService.testConnection`) switch to `completeWithByokModel` and stop importing `aichat.client.LlmClient`.
@@ -127,7 +127,7 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
   - `ByokAwareLlmRouter.mapErrorCode` uses `LlmErrorCategory` from `LlmErrorClassifier` instead of string matching.
   - Done note: `testConnection` uses `aichat.byok.ByokConnectionProbe` (not the router) — keeps the probe untracked/unalerted as before and keeps the BYOK settings controllers outside the resilience validator. `LlmClientAdapter` (sboot) was a second caller of `complete(..)`; it now uses `completeWithRequest(..).response()` (identical). mapErrorCode: AUTH→INVALID_API_KEY, CLIENT→MODEL_NOT_FOUND, RATE_LIMIT_QUOTA→RATE_LIMITED, else PROVIDER_UNREACHABLE (a non-404 4xx now reads MODEL_NOT_FOUND).
 
-- [X] **C-007** [SECURITY] [PARITY] Shared guardrail policies (REQ-014)
+- [~] **C-007** ~~[SECURITY] [PARITY] Shared guardrail policies (REQ-014)~~ — **SUPERSEDED by C-019 (owner review 1.1.0): removed from all runtime paths and deleted; guardrails are prompt text only.** Original text kept for the record:
   - In `ai-chat/.../aichat/guardrail/policy/`, create the sealed `GuardrailVerdict` (`Pass | Block(reason, replyText) | Rewrite(newText)`) and the policies `AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy` and `NoMarkdownPolicy`, each exposing `GuardrailVerdict check(String text)`.
   - Wire them manually in `ManualProfileChatEngine`:
     - input: anti-injection, scope, PII;
@@ -136,7 +136,7 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
   - Keep the policies conservative (high-precision patterns) so behaviour on real traffic barely changes. List each one in COMPARISON.md as new behaviour on all three branches.
   - Done note: toggles: antiInjection, scope/offTopic, personalData, identity, noMarkdown. Input block skips RAG + LLM and answers with provider `guardrail`. Output PII redacts CPF/card only (candidates may publish email/phone). Trace warnings `guardrail:<policy>:<block|rewrite>`.
 
-- [X] **C-008** [AI] `OpenAiEmbeddingClient` sends `dimensions: 768` (parity fix, plan C5).
+- [~] **C-008** ~~[AI] `OpenAiEmbeddingClient` sends `dimensions: 768` (parity fix, plan C5).~~ — **SUPERSEDED by C-019: request identical to `c40dbcf` (no `dimensions`).**
   - Done note: sends `ai.embedding.dimension` (default 768).
 
 - [X] **C-009** [AI] Add `"ProfileChatEngine"` to `LlmResilienceContractValidator.LLM_ENTRYPOINT_SIMPLE_NAMES`.
@@ -226,6 +226,26 @@ Work in `/var/opt/workspaces/interview-me-shared` on `main` (or a `wip/main/trac
   - no new test imports `org.testcontainers` / `AbstractIntegrationTest`.
   - **Done (2026-10-10):** on both branches: changelog, `contract/` (excluding `support/`), `docs/ai-frameworks`, `src/build.gradle.kts` diffs against `main` are empty; the replication-section diff is empty (also on `main`); no new test file uses Testcontainers / `AbstractIntegrationTest` (the only touched one is `AbstractIntegrationTest` itself, dead `llmClient()` bean removed). The controller/DTO/`ChatService` diff shows only the planned deletion of `common/dto/ai/{LlmClient,LlmRequest,LlmResponse}` (L-063 / S-063). Gate 8 was red on `impl/spring-ai` (`catch (RestClientException)` in `UserLlmConfigService.testConnection`); fixed by making `ByokConnectionProbe` hand back only `HttpClientErrorException` / `HttpServerErrorException` / `ResourceAccessException` (any other `RestClientException` → `ResourceAccessException`, still PROVIDER_UNREACHABLE) and catching `HttpServerErrorException | ResourceAccessException`, as on `impl/langchain4j`; new `ByokConnectionProbeErrorMappingTest` (4). Gate 8 now empty on both.
 
+### Phase C-2: Owner review 1.1.0 — behavior baseline `c40dbcf` (serial on `main`, then each impl branch)
+
+The owner rejected the 1.0.0 result: `main`'s behavior had changed with only unit tests as evidence. The main strategy is deliberate — guardrails live ONLY as prompt text and the model validates; no pre-emptive blocking, input classifier, regex PII redaction or output rewriting in the request path (cost + over-blocking). All three branches must behave exactly like `c40dbcf`.
+
+- [X] **C-019** [AI] [PARITY] Restore `main` to `c40dbcf` behavior, keeping the behavior-neutral seams
+  - Remove C-007 entirely: no input block / PII redaction / output rewrite / `guardrail` provider rows / `guardrail:*` trace warnings; delete `aichat.guardrail.policy.*`, `GuardrailPoliciesTest`, `GuardrailPolicyContractTest`, `GuardrailEngineContractTest` and the enforcement cases of `ManualProfileChatEngineTest` (replaced by a no-enforcement assertion).
+  - C-006 deltas: `ByokAwareLlmRouter.mapErrorCode` back to the message-text rule on the exception + direct cause (a 400 is `PROVIDER_UNREACHABLE` again); `ByokLlmClientFactory.preflight(spec)` keeps client-construction failures before the try (they propagate without a FAILED `recordTestResult`, as before); `ByokModelSpec` keeps a null key null; `ByokConnectionProbe` builds the client, builds the request, and times only the provider call (same latency semantics, same caught exceptions and codes in `testConnection`); `SkillExtractionService` uses `completeWithRequest(..).response()` = the removed `complete(..)` (no `SKILL_EXTRACTION` kind).
+  - C-008: `OpenAiEmbeddingClient` restored byte-for-byte to `c40dbcf`.
+  - Pin `AbstractIntegrationTest` to `pgvector/pgvector:0.8.6-pg18-bookworm`.
+  - Kept as behavior-neutral (each checked against `git diff c40dbcf..main`): `ProfileChatEngine` / `ManualProfileChatEngine` (same step order, same warnings, same LLM call and catch scope), `ProfileChatPromptAssembler` (verbatim, golden-tested), `HistoryWindow` (same window/skip rule), `RetrievedDocument` (class move), `ByokModelSpec` + `completeWithByokModel` (same client, same model override, same source), `LlmClientAdapter` → `completeWithRequest(..).response()` (identical body), `LlmResilienceContractValidator` + `ProfileChatEngine` (keeps the same controllers flagged after the extra hop), the root-build JUnit/`docker` tag config, and the contract tests.
+  - Gate: `bootJar` + FULL `test` incl. docker (wrapper) green on `main`.
+
+- [ ] **C-020** [TEST] [PARITY] Verify `main` vs `c40dbcf` with `tooling/ai-parity/` (being written concurrently): LLM payload parity, local E2E, Spec 052 eval. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy ≤ 2 concurrent requests; embeddings only through the `tooling/ai-parity/` cassette (ollama reached only for texts not yet recorded; live ollama check in GitHub Actions on merge / manual).
+
+- [ ] **C-021** [AI] [PARITY] Impl branches: remove the guardrail wrappers / advisors from every runtime path (L-041, S-041 superseded), drop `dimensions` from the embedding models, mirror the C-019 BYOK/telemetry reverts, then `git merge main`.
+
+- [ ] **C-022** [TEST] [PARITY] Each impl branch: FULL docker suite + `tooling/ai-parity/` (payload parity, local E2E, Spec 052 eval) vs `c40dbcf`. Residual deltas listed with reasons in COMPARISON.md.
+
+- [ ] **C-023** [OBSERV] COMPARISON.md: rewrite the guardrail deep dive (prompt-only on all branches; framework guardrail APIs as documentation snippets only) and the "Mudanças de comportamento" section (empty, or residual deltas with reasons).
+
 - [ ] **C-018** [SECURITY] Run the `data-exposure-review` skill over the three branches before anything is pushed to the shared remote, and act on its findings.
 
 ---
@@ -294,8 +314,8 @@ Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, 
   - `ByokModelCache` uses Caffeine (or a bounded `LinkedHashMap` if Caffeine is not on the classpath), keyed by `configHash`, with at most 200 entries and a 10-minute expire-after-access.
   - `completeWithByokModel` uses the factory. Delete `AC/byok/ByokLlmClientFactory`.
 
-- [X] **L-011** [AI] C5 embeddings
-  - `lc4j.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel.dimensions(768)`, using the same `ai.embedding.provider` condition.
+- [ ] **L-011** [AI] C5 embeddings
+  - `lc4j.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (1.1.0: no `dimensions`, request identical to `c40dbcf`), using the same `ai.embedding.provider` condition.
   - `NomicPrefixEmbeddingModel(delegate, Role.QUERY | DOCUMENT)` is a decorator. Framework code uses it.
   - `lc4j.embedding.EmbeddingClientPortAdapter implements EmbeddingClient` is a **raw passthrough** with no prefix, because existing callers add their own. `EmbeddingClient` stays as a stable port so that `MatchingService`, `RagasEvaluator` and their tests stay byte-identical.
   - Delete `OllamaEmbeddingClient` and `OpenAiEmbeddingClient`.
@@ -400,7 +420,7 @@ Read-only for this WP: `ChatService` (byte-identical), `ProfileChatEngine` / `Pr
   - Context and profile fields are passed as **values**, never as template text, so `{ } {{x}}` survive.
   - `SystemPromptGoldenTest` must pass byte-for-byte.
 
-- [X] **L-041** [SECURITY] C14 guardrail wrappers
+- [ ] **L-041** [SECURITY] C14 guardrail wrappers — **SUPERSEDED (1.1.0, see C-021): documentation snippet only, never wired.**
   - `lc4j.guardrail.{AntiInjectionInputGuardrail, ScopeInputGuardrail, PiiInputGuardrail}` implement `InputGuardrail`. `{IdentityOutputGuardrail, NoMarkdownOutputGuardrail, PiiOutputGuardrail}` implement `OutputGuardrail`.
   - Each wraps its policy: `Block` → `fatal(..)`, and the engine maps it to the policy `replyText`. `Rewrite` → a rewritten `UserMessage` (input) or `successWith(..)` (output).
   - The sandwich reminder is **not** a guardrail.
@@ -550,7 +570,7 @@ Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, 
   - Delete `AC/byok/ByokLlmClientFactory`.
 
 - [ ] **S-011** [AI] C5 embeddings
-  - `springai.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (`OpenAiEmbeddingOptions.dimensions(768)`).
+  - `springai.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (1.1.0: no `dimensions`, request identical to `c40dbcf`).
   - The `NomicPrefix` helper is consumed later by the `VectorStore` adapter in S-020.
   - `EmbeddingClientPortAdapter implements EmbeddingClient` is a raw passthrough.
   - Delete `OllamaEmbeddingClient` and `OpenAiEmbeddingClient`.
@@ -634,7 +654,7 @@ Owned: `AC/springai/{prompt,guardrail,memory,streaming}/**`, `BE/springai/chat/*
   - Values only, never template text; `StTemplateRenderer` must not see raw `{` / `}` from content.
   - `SystemPromptGoldenTest` must be byte-identical.
 
-- [ ] **S-041** [SECURITY] C14 guardrails
+- [ ] **S-041** [SECURITY] C14 guardrails — **SUPERSEDED (1.1.0, see C-021): no guardrail advisor in any chain; the `TurnReminderAdvisor` part stays.**
   - `springai.guardrail.GuardrailCallAdvisor implements CallAdvisor` (order 100):
     - before: input policies. `Block` returns a synthetic `ChatClientResponse` carrying the reply text; `Rewrite` mutates only the outgoing prompt copy.
     - after: output policies.
@@ -732,5 +752,5 @@ These are deliberate deviations from plan.md, decided while splitting the tasks:
 
 ---
 
-**Last Updated:** 2026-10-09
-**Next Review:** after C-014 (fork)
+**Last Updated:** 2026-10-10
+**Next Review:** after C-020 (main parity run vs `c40dbcf`)
