@@ -50,7 +50,7 @@ import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from parity_common import canonical, normalize_json, normalize_text, read_jsonl, write_jsonl  # noqa: E402
+from parity_common import DB_VOLATILE, canonical, normalize_json, normalize_text, read_jsonl, write_jsonl  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 FIXTURES = os.path.join(REPO, "e2e", "src", "fixtures")
@@ -115,7 +115,7 @@ class Driver:
         return label
 
     def call(self, name, method, path, data=None, token=None, headers=None, multipart=None, record=True,
-             timeout=900, expect=None):
+             timeout=900, expect=None, settle=False):
         """One API call in its own step. Returns (status, body)."""
         label = self.step(name)
         url = f"{self.base}/{path.lstrip('/')}"
@@ -165,6 +165,8 @@ class Driver:
         self.log(f"[{label}] {method} {path} -> {status} ({ms} ms){'' if ok else '  !! unexpected'}")
         if not ok:
             self.failures.append(f"{label}: {status}")
+        if settle:
+            self.settle()
         return status, parsed
 
     def remember(self, raw, token):
@@ -182,28 +184,28 @@ class Driver:
         self.cand = b["token"]
         self.grant_coins(CANDIDATE_EMAIL)
         prof = {k: v for k, v in fx["profile"].items() if k != "slug"}
-        st, p = self.call("profile-create", "POST", "api/profiles", prof, self.cand, expect=[200, 201])
+        st, p = self.call("profile-create", "POST", "api/profiles", prof, self.cand, expect=[200, 201], settle=True)
         if st not in (200, 201):
             raise SystemExit(f"profile create failed: {st} {p}")
         self.pid, self.slug = p["id"], p["slug"]
         self.remember(self.slug, "<slug:profile>")
         for i, ed in enumerate(fx.get("education", [])):
-            self.call(f"education-{i}", "POST", f"api/profiles/{self.pid}/education", ed, self.cand, expect=[200, 201])
+            self.call(f"education-{i}", "POST", f"api/profiles/{self.pid}/education", ed, self.cand, expect=[200, 201], settle=True)
         job_ids = []
         for i, job in enumerate(fx["jobs"]):
             st, j = self.call(f"job-experience-{i}", "POST", f"api/profiles/{self.pid}/job-experiences", job,
-                              self.cand, expect=201)
+                              self.cand, expect=201, settle=True)
             job_ids.append(j["id"])
         proj_ids = []
         for i, pr in enumerate(fx["projects"]):
             pr = dict(pr)
             ji = pr.pop("jobIndex")
-            st, j = self.call(f"project-{i}", "POST", f"api/v1/jobs/{job_ids[ji]}/projects", pr, self.cand, expect=201)
+            st, j = self.call(f"project-{i}", "POST", f"api/v1/jobs/{job_ids[ji]}/projects", pr, self.cand, expect=201, settle=True)
             proj_ids.append(j["id"])
         for i, s in enumerate(fx["stories"]):
             s = dict(s)
             pi = s.pop("projectIndex")
-            self.call(f"story-{i}", "POST", f"api/v1/projects/{proj_ids[pi]}/stories", s, self.cand, expect=201)
+            self.call(f"story-{i}", "POST", f"api/v1/projects/{proj_ids[pi]}/stories", s, self.cand, expect=201, settle=True)
         for i, sk in enumerate(fx["skills"]):
             st, cat = self.call(f"skill-search-{i}", "GET",
                                 f"api/v1/skills/catalog/search?q={urllib.parse.quote(sk['name'])}", token=self.cand,
@@ -215,10 +217,11 @@ class Driver:
             self.call(f"skill-add-{i}", "POST", f"api/v1/skills/user/{self.pid}", {
                 "skillId": m["id"], "proficiencyDepth": sk["proficiencyDepth"],
                 "yearsOfExperience": sk["yearsOfExperience"], "confidenceLevel": sk["confidenceLevel"],
-                "visibility": "public"}, self.cand, expect=[200, 201, 409])
+                "visibility": "public"}, self.cand, expect=[200, 201, 409], settle=True)
         # Explicit (re-)ingestion of the whole profile — the "reindex" endpoint.
         self.call("reindex-my-profile", "POST", "api/indexing/reindex/my-profile", None, self.cand)
         self.wait_for_ingestion()
+        self.settle(polls=3)
         self.call("public-profile", "GET", f"api/public/profiles/{self.slug}")
 
     def grant_coins(self, email, amount=5000):
@@ -230,6 +233,35 @@ class Driver:
         psql(self.a.db_url, f"""insert into coin_wallet (tenant_id, balance, created_at, updated_at, version)
             select u.tenant_id, {amount}, now(), now(), 0 from users u where u.email = '{email}'
             on conflict (tenant_id) do update set balance = excluded.balance""")
+
+    INGEST_FP_SQL = ("select (select count(*) from content_embedding)||':'||(select coalesce(max(id),0) from content_embedding)"
+                     "||':'||(select coalesce(max(updated_at)::text,'') from content_embedding)"
+                     "||':'||(select count(*) from document_chunk)||':'||(select coalesce(max(id),0) from document_chunk)"
+                     "||':'||(select count(*) from document_chunk where embedding is null)")
+
+    def settle(self, polls=2, interval=1.5, timeout=300):
+        """Wait until async ingestion caused by the last step is over: the proxy is idle
+        AND the embedding/chunk tables did not change over `polls` consecutive polls.
+
+        Profile-summary embeddings run @Async (reindexExecutor); without this they can
+        land during a LATER step, which changes the insertion order of the
+        content_embedding / document_chunk rows — and with it pgvector HNSW results and
+        id tie-breaks, i.e. the RAG context sent to the model."""
+        if not self.a.db_url:
+            self.idle()
+            return
+        deadline = time.time() + timeout
+        last, same = None, 0
+        while time.time() < deadline:
+            self.idle()
+            fp = psql(self.a.db_url, self.INGEST_FP_SQL)
+            same = same + 1 if fp == last else 0
+            if same >= polls:
+                return
+            last = fp
+            time.sleep(interval)
+        self.log("  !! ingestion did not settle")
+        self.failures.append(f"settle-timeout@{self.step_no}")
 
     def wait_for_ingestion(self):
         """Embeddings run async; wait until no chunk is left without a vector and the proxy is idle."""
@@ -328,7 +360,7 @@ class Driver:
             "requirements": "Java 21, Spring Boot 3, PostgreSQL.", "benefits": "Remote, health insurance.",
             "location": "Remote", "workModel": "REMOTE", "salaryRange": "BRL 20k-30k",
             "experienceLevel": "SENIOR", "requiredSkills": ["Java", "Spring Boot", "PostgreSQL"],
-            "niceToHaveSkills": ["Kafka", "AWS"], "status": "PUBLISHED"}, self.comp, expect=[200, 201])
+            "niceToHaveSkills": ["Kafka", "AWS"], "status": "PUBLISHED"}, self.comp, expect=[200, 201], settle=True)
         self.job_id, self.job_slug = j["id"], j["slug"]
         self.remember(self.job_slug, "<slug:job>")
         st, cp = self.call("company-profile", "GET", "api/v1/company/profile", token=self.comp)
@@ -525,9 +557,6 @@ def psql(db_url, sql):
 # Static seed/reference tables: same for every checkout at the same migration level. They
 # are reduced to (row count, content hash) so a seed change still shows up, cheaply.
 SEED_HASH_THRESHOLD = 2000
-DB_VOLATILE = ("password", "password_hash", "secret", "client_secret", "salt", "encrypted", "private_key",
-               "public_key", "jwk", "kid", "ciphertext", "iv", "api_key", "key_material", "token_hash", "user_agent",
-               "ip", "ip_address", "visitor_ip", "last_login", "retry_after")
 
 
 def dump_db(db_url, repl):

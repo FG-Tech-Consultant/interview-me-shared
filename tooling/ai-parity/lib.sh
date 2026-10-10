@@ -11,6 +11,10 @@ PARITY_PORT="${PARITY_PORT:-18181}"             # prefix gateway: /interviewme-a
 PARITY_PROXY_PORT="${PARITY_PROXY_PORT:-13457}" # recording LLM/embedding proxy
 PARITY_UPSTREAM_LLM="${PARITY_UPSTREAM_LLM:-http://127.0.0.1:3457/v1}"
 PARITY_UPSTREAM_OLLAMA="${PARITY_UPSTREAM_OLLAMA:-http://127.0.0.1:11434}"
+# Embedding cassette (committed): fixed vectors for fixed texts, so runs do not call ollama.
+# EMBED_MODE: cache (default; miss -> ollama + append) | strict (miss -> HTTP 500) | live.
+PARITY_CASSETTE="${PARITY_CASSETTE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/cassettes/embeddings.jsonl}"
+EMBED_MODE="${EMBED_MODE:-cache}"
 PARITY_BASE="${PARITY_BASE:-http://127.0.0.1:${PARITY_PORT}/interviewme-app}"
 mkdir -p "$PARITY_OUT" "$PARITY_LOCK_DIR"
 

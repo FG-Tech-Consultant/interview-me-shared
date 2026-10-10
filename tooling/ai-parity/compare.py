@@ -23,7 +23,7 @@ import sys
 from collections import Counter, OrderedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from parity_common import canonical, read_jsonl  # noqa: E402
+from parity_common import DB_VOLATILE, canonical, normalize_json, read_jsonl  # noqa: E402
 
 OUT_ROOT = os.environ.get("PARITY_OUT", f"/tmp/claude-{os.getuid()}/ai-parity")
 
@@ -39,8 +39,22 @@ def udiff(a, b, la, lb, context=2, max_lines=80):
     return lines
 
 
+def _flat(o, prefix=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from _flat(v, f"{prefix}.{k}")
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            yield from _flat(v, f"{prefix}[{i}]")
+    else:
+        yield prefix, canonical(o)
+
+
 def similarity(a, b):
-    return difflib.SequenceMatcher(None, canonical(a), canonical(b), autojunk=False).quick_ratio()
+    """Share of equal leaf fields (cheap, works on very large rows/payloads)."""
+    fa, fb = dict(_flat(a)), dict(_flat(b))
+    keys = set(fa) | set(fb)
+    return sum(1 for k in keys if fa.get(k) == fb.get(k)) / (len(keys) or 1)
 
 
 def multiset_diff(items_a, items_b):
@@ -50,16 +64,18 @@ def multiset_diff(items_a, items_b):
     return [json.loads(x) for x in only_a], [json.loads(x) for x in only_b]
 
 
-def pair_up(only_a, only_b):
-    """Greedy best-match pairing so a changed call is shown as one diff, not add+remove."""
+def pair_up(only_a, only_b, limit=None):
+    """Greedy best-match pairing so a changed call is shown as one diff, not add+remove.
+    Only the first `limit` items of A are paired (the rest would not be shown anyway)."""
     pairs, rest_b = [], list(only_b)
-    for a in only_a:
+    for a in (only_a if limit is None else only_a[:limit]):
         if not rest_b:
             pairs.append((a, None))
             continue
         best = max(range(len(rest_b)), key=lambda i: similarity(a, rest_b[i]))
         pairs.append((a, rest_b.pop(best)))
-    pairs.extend((None, b) for b in rest_b)
+    if limit is None or len(only_a) <= limit:
+        pairs.extend((None, b) for b in rest_b)
     return pairs
 
 
@@ -94,7 +110,7 @@ def compare_payloads(A, B, la, lb, max_diffs, out):
             continue
         bad += 1
         out.append(f"  step {s}: {len(a)} vs {len(b)} model calls, {len(only_a)} only in {la}, {len(only_b)} only in {lb}")
-        for pa, pb in pair_up(only_a, only_b):
+        for pa, pb in pair_up(only_a, only_b, max(0, max_diffs - shown)):
             if shown >= max_diffs:
                 break
             shown += 1
@@ -134,7 +150,7 @@ def compare_db(A, B, la, lb, max_diffs, out):
         na = sum(1 for x in a if "row" in x) or (a[0].get("count") if a else 0)
         nb = sum(1 for x in b if "row" in x) or (b[0].get("count") if b else 0)
         out.append(f"  table {t}: {na} vs {nb} rows, {len(only_a)} only in {la}, {len(only_b)} only in {lb}")
-        for pa, pb in pair_up(only_a, only_b):
+        for pa, pb in pair_up(only_a, only_b, max(0, max_diffs - shown)):
             if shown >= max_diffs:
                 break
             shown += 1
@@ -161,7 +177,11 @@ def main():
             report.append(f"\n[{name}] MISSING input: {pa if not os.path.exists(pa) else pb}")
             print("\n".join(report))
             return 2
-        A, B = read_jsonl(pa), read_jsonl(pb)
+        # Normalisation is idempotent: re-applying it lets an improved normaliser act on
+        # runs recorded before the improvement.
+        extra = DB_VOLATILE if name == "db" else ()
+        A = [normalize_json(r, extra_volatile=extra) for r in read_jsonl(pa)]
+        B = [normalize_json(r, extra_volatile=extra) for r in read_jsonl(pb)]
         body = []
         bad, units = fn(A, B, args.a, args.b, args.max_diffs, body)
         unit = {"payloads": "steps", "responses": "steps", "db": "tables"}[name]

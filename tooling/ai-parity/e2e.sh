@@ -33,7 +33,7 @@ WORKERS="${PARITY_E2E_WORKERS:-2}"; (( WORKERS > 2 )) && WORKERS=2
 RERUNS="${PARITY_E2E_RERUNS:-2}"
 STARTED=0
 
-cleanup() { if [[ $STARTED == 1 ]]; then "$HERE/stack.sh" down; fi; }
+cleanup() { if [[ $STARTED == 1 ]]; then "$HERE/stack.sh" down; cp "$PARITY_STATE/embed-stats.json" "$OUT/" 2>/dev/null; fi; }
 trap cleanup EXIT
 
 if [[ "$TARGET" == "--running" ]]; then

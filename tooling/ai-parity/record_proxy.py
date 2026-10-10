@@ -26,17 +26,19 @@ Modes
            most --max-concurrent (default 2) requests in flight. /codex/* is never
            relayed (503) — it is not a service this harness may use.
 
-Embeddings are always real (relayed to --ollama) but served through a content-keyed
-cache (--embed-cache, shared across runs), so the same text always gets the same
-vector. CPU float noise or batch-vs-single differences in ollama therefore cannot
-change retrieval order between two runs.
+Embeddings come from the embedding CASSETTE (cassette.py, committed at
+cassettes/embeddings.jsonl): tests are fixed, so the same text always gets the same
+vector and ollama is not called for a text already recorded. EMBED_MODE (env or
+--embed-mode) selects cache (default: miss -> ollama + append), strict (miss -> HTTP
+500 naming the text) or live (always ollama, compared with the cassette). Counters
+(hits / misses / ollama calls / drift) are in /__parity/stats under "embed".
 
 Control API (all under /__parity/)
   POST /__parity/step?name=<label>      tag subsequent records with <label>
   GET  /__parity/idle?quiet_ms=800&timeout_ms=120000
                                         block until nothing is in flight and nothing
                                         arrived for quiet_ms; returns counters
-  GET  /__parity/stats                  counters
+  GET  /__parity/stats                  counters (incl. embedding cassette hits/misses)
 """
 import argparse
 import hashlib
@@ -51,7 +53,8 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from parity_common import canonical, normalize_text, sha  # noqa: E402
+from parity_common import canonical, normalize_json, normalize_text, sha  # noqa: E402
+import cassette as cassette_mod  # noqa: E402
 
 STATE = {
     "step": "boot",
@@ -62,8 +65,6 @@ STATE = {
 }
 LOCK = threading.Lock()
 LOG_LOCK = threading.Lock()
-CACHE_LOCK = threading.Lock()
-EMBED_CACHE = {}
 ARGS = None
 UPSTREAM_SEM = None
 
@@ -98,7 +99,8 @@ def stub_content(body):
     """
     system, users, msgs = _messages(body)
     last_user = users[-1] if users else ""
-    seed = normalize_text(canonical(msgs))
+    # per-message normalisation (newlines are real newlines here, not JSON escapes)
+    seed = canonical(normalize_json(msgs))
     tag = _h(seed)
     everything = system + "\n" + "\n".join(users)
 
@@ -251,33 +253,26 @@ def stub_ollama_chat(body):
             "prompt_eval_count": 1, "eval_count": max(1, len(content) // 4)}
 
 
-# ───────────────────────────── embeddings cache ─────────────────────────────
+# ───────────────────────────── embeddings (cassette) ─────────────────────────────
+#
+# EMBED_MODE (env, or --embed-mode):
+#   cache   (default) hit -> vector from the cassette, ollama NOT called;
+#           miss -> ollama, and the new (model, text, vector) is added to the cassette
+#   strict  hit -> cassette; miss -> HTTP 500 naming the missing text (CI / offline)
+#   live    always ollama; each vector is compared with the cassette (dimension +
+#           cosine) and the drift is counted; the cassette is not modified
 
-def _cache_key(model, text):
-    return hashlib.sha256((str(model) + "\x00" + text).encode()).hexdigest()
-
-
-def load_cache(path):
-    if not path or not os.path.exists(path):
-        return
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            try:
-                r = json.loads(line)
-                EMBED_CACHE[r["k"]] = r["v"]
-            except Exception:
-                continue
+EMBED_STATS = {"requests": 0, "texts": 0, "hits": 0, "misses": 0, "ollama_calls": 0, "ollama_texts": 0,
+               "appended": 0, "strict_failures": 0, "live_compared": 0, "live_new": 0,
+               "live_min_cosine": None, "live_drift": 0, "live_dim_mismatch": 0}
+CASSETTE = None
+MODEL_META = {}
 
 
-def store_cache(path, items):
-    if not path:
-        return
-    with CACHE_LOCK:
-        with open(path, "a", encoding="utf-8") as f:
-            for k, v in items:
-                if k not in EMBED_CACHE:
-                    EMBED_CACHE[k] = v
-                    f.write(json.dumps({"k": k, "v": v}) + "\n")
+def _embed_stat(**inc):
+    with LOCK:
+        for k, v in inc.items():
+            EMBED_STATS[k] = EMBED_STATS[k] + v
 
 
 def vector_digest(vectors):
@@ -285,35 +280,82 @@ def vector_digest(vectors):
     return {"n": len(vectors), "dims": len(vectors[0]) if vectors else 0, "sha": sha(rounded)}
 
 
+def _ollama_embed(model, texts, body):
+    req = {"model": model, "input": texts}
+    for opt in ("options", "truncate", "keep_alive", "dimensions"):
+        if opt in body:
+            req[opt] = body[opt]
+    _embed_stat(ollama_calls=1, ollama_texts=len(texts))
+    status, data = http_json(ARGS.ollama, "/api/embed", req, timeout=600)
+    if status != 200:
+        return status, data, None
+    vecs = data.get("embeddings") or []
+    if len(vecs) != len(texts):
+        return 502, {"error": "ollama returned %d vectors for %d inputs" % (len(vecs), len(texts))}, None
+    return 200, None, vecs
+
+
+def _model_meta(model):
+    if model not in MODEL_META:
+        MODEL_META[model] = cassette_mod.ollama_model_meta(ARGS.ollama, model)
+    return {model: MODEL_META[model]}
+
+
 def ollama_embed(body, legacy):
-    """Return (status, response_json, digest). Inputs served from cache when possible."""
+    """Return (status, response_json, digest)."""
     model = body.get("model")
     if legacy:
         texts = [body.get("prompt", "")]
     else:
         inp = body.get("input")
         texts = inp if isinstance(inp, list) else [inp if inp is not None else ""]
-    keys = [_cache_key(model, t) for t in texts]
-    missing = [i for i, k in enumerate(keys) if k not in EMBED_CACHE]
-    if missing:
-        req = {"model": model, "input": [texts[i] for i in missing]}
-        for opt in ("options", "truncate", "keep_alive", "dimensions"):
-            if opt in body:
-                req[opt] = body[opt]
-        status, data = http_json(ARGS.ollama, "/api/embed", req, timeout=600)
+    keys = [cassette_mod.key(model, t) for t in texts]
+    vectors = [CASSETTE.get(k) for k in keys]
+    missing = [i for i, v in enumerate(vectors) if v is None]
+    _embed_stat(requests=1, texts=len(texts), hits=len(texts) - len(missing), misses=len(missing))
+    mode = ARGS.embed_mode
+    if mode == "live":
+        status, err, live = _ollama_embed(model, texts, body)
         if status != 200:
-            return status, data, None
-        vecs = data.get("embeddings") or []
-        if len(vecs) != len(missing):
-            return 502, {"error": "ollama returned %d vectors for %d inputs" % (len(vecs), len(missing))}, None
-        store_cache(ARGS.embed_cache, [(keys[i], vecs[j]) for j, i in enumerate(missing)])
-    vectors = [EMBED_CACHE[k] for k in keys]
+            return status, err, None
+        for i, v in enumerate(live):
+            rec = vectors[i]
+            if rec is None:
+                _embed_stat(live_new=1)
+                continue
+            _embed_stat(live_compared=1)
+            if len(rec) != len(v):
+                _embed_stat(live_dim_mismatch=1, live_drift=1)
+                continue
+            cs = cassette_mod.cosine(rec, v)
+            with LOCK:
+                m = EMBED_STATS["live_min_cosine"]
+                EMBED_STATS["live_min_cosine"] = cs if m is None else min(m, cs)
+            if cs < ARGS.live_min_cosine:
+                _embed_stat(live_drift=1)
+        vectors = live
+    elif missing:
+        if mode == "strict":
+            _embed_stat(strict_failures=1)
+            names = [texts[i][:200] for i in missing[:3]]
+            msg = (f"embedding cassette miss (EMBED_MODE=strict): {len(missing)} text(s) not recorded "
+                   f"for model {model}: " + " | ".join(repr(n) for n in names))
+            sys.stderr.write("[proxy] " + msg + "\n")
+            return 500, {"error": msg, "missing": [texts[i] for i in missing]}, None
+        status, err, vecs = _ollama_embed(model, [texts[i] for i in missing], body)
+        if status != 200:
+            return status, err, None
+        added = CASSETTE.add([(model, texts[i], vecs[j]) for j, i in enumerate(missing)], _model_meta(model))
+        _embed_stat(appended=added)
+        # Serve what the cassette will serve next time (float32), so a miss run and a hit
+        # run give the app identical vectors.
+        vectors = [CASSETTE.get(k) for k in keys]
     if legacy:
         resp = {"embedding": vectors[0]}
     else:
         resp = {"model": model, "embeddings": vectors, "total_duration": 0, "load_duration": 0,
                 "prompt_eval_count": sum(max(1, len(t) // 4) for t in texts)}
-    return 200, resp, dict(vector_digest(vectors), cache_hits=len(texts) - len(missing))
+    return 200, resp, vector_digest(vectors)  # hit/miss is NOT recorded: a cold and a warm run must log the same
 
 
 # ───────────────────────────── upstream helpers ─────────────────────────────
@@ -462,7 +504,9 @@ class Handler(BaseHTTPRequestHandler):
     def _stats(self):
         with LOCK:
             return {"step": STATE["step"], "seq": STATE["seq"], "inflight": STATE["inflight"],
-                    "counts": dict(STATE["counts"]), "embedCache": len(EMBED_CACHE), "mode": ARGS.mode}
+                    "counts": dict(STATE["counts"]), "mode": ARGS.mode,
+                    "embed": dict(EMBED_STATS, mode=ARGS.embed_mode, cassette=len(CASSETTE),
+                                  cassette_path=CASSETTE.path)}
 
     def _chat(self, p, body, raw):
         provider = "codex" if p.startswith("/codex/") else "openai"
@@ -570,7 +614,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global ARGS, UPSTREAM_SEM
+    global ARGS, UPSTREAM_SEM, CASSETTE
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=["stub", "forward"], required=True)
     ap.add_argument("--log", required=True, help="JSONL file the records are appended to")
@@ -580,17 +624,19 @@ def main():
     ap.add_argument("--ollama", default=os.environ.get("PARITY_UPSTREAM_OLLAMA", "http://127.0.0.1:11434"))
     ap.add_argument("--max-concurrent", type=int, default=2, help="forward mode: max requests in flight upstream")
     ap.add_argument("--upstream-timeout", type=int, default=300)
-    ap.add_argument("--embed-cache", default=None, help="JSONL embedding cache shared across runs")
+    ap.add_argument("--cassette", default=cassette_mod.DEFAULT_PATH, help="embedding cassette (JSONL)")
+    ap.add_argument("--embed-mode", default=os.environ.get("EMBED_MODE", "cache"), choices=["cache", "strict", "live"])
+    ap.add_argument("--live-min-cosine", type=float, default=0.9999)
     ap.add_argument("--model-hint", default="claude-sonnet-5")
     ap.add_argument("--verbose", action="store_true")
     ARGS = ap.parse_args()
     UPSTREAM_SEM = threading.BoundedSemaphore(ARGS.max_concurrent)
-    load_cache(ARGS.embed_cache)
+    CASSETTE = cassette_mod.Cassette(ARGS.cassette)
     os.makedirs(os.path.dirname(os.path.abspath(ARGS.log)), exist_ok=True)
     srv = ThreadingHTTPServer((ARGS.host, ARGS.port), Handler)
     srv.daemon_threads = True
     print(f"[proxy] mode={ARGS.mode} listening on {ARGS.host}:{ARGS.port} log={ARGS.log} "
-          f"embedCache={len(EMBED_CACHE)} upstream={ARGS.upstream if ARGS.mode == 'forward' else '-'}", flush=True)
+          f"embed={ARGS.embed_mode} cassette={len(CASSETTE)} upstream={ARGS.upstream if ARGS.mode == 'forward' else '-'}", flush=True)
     srv.serve_forever()
 
 

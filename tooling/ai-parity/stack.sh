@@ -169,8 +169,10 @@ start_db() {
 start_proxy() {
   local mode="$1"
   : >"$PARITY_STATE/payloads.raw.jsonl"
+  rm -f "$PARITY_STATE/embed-stats.json"
+  log "embeddings: EMBED_MODE=$EMBED_MODE cassette=$PARITY_CASSETTE"
   nohup python3 "$HERE/record_proxy.py" --mode "$mode" --port "$PARITY_PROXY_PORT" \
-    --log "$PARITY_STATE/payloads.raw.jsonl" --embed-cache "$PARITY_OUT/embed-cache.jsonl" \
+    --log "$PARITY_STATE/payloads.raw.jsonl" --cassette "$PARITY_CASSETTE" --embed-mode "$EMBED_MODE" \
     --upstream "$PARITY_UPSTREAM_LLM" --ollama "$PARITY_UPSTREAM_OLLAMA" --max-concurrent 2 \
     >"$PARITY_STATE/proxy.log" 2>&1 &
   echo $! >"$PARITY_STATE/proxy.pid"
@@ -361,7 +363,16 @@ EOF
   log "UP: $PARITY_BASE  (llm=$mode, checkout=$co @ $(git -C "$co" rev-parse --short HEAD))"
 }
 
+# Embedding cassette counters of the session that is ending: written to
+# $PARITY_STATE/embed-stats.json and printed, so every run shows whether ollama was called.
+embed_report() {
+  local stats
+  stats=$(curl -fsS -m 5 "http://127.0.0.1:$PARITY_PROXY_PORT/__parity/stats" 2>/dev/null) || return 0
+  python3 "$HERE/embed_report.py" "$stats" "$PARITY_STATE/embed-stats.json" >&2 || true
+}
+
 cmd_down() {
+  if alive "$PARITY_STATE/proxy.pid"; then embed_report; fi
   if alive "$PARITY_STATE/app.pid"; then
     local pid; pid=$(cat "$PARITY_STATE/app.pid")
     kill "$pid" 2>/dev/null || true
