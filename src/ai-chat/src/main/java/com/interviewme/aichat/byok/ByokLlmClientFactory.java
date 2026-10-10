@@ -36,6 +36,15 @@ public class ByokLlmClientFactory {
     private static final String CLAUDE_DEFAULT_BASE = "https://api.anthropic.com/v1";
     private static final String GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
+    /**
+     * Throws exactly what {@link #build(ByokModelSpec)} would throw for {@code spec}
+     * (unknown provider, missing custom base URL), without exposing the client. Lets the
+     * BYOK router fail at the same point it did when it built the client itself.
+     */
+    public static void preflight(ByokModelSpec spec) {
+        new ByokLlmClientFactory().build(spec);
+    }
+
     public LlmClient build(ByokModelSpec spec) {
         return build(spec.provider(), spec.model(), spec.baseUrl(), spec.apiKeyAsString());
     }

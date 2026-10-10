@@ -144,15 +144,23 @@ public final class StructuredFixtures {
 
     private static LlmRouterService router(String raw) {
         LlmRouterService router = mock(LlmRouterService.class);
-        var stub = when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
-                nullable(String.class), nullable(String.class), nullable(String.class), any()));
+        // SkillExtractionService uses the plain (un-audited) call, as before Spec 053.
         if (raw == null) {
-            stub.thenThrow(new LlmUnavailableException("AI service temporarily unavailable"));
+            when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
+                    nullable(String.class), nullable(String.class), nullable(String.class), any()))
+                    .thenThrow(new LlmUnavailableException("AI service temporarily unavailable"));
+            when(router.completeWithRequest(nullable(Long.class), nullable(String.class), any()))
+                    .thenThrow(new LlmUnavailableException("AI service temporarily unavailable"));
         } else {
-            stub.thenReturn(new LlmCompletionResult(
+            LlmCompletionResult result = new LlmCompletionResult(
                     new LlmRequest("system", List.of(), 800, 0.3),
                     new LlmResponse(raw, 100, 20, 120, "contract", "contract-model", 5L),
-                    LlmSource.PLATFORM_PROXY));
+                    LlmSource.PLATFORM_PROXY);
+            when(router.completeWithRequestAudited(nullable(Long.class), nullable(Long.class), nullable(String.class),
+                    nullable(String.class), nullable(String.class), nullable(String.class), any()))
+                    .thenReturn(result);
+            when(router.completeWithRequest(nullable(Long.class), nullable(String.class), any()))
+                    .thenReturn(result);
         }
         return router;
     }

@@ -35,10 +35,7 @@ public class OpenAiEmbeddingClient implements EmbeddingClient {
     public float[] embed(String text) {
         Map<String, Object> body = Map.of(
                 "model", aiProperties.getOpenai().getEmbeddingModel(),
-                "input", text,
-                // Spec 053 C-008 — pin the output size to the vector(768) columns. Without
-                // it text-embedding-3-* returns 1536 dims and the pgvector insert fails.
-                "dimensions", aiProperties.getEmbedding().getDimension()
+                "input", text
         );
 
         @SuppressWarnings("unchecked")
@@ -64,10 +61,7 @@ public class OpenAiEmbeddingClient implements EmbeddingClient {
     public List<float[]> embedBatch(List<String> texts) {
         Map<String, Object> body = Map.of(
                 "model", aiProperties.getOpenai().getEmbeddingModel(),
-                "input", texts,
-                // Spec 053 C-008 — pin the output size to the vector(768) columns. Without
-                // it text-embedding-3-* returns 1536 dims and the pgvector insert fails.
-                "dimensions", aiProperties.getEmbedding().getDimension()
+                "input", texts
         );
 
         @SuppressWarnings("unchecked")

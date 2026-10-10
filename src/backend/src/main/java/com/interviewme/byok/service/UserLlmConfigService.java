@@ -166,9 +166,9 @@ public class UserLlmConfigService {
     public TestConnectionResponse testConnection(String provider, String model, String customBaseUrl, String apiKey) {
         try {
             ByokModelSpec spec = ByokModelSpec.of(provider, customBaseUrl, model, apiKey);
-            long start = System.currentTimeMillis();
-            LlmResponse response = connectionProbe.probe(spec, "Reply with exactly: OK", "ping", 8);
-            long latency = System.currentTimeMillis() - start;
+            ByokConnectionProbe.Result probe = connectionProbe.probe(spec, "Reply with exactly: OK", "ping", 8);
+            LlmResponse response = probe.response();
+            long latency = probe.latencyMs();
             String sample = response.content() == null ? "" : response.content();
             if (sample.length() > 64) sample = sample.substring(0, 64);
             return TestConnectionResponse.success(latency, sample);

@@ -31,13 +31,13 @@ public record ByokModelSpec(
 
     /** Builds a spec and derives {@code configHash} (SHA-256, 16 hex chars). */
     public static ByokModelSpec of(String provider, String baseUrl, String model, String apiKey) {
-        char[] key = apiKey == null ? new char[0] : apiKey.toCharArray();
+        char[] key = apiKey == null ? null : apiKey.toCharArray();
         return new ByokModelSpec(provider, baseUrl, model, key, hash(provider, baseUrl, model, apiKey));
     }
 
-    /** The key as a String, for client builders that need one. */
+    /** The key as a String, for client builders that need one ({@code null} stays {@code null}, as before). */
     public String apiKeyAsString() {
-        return apiKey == null ? "" : new String(apiKey);
+        return apiKey == null ? null : new String(apiKey);
     }
 
     private static String hash(String provider, String baseUrl, String model, String apiKey) {
