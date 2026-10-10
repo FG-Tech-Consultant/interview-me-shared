@@ -14,8 +14,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -167,9 +166,9 @@ public class UserLlmConfigService {
     public TestConnectionResponse testConnection(String provider, String model, String customBaseUrl, String apiKey) {
         try {
             ByokModelSpec spec = ByokModelSpec.of(provider, customBaseUrl, model, apiKey);
-            long start = System.currentTimeMillis();
-            LlmResponse response = connectionProbe.probe(spec, "Reply with exactly: OK", "ping", 8);
-            long latency = System.currentTimeMillis() - start;
+            ByokConnectionProbe.Result probe = connectionProbe.probe(spec, "Reply with exactly: OK", "ping", 8);
+            LlmResponse response = probe.response();
+            long latency = probe.latencyMs();
             String sample = response.content() == null ? "" : response.content();
             if (sample.length() > 64) sample = sample.substring(0, 64);
             return TestConnectionResponse.success(latency, sample);
@@ -181,9 +180,7 @@ public class UserLlmConfigService {
             return TestConnectionResponse.failure("RATE_LIMITED");
         } catch (HttpClientErrorException e) {
             return TestConnectionResponse.failure("PROVIDER_UNREACHABLE");
-        } catch (HttpServerErrorException | ResourceAccessException e) {
-            // ByokConnectionProbe translates Spring AI errors into exactly these Spring types
-            // (5xx / transport); the same PROVIDER_UNREACHABLE code main returned for them.
+        } catch (RestClientException e) {
             return TestConnectionResponse.failure("PROVIDER_UNREACHABLE");
         } catch (IllegalArgumentException e) {
             return TestConnectionResponse.failure("INVALID_REQUEST");

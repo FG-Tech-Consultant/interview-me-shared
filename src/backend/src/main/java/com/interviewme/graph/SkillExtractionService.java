@@ -23,8 +23,8 @@ import java.util.regex.Pattern;
  * Extracted skills are created in PostgreSQL and synced to the LadybugDB graph.
  *
  * <p>Spec 053 S-062 — the call goes through {@link SkillExtractionChatCalls}
- * ({@code ChatClient...call().entity(..)} into {@code List<ExtractedSkillEntry>}, request kind
- * {@code SKILL_EXTRACTION}); {@link #parseEntries} is main's parser and stays the fallback.
+ * ({@code ChatClient...call().entity(..)} into {@code List<ExtractedSkillEntry>}, no request
+ * kind, as on main); {@link #parseEntries} is main's parser and stays the fallback.
  */
 @Service
 @RequiredArgsConstructor
@@ -99,8 +99,8 @@ public class SkillExtractionService {
         String truncated = text.length() > 4000 ? text.substring(0, 4000) : text;
 
         try {
-            // Spec 053 C-006 — audited call with its own request kind (was the deprecated
-            // complete(..), which recorded these rows as UNSPECIFIED).
+            // Same call as main's completeWithRequest(..): no request kind (usage rows stay
+            // UNSPECIFIED, as before Spec 053).
             List<ExtractedSkillEntry> entries = chatCalls.extract(tenantId, SYSTEM_PROMPT, truncated, this::parseEntries);
             return entries != null ? entries : List.of();
         } catch (Exception e) {

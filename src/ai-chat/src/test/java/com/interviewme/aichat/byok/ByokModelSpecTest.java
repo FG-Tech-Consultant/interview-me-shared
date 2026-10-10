@@ -27,4 +27,18 @@ class ByokModelSpecTest {
                 new com.interviewme.aichat.springai.byok.ByokChatModelFactory().create(ByokModelSpec.of("nope", null, "m", "k")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void nullKeyStaysNull() {
+        // Pre-053 the factory received the key as given; a null must not become "".
+        assertThat(ByokModelSpec.of("openai", null, "m", null).apiKeyAsString()).isNull();
+    }
+
+    @Test
+    void preflightThrowsWhatBuildThrows() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                ByokLlmClientFactory.preflight(ByokModelSpec.of("custom-openai", " ", "m", "k")))
+                .isInstanceOf(IllegalArgumentException.class);
+        ByokLlmClientFactory.preflight(ByokModelSpec.of("openai", null, "m", "k"));
+    }
 }

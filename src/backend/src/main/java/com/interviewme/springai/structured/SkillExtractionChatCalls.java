@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 /**
  * Spec 053 S-060 (C18) — skill extraction as {@code ChatClient...call().entity(..)} with a
  * list type ({@code ParameterizedTypeReference<List<ExtractedSkillEntry>>}). Platform routed
- * client, request kind {@code SKILL_EXTRACTION} (as on main since C-006).
+ * client, no request kind (usage rows are {@code UNSPECIFIED}, as on main / c40dbcf).
  *
  * <p>The framework path reads the first {@code [...]} block of the reply (main's own
  * extraction rule), keeps entries with a non-blank name and defaults a missing category to
@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
 @Component
 public class SkillExtractionChatCalls {
 
-    public static final String REQUEST_KIND = "SKILL_EXTRACTION";
+    /** No request kind: main records skill extraction as {@code UNSPECIFIED}. */
+    public static final String REQUEST_KIND = null;
 
     private static final Pattern JSON_ARRAY = Pattern.compile("\\[.*?]", Pattern.DOTALL);
     private static final ParameterizedTypeReference<List<ExtractedSkillEntry>> ENTRIES =

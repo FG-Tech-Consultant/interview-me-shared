@@ -166,7 +166,7 @@ public class ChatService {
         }
 
         // 6. AI pipeline (Spec 053 C-005): RAG, prompt assembly, history window,
-        // guardrails and the LLM call live behind the ProfileChatEngine seam. This
+        // prompt-only guardrails and the LLM call live behind the ProfileChatEngine seam. This
         // class keeps billing, session, persistence, audit and the degraded fallback.
         // Spec 042 — an explicit strategy (test-mode selector) picks one pipeline
         // generation and gets content-free retrieval telemetry echoed back.

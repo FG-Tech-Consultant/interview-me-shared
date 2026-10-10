@@ -1,11 +1,11 @@
 package com.interviewme.byok.service;
 
 import com.interviewme.aichat.byok.ByokModelSpec;
+import com.interviewme.aichat.springai.byok.ByokChatModelFactory;
 import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.client.LlmRequest;
 import com.interviewme.aichat.exception.ByokBudgetExceededException;
-import com.interviewme.aichat.resilience.LlmErrorClassifier;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.UsageQueryService;
 import com.interviewme.aichat.springai.model.LlmMessageMapper;
@@ -129,6 +129,9 @@ public class ByokAwareLlmRouter {
 
     private LlmCompletionResult completeByok(Long tenantId, Long userId, String requestKind, ByokModelSpec spec,
                                              String systemPrompt, List<LlmChatMessage> history) {
+        // Model construction failures (unknown provider, missing custom base URL) propagate
+        // BEFORE the try, as they always did: they must not mark the stored config as FAILED.
+        ByokChatModelFactory.preflight(spec);
         try {
             LlmCompletionResult result = llmRouter.completeWithByokModel(
                 tenantId, userId, requestKind, spec, systemPrompt, history);
@@ -206,17 +209,25 @@ public class ByokAwareLlmRouter {
     }
 
     /**
-     * Spec 053 C-006 — maps the failure to the UI error code via the shared
-     * {@link LlmErrorClassifier} (walks the cause chain) instead of matching message text.
-     * Unknown providers / missing base URL ({@link IllegalArgumentException} from the
-     * client factory) keep reporting {@code PROVIDER_UNREACHABLE}.
+     * Maps a BYOK call failure to the UI error code by matching the exception's and its
+     * direct cause's message text — exactly the pre-053 rule (Spec 053 C-006 keeps it; a
+     * 400, for instance, stays {@code PROVIDER_UNREACHABLE}). Package-private static only
+     * so the characterization test can pin it.
      */
     static String mapErrorCode(Throwable e) {
-        return switch (LlmErrorClassifier.classify(e)) {
-            case AUTH -> "INVALID_API_KEY";
-            case CLIENT -> "MODEL_NOT_FOUND";
-            case RATE_LIMIT_QUOTA -> "RATE_LIMITED";
-            case SERVER, TIMEOUT, UNKNOWN -> "PROVIDER_UNREACHABLE";
-        };
+        String msg = e.getMessage() == null ? "" : e.getMessage();
+        Throwable cause = e.getCause();
+        String causeMsg = cause == null || cause.getMessage() == null ? "" : cause.getMessage();
+        String combined = (msg + " " + causeMsg).toLowerCase();
+        if (combined.contains("401") || combined.contains("unauthorized") || combined.contains("forbidden")) {
+            return "INVALID_API_KEY";
+        }
+        if (combined.contains("404") || combined.contains("not found")) {
+            return "MODEL_NOT_FOUND";
+        }
+        if (combined.contains("429") || combined.contains("too many")) {
+            return "RATE_LIMITED";
+        }
+        return "PROVIDER_UNREACHABLE";
     }
 }

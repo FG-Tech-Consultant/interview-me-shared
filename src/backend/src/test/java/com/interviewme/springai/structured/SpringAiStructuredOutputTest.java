@@ -189,7 +189,7 @@ class SpringAiStructuredOutputTest {
                     .extract(3L, "Extract skills.", "Candidate Alpha writes Java.", service::parseEntries);
 
             assertThat(out).hasSize(3);
-            assertThat(model.calls().get(0).requestKind()).isEqualTo("SKILL_EXTRACTION");
+            assertThat(model.calls().get(0).requestKind()).isEqualTo("UNSPECIFIED");
             assertThat(model.calls().get(0).tenantId()).isEqualTo(3L);
             assertThat(model.modelPrompts().get(0).getUserMessage().getText()).contains("JSON Schema");
         }

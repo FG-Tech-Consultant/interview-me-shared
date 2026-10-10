@@ -29,6 +29,24 @@ public class ByokChatModelFactory {
     private static final ProviderModelFactory.ChatDefaults DEFAULTS = new ProviderModelFactory.ChatDefaults(null, null);
 
     /**
+     * Throws exactly what {@link #create(ByokModelSpec)} would throw for {@code spec}
+     * (unknown provider, missing custom base URL) without building a model. Lets the BYOK
+     * router fail at the same point it did when it built the client itself (pre-053).
+     */
+    public static void preflight(ByokModelSpec spec) {
+        String provider = spec.provider() == null ? "" : spec.provider();
+        switch (provider) {
+            case "openai", "claude", "gemini" -> { }
+            case "custom-openai" -> {
+                if (spec.baseUrl() == null || spec.baseUrl().isBlank()) {
+                    throw new IllegalArgumentException("customBaseUrl is required for provider=custom-openai");
+                }
+            }
+            default -> throw new IllegalArgumentException("Unknown BYOK provider: " + spec.provider());
+        }
+    }
+
+    /**
      * @throws IllegalArgumentException for an unknown provider or a missing custom base URL
      */
     public ByokChatModel create(ByokModelSpec spec) {

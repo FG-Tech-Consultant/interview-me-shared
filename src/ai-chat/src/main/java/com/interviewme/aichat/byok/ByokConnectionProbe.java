@@ -41,20 +41,27 @@ import java.util.List;
  * Any other {@code RestClientException} (transport, unknown status code, unreadable body)
  * leaves as a {@link ResourceAccessException}, so the caller catches exactly
  * {@code HttpClientErrorException}, {@code HttpServerErrorException} and
- * {@code ResourceAccessException}, as on {@code impl/langchain4j} (C-017).
+ * {@code ResourceAccessException} (all {@code RestClientException}s, which the caller maps
+ * exactly as before).
+ *
+ * <p>Same steps, order and exceptions as the pre-053 inline code: build the model, build
+ * the request, then time ONLY the provider call.
  */
 @Component
 public class ByokConnectionProbe {
+
+    /** The probe's reply and the wall time of the provider call alone. */
+    public record Result(LlmResponse response, long latencyMs) {}
 
     private final ByokChatModelFactory modelFactory = new ByokChatModelFactory();
 
     /**
      * @throws IllegalArgumentException for an unknown provider or a missing custom base URL
      */
-    public LlmResponse probe(ByokModelSpec spec, String systemPrompt, String userMessage, int maxTokens) {
+    public Result probe(ByokModelSpec spec, String systemPrompt, String userMessage, int maxTokens) {
+        ByokChatModel model = modelFactory.create(spec);
         LlmRequest probe = new LlmRequest(systemPrompt, List.of(new LlmChatMessage("user", userMessage)),
                 maxTokens, 0.0, spec.model());
-        ByokChatModel model = modelFactory.create(spec);
         long start = System.currentTimeMillis();
         ChatResponse response;
         try {
@@ -63,8 +70,9 @@ public class ByokConnectionProbe {
             throw asHttpException(e);
         }
         long latency = System.currentTimeMillis() - start;
-        return LlmMessageMapper.toLlmResponse(LlmMessageMapper.text(response),
-                LlmMessageMapper.rawTokens(response.getMetadata().getUsage()), model.provider(), spec.model(), latency);
+        return new Result(LlmMessageMapper.toLlmResponse(LlmMessageMapper.text(response),
+                LlmMessageMapper.rawTokens(response.getMetadata().getUsage()), model.provider(), spec.model(), latency),
+                latency);
     }
 
     static RuntimeException asHttpException(RuntimeException e) {
