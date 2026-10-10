@@ -114,8 +114,8 @@ class SpringAiRagPipelineTest {
 
     @Test
     void advancedFull_recordsMainsStages() {
-        // Every LLM side-call answers with one line: multi-query keeps the original only,
-        // re-rank finds no scores (fused order), the short context skips the compression call.
+        // Every LLM side-call answers with one line: multi-query adds it as one variant (main's
+        // parser), re-rank finds no scores (fused order), the short context skips the compression call.
         ScriptedChatModel model = ScriptedChatModel.replying("No relevant information found.");
         AiProperties props = new AiProperties();
         props.getRag().setHydeEnabled(true);
@@ -129,7 +129,7 @@ class SpringAiRagPipelineTest {
         assertThat(dto.resolvedPath()).isEqualTo("ADVANCED_FULL");
         assertThat(dto.stageLatencies()).containsKeys("multiQuery", "hyde", "lexical", "embedding", "vector",
                 "retrieval", "rerank", "graph", "compression");
-        assertThat(dto.multiQueryVariants()).containsExactly("Kafka?");
+        assertThat(dto.multiQueryVariants()).containsExactly("Kafka?", "No relevant information found.");
         assertThat(dto.hydeUsed()).isTrue();
         assertThat(context).isEqualTo("--- JOB ---\nCandidate Alpha led the Kafka platform team.\n\n"
                 + "--- SKILL ---\n" + BRACES + "\n\n");

@@ -6,6 +6,7 @@ import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.AiJobDescriptionRequest;
 import com.interviewme.dto.job.AiJobDescriptionResponse;
 import com.interviewme.model.AiPromptSlot;
+import com.interviewme.aichat.springai.structured.StructuredCall;
 import com.interviewme.springai.structured.JobPostingChatCalls;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -82,12 +83,13 @@ public class JobPostingAiService {
             ChatClient client = (userId != null)
                 ? byokAwareRouter.chatClientForUser(tenantId, userId, JobPostingChatCalls.REQUEST_KIND)
                 : llmRouter.chatClient(null, null);
-            AiJobDescriptionResponse response = chatCalls.generate(client, tenantId, userId, systemPrompt,
-                userMessage, this::parseResponse);
+            StructuredCall.Reply<AiJobDescriptionResponse> reply = chatCalls.generate(client, tenantId, userId,
+                systemPrompt, userMessage, this::parseResponse);
 
-            log.info("AI job description generated for '{}' byokAware={}", request.title(), userId != null);
+            log.info("AI job description generated for '{}' tokens={} source={}",
+                request.title(), reply.response() != null ? reply.response().tokensUsed() : 0, reply.source());
 
-            return response;
+            return reply.value();
         } catch (LlmUnavailableException ex) {
             // Spec 038 / ADR-008 — GRACEFUL_FALLBACK: wizard must complete.
             // Return degraded DTO so the recruiter can write the description

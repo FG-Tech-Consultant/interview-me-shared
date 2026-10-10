@@ -93,13 +93,13 @@ class SpringAiStructuredOutputTest {
         }
 
         @Test
-        void schemaInstructionsGoInThePrompt() {
+        void promptIsSentUnchanged_noSchemaInstructions() {
             ScriptedChatModel model = ScriptedChatModel.replying(JSON);
             new SalaryChatCalls(new AiProperties()).suggest(model.client(), 1L, 2L, "sys", "Role family: Backend",
                     service::parseLlmJson);
 
             String sent = model.modelPrompts().get(0).getUserMessage().getText();
-            assertThat(sent).startsWith("Role family: Backend").contains("JSON Schema").contains("\"currency\"");
+            assertThat(sent).isEqualTo("Role family: Backend");
             assertThat(model.calls().get(0).requestKind()).isEqualTo("SALARY_SUGGESTION");
         }
 
@@ -133,7 +133,7 @@ class SpringAiStructuredOutputTest {
             ScriptedChatModel model = ScriptedChatModel.replying(raw);
             AiJobDescriptionResponse r = new JobPostingChatCalls(new AiProperties())
                     .generate(model.client(), 1L, null, "Use the tags.", "Create a job posting for: Backend",
-                            service::parseResponse);
+                            service::parseResponse).value();
 
             assertThat(r).isEqualTo(service.parseResponse(raw));
             assertThat(model.modelPrompts().get(0).getUserMessage().getText())
@@ -180,7 +180,7 @@ class SpringAiStructuredOutputTest {
         }
 
         @Test
-        void callUsesThePlatformClientAndSkillExtractionKind() {
+        void callUsesThePlatformClientWithoutARequestKind() {
             ScriptedChatModel model = ScriptedChatModel.replying(ARRAY);
             LlmRouterService router = mock(LlmRouterService.class);
             when(router.chatClient(isNull(), isNull())).thenAnswer(inv -> model.client());
@@ -191,7 +191,7 @@ class SpringAiStructuredOutputTest {
             assertThat(out).hasSize(3);
             assertThat(model.calls().get(0).requestKind()).isEqualTo("UNSPECIFIED");
             assertThat(model.calls().get(0).tenantId()).isEqualTo(3L);
-            assertThat(model.modelPrompts().get(0).getUserMessage().getText()).contains("JSON Schema");
+            assertThat(model.modelPrompts().get(0).getUserMessage().getText()).isEqualTo("Candidate Alpha writes Java.");
         }
 
         /** Main keeps an explicit null category; the service maps it to "Other" either way. */

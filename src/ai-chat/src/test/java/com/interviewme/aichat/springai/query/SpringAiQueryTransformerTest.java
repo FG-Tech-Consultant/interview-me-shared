@@ -48,24 +48,30 @@ class SpringAiQueryTransformerTest {
 
         assertThat(out).extracting(Query::text).containsExactly("Kafka pipelines",
                 "Kafka stream processing experience", "event pipelines built", "messaging platform work");
+        // Main's request: the instruction as the system message, "Query: q" as the user message.
         var messages = model.prompts.get(0).getInstructions();
-        assertThat(messages).extracting(m -> m.getMessageType()).containsExactly(MessageType.USER);
+        assertThat(messages).extracting(m -> m.getMessageType()).containsExactly(MessageType.SYSTEM, MessageType.USER);
         assertThat(messages.get(0).getText()).isEqualTo(
                 "You are a query expansion assistant. Given a user query, generate exactly 3 alternative "
                         + "versions of the query that capture different perspectives or aspects. "
                         + "Each version should help find relevant documents that the original query might miss. "
-                        + "Output ONLY the queries, one per line, numbered 1-3. Do not include explanations."
-                        + "\n\nQuery: Kafka pipelines");
+                        + "Output ONLY the queries, one per line, numbered 1-3. Do not include explanations.");
+        assertThat(messages.get(1).getText()).isEqualTo("Query: Kafka pipelines");
     }
 
     @Test
-    void multiQuery_failureOrWrongLineCount_returnsTheOriginalOnly() {
+    void multiQuery_failureReturnsTheOriginalOnly_andAnyLineCountIsKept() {
         Query q = query("Kafka pipelines");
 
         assertThat(kit(ScriptedChatModel.failing(), new FakeEmbeddingModel()).expanders.multiQuery(1L).expand(q))
                 .containsExactly(q);
+        // Main's parser: any number of lines, short ones (<= 5 chars) dropped, at most 3 kept.
         assertThat(kit(ScriptedChatModel.replying("only one variant line"), new FakeEmbeddingModel())
-                .expanders.multiQuery(1L).expand(q)).containsExactly(q);
+                .expanders.multiQuery(1L).expand(q)).extracting(Query::text)
+                .containsExactly("Kafka pipelines", "only one variant line");
+        assertThat(kit(ScriptedChatModel.replying("a\n\nfirst variant\n2. abc\nsecond variant\nthird variant\nfourth variant"),
+                new FakeEmbeddingModel()).expanders.multiQuery(1L).expand(q)).extracting(Query::text)
+                .containsExactly("Kafka pipelines", "first variant", "second variant", "third variant");
     }
 
     @Test

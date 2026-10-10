@@ -33,9 +33,9 @@ public class JobPostingChatCalls {
      * @param client    platform or BYOK client (the caller decides)
      * @param tagParser main's tag parser
      */
-    public AiJobDescriptionResponse generate(ChatClient client, Long tenantId, Long userId, String systemPrompt,
+    public StructuredCall.Reply<AiJobDescriptionResponse> generate(ChatClient client, Long tenantId, Long userId, String systemPrompt,
                                              String userMessage, Function<String, AiJobDescriptionResponse> tagParser) {
-        return StructuredCall.entity(client, aiProperties, null, tenantId, userId, REQUEST_KIND,
+        return StructuredCall.reply(client, aiProperties, null, tenantId, userId, REQUEST_KIND,
                 systemPrompt, userMessage, StructuredOutputs.text(tagParser));
     }
 }

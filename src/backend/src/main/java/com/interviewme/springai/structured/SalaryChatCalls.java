@@ -39,11 +39,12 @@ public class SalaryChatCalls {
     /**
      * @param client     platform or BYOK client (the caller decides)
      * @param mainParser main's parser, used when the reply does not bind; null = unparseable
-     * @return the parsed suggestion (bounds not yet checked), or {@code null} when unparseable
+     * @return the parsed suggestion (bounds not yet checked; {@code null} when unparseable) and
+     *         what was tracked for the call (tokens, source) for main's log line
      */
-    public SalarySuggestion suggest(ChatClient client, Long tenantId, Long userId, String systemPrompt,
+    public StructuredCall.Reply<SalarySuggestion> suggest(ChatClient client, Long tenantId, Long userId, String systemPrompt,
                                     String userMessage, Function<String, SalarySuggestion> mainParser) {
-        return StructuredCall.entity(client, aiProperties, null, tenantId, userId, REQUEST_KIND,
+        return StructuredCall.reply(client, aiProperties, null, tenantId, userId, REQUEST_KIND,
                 systemPrompt, userMessage, converter(mainParser));
     }
 

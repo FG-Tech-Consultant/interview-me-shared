@@ -39,20 +39,39 @@ public final class StructuredCall {
     }
 
     /**
-     * {@code client.prompt(..).call().entity(converter)}: the reply converted by
-     * {@code converter}, or {@code null} when the provider returned no text.
+     * The reply converted by {@code converter}: {@link #reply} without the tracking details.
      */
     public static <T> T entity(ChatClient client, AiProperties aiProperties, String modelOverride,
                                Long tenantId, Long userId, String requestKind,
                                String systemPrompt, String userMessage,
                                StructuredOutputConverter<T> converter) {
+        return reply(client, aiProperties, modelOverride, tenantId, userId, requestKind, systemPrompt, userMessage,
+                converter).value();
+    }
+
+    /**
+     * {@code client.prompt(..).call()}, then {@code converter.convert(text)} on the reply text.
+     *
+     * <p>Unlike {@code .call().entity(converter)}, the converter ALSO sees a {@code null} text
+     * (Spring AI's {@code entity} returns {@code null} without calling it): main handed the raw
+     * content, null included, to the caller's parser, so each caller keeps main's outcome for an
+     * empty reply. The tracked response (normalised tokens, provider) and the
+     * {@link LlmSource} come back for the callers that log them, as main did.
+     */
+    public static <T> Reply<T> reply(ChatClient client, AiProperties aiProperties, String modelOverride,
+                                     Long tenantId, Long userId, String requestKind,
+                                     String systemPrompt, String userMessage,
+                                     StructuredOutputConverter<T> converter) {
         LlmRequest request = request(aiProperties, modelOverride, tenantId, userId, requestKind, systemPrompt,
                 userMessage);
-        return client.prompt(LlmMessageMapper.toPrompt(request))
+        ChatClientResponse response = client.prompt(LlmMessageMapper.toPrompt(request))
                 .advisors(a -> a.params(LlmAdvisorContext.params(tenantId, userId, request.requestKind(),
                         LlmSource.PLATFORM_PROXY)))
                 .call()
-                .entity(converter);
+                .chatClientResponse();
+        ChatResponse chat = response.chatResponse();
+        String text = chat != null ? LlmMessageMapper.text(chat) : null;
+        return new Reply<>(converter.convert(text), tracked(response), source(chat));
     }
 
     /**
@@ -68,17 +87,26 @@ public final class StructuredCall {
                         LlmSource.PLATFORM_PROXY)))
                 .call()
                 .chatClientResponse();
-        ChatResponse chat = response.chatResponse();
+        LlmResponse llmResponse = tracked(response);
+        if (llmResponse == null) {
+            throw new LlmUnavailableException("AI service temporarily unavailable");
+        }
+        return new TextReply(llmResponse.content(), llmResponse, source(response.chatResponse()));
+    }
+
+    /** What usage tracking recorded for the call (platform: response context; BYOK: response metadata). */
+    private static LlmResponse tracked(ChatClientResponse response) {
         Object tracked = response.context().get(LlmAdvisorContext.LLM_RESPONSE);
+        ChatResponse chat = response.chatResponse();
         if (tracked == null && chat != null) {
             tracked = chat.getMetadata().get(LlmAdvisorContext.LLM_RESPONSE);
         }
-        if (!(tracked instanceof LlmResponse llmResponse)) {
-            throw new LlmUnavailableException("AI service temporarily unavailable");
-        }
+        return tracked instanceof LlmResponse r ? r : null;
+    }
+
+    private static LlmSource source(ChatResponse chat) {
         Object source = chat != null ? chat.getMetadata().get(META_SOURCE) : null;
-        return new TextReply(llmResponse.content(), llmResponse,
-                source instanceof LlmSource s ? s : LlmSource.PLATFORM_PROXY);
+        return source instanceof LlmSource s ? s : LlmSource.PLATFORM_PROXY;
     }
 
     static LlmRequest request(AiProperties aiProperties, String modelOverride, Long tenantId, Long userId,
@@ -92,6 +120,10 @@ public final class StructuredCall {
                 requestKind != null ? requestKind : LlmAdvisorContext.DEFAULT_REQUEST_KIND,
                 userId,
                 tenantId);
+    }
+
+    /** A converted reply with what was tracked for it ({@code response} is null only if nothing was tracked). */
+    public record Reply<T>(T value, LlmResponse response, LlmSource source) {
     }
 
     /** A free-text reply with what was tracked for it. */

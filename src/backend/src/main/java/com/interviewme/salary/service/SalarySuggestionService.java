@@ -10,6 +10,7 @@ import com.interviewme.salary.dto.SalarySuggestion;
 import com.interviewme.salary.dto.SalarySuggestion.Source;
 import com.interviewme.salary.validation.IsoCurrency;
 import com.interviewme.salary.validation.SalaryBoundsValidator;
+import com.interviewme.aichat.springai.structured.StructuredCall;
 import com.interviewme.springai.structured.SalaryChatCalls;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -133,10 +134,11 @@ public class SalarySuggestionService {
         ChatClient client = byokActive
             ? byokAwareRouter.chatClientForUser(tenantId, userId, SalaryChatCalls.REQUEST_KIND)
             : llmRouter.chatClient(null, null);
-        SalarySuggestion parsed = chatCalls.suggest(client, tenantId, userId, SalaryPrompts.SYSTEM_PROMPT, userMsg,
-            this::parseLlmJson);
-        log.info("salary_suggest llm_call tenant={} byok={} parsed={}", tenantId, byokActive, parsed != null);
-        return parsed;
+        StructuredCall.Reply<SalarySuggestion> reply = chatCalls.suggest(client, tenantId, userId,
+            SalaryPrompts.SYSTEM_PROMPT, userMsg, this::parseLlmJson);
+        log.info("salary_suggest llm_call tenant={} byok={} tokens={} source={}",
+            tenantId, byokActive, reply.response() != null ? reply.response().tokensUsed() : 0, reply.source());
+        return reply.value();
     }
 
     public SalarySuggestion parseLlmJson(String content) {
