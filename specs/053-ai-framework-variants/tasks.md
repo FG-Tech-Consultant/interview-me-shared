@@ -319,7 +319,7 @@ Owned: all gradle build files, `src/sboot/src/main/resources/application*.yml`, 
   - `ByokModelCache` uses Caffeine (or a bounded `LinkedHashMap` if Caffeine is not on the classpath), keyed by `configHash`, with at most 200 entries and a 10-minute expire-after-access.
   - `completeWithByokModel` uses the factory. Delete `AC/byok/ByokLlmClientFactory`.
 
-- [ ] **L-011** [AI] C5 embeddings
+- [X] **L-011** [AI] C5 embeddings
   - `lc4j.embedding.EmbeddingModelConfig` builds `OllamaEmbeddingModel` / `OpenAiEmbeddingModel` (1.1.0: no `dimensions`, request identical to `c40dbcf`), using the same `ai.embedding.provider` condition.
   - `NomicPrefixEmbeddingModel(delegate, Role.QUERY | DOCUMENT)` is a decorator. Framework code uses it.
   - `lc4j.embedding.EmbeddingClientPortAdapter implements EmbeddingClient` is a **raw passthrough** with no prefix, because existing callers add their own. `EmbeddingClient` stays as a stable port so that `MatchingService`, `RagasEvaluator` and their tests stay byte-identical.
@@ -425,7 +425,7 @@ Read-only for this WP: `ChatService` (byte-identical), `ProfileChatEngine` / `Pr
   - Context and profile fields are passed as **values**, never as template text, so `{ } {{x}}` survive.
   - `SystemPromptGoldenTest` must pass byte-for-byte.
 
-- [ ] **L-041** [SECURITY] C14 guardrail wrappers — **SUPERSEDED (1.1.0, see C-021): documentation snippet only, never wired.**
+- [~] **L-041** [SECURITY] C14 guardrail wrappers — **SUPERSEDED (1.1.0, see C-021): documentation snippet only, never wired.**
   - `lc4j.guardrail.{AntiInjectionInputGuardrail, ScopeInputGuardrail, PiiInputGuardrail}` implement `InputGuardrail`. `{IdentityOutputGuardrail, NoMarkdownOutputGuardrail, PiiOutputGuardrail}` implement `OutputGuardrail`.
   - Each wraps its policy: `Block` → `fatal(..)`, and the engine maps it to the policy `replyText`. `Rewrite` → a rewritten `UserMessage` (input) or `successWith(..)` (output).
   - The sandwich reminder is **not** a guardrail.
