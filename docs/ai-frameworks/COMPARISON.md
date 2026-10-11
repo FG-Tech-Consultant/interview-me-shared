@@ -711,6 +711,8 @@ public String apply(String template, Map<String, Object> variables) {
 
 ### 12. Guardrails (C14)
 
+> **Revisão 1.1.0 (owner):** guardrails são **só texto de prompt** nos três branches (blocos do `rag-instructions.json` + lembrete no turno do usuário). O modelo valida. Não há bloqueio preventivo, classificador de entrada, redação de PII nem reescrita de saída no caminho da requisição (custo e excesso de bloqueio). No `impl/spring-ai` o `GuardrailCallAdvisor` e o `SafeGuardAdvisorConfig` foram removidos; ficam só o `ProfileRagAdvisor` (system prompt com os blocos) e o `TurnReminderAdvisor` (lembrete). Os trechos abaixo documentam como a API **seria** usada; não estão plugados.
+
 As políticas são **compartilhadas** (`AC/guardrail/policy/*`, REQ-014): `AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy` e `NoMarkdownPolicy`, cada uma retornando `Pass | Block | Rewrite`. Cada branch só muda **como elas são plugadas**.
 
 ```java
@@ -1051,6 +1053,8 @@ O `backend` declara `langchain4j` e `langchain4j-core` por conta própria, porqu
 
 ### Só nos branches de framework
 
+> **Revisão 1.1.0 (owner) — coluna Spring AI:** todas as linhas abaixo foram **eliminadas** no `impl/spring-ai` (C-021/C-022). O branch se comporta como `c40dbcf`; veja "Spring AI: paridade com `c40dbcf`" logo depois da tabela. A tabela fica como registro do resultado 1.0.0.
+
 | Mudança | LangChain4j | Spring AI |
 |---|---|---|
 | Roteamento de consulta `DO_NOT_ROUTE` → `ROUTE_TO_ALL`, passando pelo gate e rastreado | ✔ | ✔ |
@@ -1064,6 +1068,32 @@ O `backend` declara `langchain4j` e `langchain4j-core` por conta própria, porqu
 | Timeouts HTTP no BYOK | ✔ (novo) | — (paridade com o main) |
 | Histórico lido uma vez também num turno bloqueado | — | ✔ |
 | Logs de Salary/JobPosting sem contagem de tokens | ✔ | ✔ |
+
+### Spring AI: paridade com `c40dbcf` (C-021/C-022)
+
+Evidência (código em `d9f97af`, gates do `tooling/ai-parity`):
+
+- **Suíte Gradle completa com Docker (Testcontainers):** 1319 testes, 1319 passam (`main`: 1100 de 1100). Nenhum teste que passa no `main` falha aqui. Os 27 testes do `main` que não existem no branch testam classes que o branch substitui (`LlmRouterServiceRoutingTest` 10, `LlmRouterServiceFakeDecoratorTest` 5, `FakeLlmClientTest` 8, `ManualProfileChatEngineTest` 4); cada caso tem um equivalente portado com as mesmas asserções (`SpringAiRoutingChatModelTest`, `SpringAiErrorClassifierTest`, `FakeChatModelTest`, `SpringAiProfileChatEngineTest`).
+- **Cenário stub:** `./compare.py main springai` e `./compare.py baseline springai` dão **IDENTICAL** (692 payloads, 200 respostas, 1394 linhas do banco).
+- **E2E replay:** 494 testes, conjunto de aprovados igual ao do baseline e do `main` (399), 0 misses no cassete de LLM (60 requisições: 42 hits, 18 hits de contexto), 0 misses de embedding, 0 chamadas ao ollama.
+- **E2E live (modelo real, 2 workers):** 48 testes, conjunto de aprovados igual (19 de 19, mesma lista do `main`); os 19 known failures são os mesmos. Os dois testes BASELINE-UNSTABLE (`beyond-work` "guardrail exception…", `job-fit-test-dialog` "retest reopens…") passaram no re-run aqui e falharam no `main`; não contam para o conjunto.
+- **Eval da Spec 052 (informativo, não é gate):** em replay os 36 veredictos são iguais aos do `main` (0 misses, então o payload enviado ao modelo é o mesmo). Com o modelo real, 31 de 36 coincidem com a execução do `main`; B1, B4, B5, C6 e D1 diferem, e B5/B6/D1 já variam entre execuções do próprio `main` (ruído do modelo).
+
+Como cada delta foi eliminado (contornando o default do framework, nunca aceitando a diferença):
+
+- **Guardrails:** sem advisor de bloqueio/reescrita (`GuardrailCallAdvisor`, `SafeGuardAdvisorConfig` removidos). Só o texto do prompt, como no `main`; a recuperação usa a pergunta gravada, como no `main`.
+- **Requisições HTTP:** `MainWireBodyInterceptor` em todos os modelos de chat baseados em `RestClient` remove o que o Spring AI acrescenta (`stream: false` no OpenAI/Anthropic, blocos `[{type:text}]` do Anthropic, `tools: []` do Ollama). `MainWireBodyInterceptorTest` fixa os corpos contra os do `c40dbcf`.
+- **Erros HTTP do provedor:** as APIs OpenAI/Anthropic/Ollama usam o tratamento de status do próprio `RestClient` (o `retrieve()` do `main`), então um 4xx/5xx vira `HttpClientErrorException`/`HttpServerErrorException` com a mensagem do `main`, e não `NonTransientAiException("403 - …")`. `ByokErrorCodeWireParityTest` fixa o código BYOK para 400/401/403/404/422/429/5xx.
+- **Embeddings:** `WireCompatibleEmbeddingModel` implementa o `EmbeddingModel` do Spring AI com o corpo do `main` (`input` string para um texto, lista para lote, `keep_alive: 10m` no Ollama, sem `dimensions`/`encoding_format`).
+- **Multi-query:** `QueryExpander` próprio com system + `"Query: <q>"` e o parsing de linhas do `main`; variantes duplicadas são mantidas. Sem memo de embedding entre chamadas: uma chamada de embedding por recuperação, como no `main`.
+- **Roteamento de consulta:** modelo Ollama dedicado chamado direto (fora do roteador, sem linha de uso), `DO_NOT_ROUTE` em falha, embedding + busca por tipo concatenados na ordem da resposta.
+- **Saída estruturada:** nenhuma instrução de formato acrescentada; o texto cru da resposta vai para os parsers do `main`. Logs de Salary/JobPosting voltaram a ter tokens e source. Skill extraction volta a `UNSPECIFIED`.
+- **BYOK:** falha de construção antes do `try` (`ByokChatModelFactory.preflight`), código de erro pela regra de texto do `main`, `Result` do probe com a latência só da chamada, `UserLlmConfigService` igual ao `main`.
+
+Diferenças residuais (nenhuma aparece no cenário, no E2E ou no eval):
+
+1. **Checagens de segurança mantidas:** os stores recusam filtros fora da gramática e consultas sem tenant (`MissingTenantFilterException`), e a ingestão exige metadados de tenant. Para dados válidos o resultado é o mesmo.
+2. **Roteamento de consulta (último fallback):** o `main` usava o `OllamaChatModel` do LangChain4j 1.11; aqui é o `OllamaChatModel` do Spring AI com 3 tentativas (o default do LangChain4j). O corpo dessa chamada não é coberto pelo harness (o fallback só roda quando o híbrido falha duas vezes).
 
 Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
 
