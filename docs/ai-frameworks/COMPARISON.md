@@ -1,8 +1,8 @@
 # Comparação de frameworks de IA: manual vs LangChain4j vs Spring AI
 
-> **Status:** preenchido (C-015, 2026-10-10) a partir dos relatórios WP-INTEG e das revisões independentes dos dois branches.
+> **Status:** revisão 1.1.0 (C-023, 2026-10-11). Os guardrails são só texto de prompt nos três branches, e a paridade de comportamento com `c40dbcf` está provada pelos gates do `tooling/ai-parity/` (ver [Como verificamos](#como-verificamos)). A primeira versão (C-015, 2026-10-10) foi escrita a partir dos relatórios WP-INTEG. Onde a revisão mudou o encanamento, a seção traz uma nota **Revisão 1.1.0**.
 > **Spec:** [`specs/053-ai-framework-variants/spec.md`](../../specs/053-ai-framework-variants/spec.md) · **Plan:** [`plan.md`](../../specs/053-ai-framework-variants/plan.md) · **Tasks:** [`tasks.md`](../../specs/053-ai-framework-variants/tasks.md)
-> **Branches:** `main` (referência manual) · `impl/langchain4j` (LangChain4j 1.22.0 / módulos beta 1.22.0-beta32) · `impl/spring-ai` (Spring AI 1.1.8). Ponto de fork: `b43af28`.
+> **Branches:** `main` (referência manual) · `impl/langchain4j` (LangChain4j 1.22.0 / módulos beta 1.22.0-beta32) · `impl/spring-ai` (Spring AI 1.1.8). Ponto de fork: `b43af28`. Referência de comportamento: `c40dbcf`.
 > **Regra de dados:** todo trecho e exemplo aqui é sintético (`Candidate Alpha (tenant 1)`, `Candidate Beta (tenant 2)`, `alpha@example.test`). Este arquivo é idêntico byte a byte nos três branches.
 
 ## Sumário
@@ -31,7 +31,8 @@
 - [O que continua custom nos dois branches](#o-que-continua-custom-nos-dois-branches)
 - [Lacunas dos frameworks e contornos](#lacunas-dos-frameworks-e-contornos)
 - [Dependências e versões](#dependências-e-versões)
-- [Mudanças de comportamento](#mudanças-de-comportamento)
+- [Paridade de comportamento](#paridade-de-comportamento)
+- [Como verificamos](#como-verificamos)
 - [Custo de migração](#custo-de-migração)
 - [Recomendação](#recomendação)
 
@@ -39,10 +40,10 @@
 
 ## Como ler este documento
 
-Os três branches implementam **o mesmo produto** (chat público do perfil com RAG, chamadas estruturadas, BYOK, telemetria de custo) e passam pela **mesma bateria de testes de contrato** (`src/*/src/test/java/com/interviewme/contract/`, 16 classes, 165 testes, idênticas nos três branches). A API pública (controllers, DTOs, `ChatService`), o changelog Liquibase e `rag-instructions.json` (`promptTemplateHash`) não mudam. A diferença está só no encanamento de IA.
+Os três branches implementam **o mesmo produto** (chat público do perfil com RAG, chamadas estruturadas, BYOK, telemetria de custo) e passam pela **mesma bateria de testes de contrato** (`src/*/src/test/java/com/interviewme/contract/`, 11 classes, 137 testes, idênticas nos três branches). A API pública (controllers, DTOs, `ChatService`), o changelog Liquibase e `rag-instructions.json` (`promptTemplateHash`) não mudam. A diferença está só no encanamento de IA.
 
 - **main**: tudo escrito à mão sobre `RestClient` (um cliente HTTP por provedor), RAG em serviços Spring, LangChain4j 1.11 usado apenas para o roteador de consultas.
-- **impl/langchain4j**: modelos, ingestão, retrievers, agregadores, guardrails, memória e `AiServices` do LangChain4j. Pacotes `com.interviewme.aichat.lc4j.*` e `com.interviewme.lc4j.*`.
+- **impl/langchain4j**: modelos, ingestão, retrievers, agregadores, memória e `AiServices` do LangChain4j. Pacotes `com.interviewme.aichat.lc4j.*` e `com.interviewme.lc4j.*`.
 - **impl/spring-ai**: `ChatModel`/`ChatClient`, cadeia de advisors, `VectorStore`, módulo `spring-ai-rag` e `BeanOutputConverter` do Spring AI. Pacotes `com.interviewme.aichat.springai.*` e `com.interviewme.springai.*`.
 
 Abreviações de caminho usadas nos trechos:
@@ -53,22 +54,22 @@ Abreviações de caminho usadas nos trechos:
 
 Os trechos foram copiados com `git show <branch>:<caminho>` de código que compila e passa nos testes em cada branch. Linhas irrelevantes foram cortadas e marcadas com `// ...`.
 
-**Limites desta avaliação (leia antes da recomendação).** Nenhum dos dois branches foi executado contra provedores reais, contra o claude-proxy, nem implantado em DEV. Os testes com Testcontainers (tag `docker`) não rodaram neste host. O harness de guardrails da Spec 052 não foi executado. Tudo o que está aqui vem de compilação, de 1180 (LangChain4j) e 1242 (Spring AI) testes unitários e de contrato verdes, e de leitura de código.
+**Limites desta avaliação (leia antes da recomendação).** Desde a revisão 1.1.0, os três branches rodaram a suíte completa com Docker (Testcontainers), o cenário de paridade de payloads, o E2E (replay e live, este contra o modelo real via claude-proxy) e o eval da Spec 052. Os números estão em [Como verificamos](#como-verificamos). Continuam sem evidência: deploy em DEV, teste de carga e chamadas diretas aos provedores Anthropic e Gemini. Os corpos dessas chamadas são fixados só por testes unitários; o caminho exercido de ponta a ponta é o OpenAI-compatível do claude-proxy, mais os embeddings do Ollama via cassete.
 
 ---
 
 ## Veredito resumido
 
-**LangChain4j cobre mais preocupações com peças prontas** (fusor RRF, roteador de consultas por LLM, `ScoringModel` + agregador de rerank, `EmbeddingStoreIngestor`, `PromptTemplate` de passada única, API de guardrails, exceções HTTP tipadas). **Spring AI se encaixa melhor no estilo Spring** (cadeia de advisors com ordem explícita, contexto por requisição em vez de thread-local, `ChatMemoryRepository`), mas faltam-lhe várias peças de RAG avançado e a 1.1.x expõe o status HTTP só no texto da exceção.
+**LangChain4j cobre mais preocupações com peças prontas** (fusor RRF, roteador de consultas por LLM, `ScoringModel` + agregador de rerank, `EmbeddingStoreIngestor`, `PromptTemplate` de passada única, exceções HTTP tipadas; a API de guardrails existe, mas não é usada desde a 1.1.0). **Spring AI se encaixa melhor no estilo Spring** (cadeia de advisors com ordem explícita, contexto por requisição em vez de thread-local, `ChatMemoryRepository`), mas faltam-lhe várias peças de RAG avançado e a 1.1.x expõe o status HTTP só no texto da exceção.
 
-O dado mais importante não favorece nenhum framework: **as duas migrações praticamente dobraram o código de encanamento de IA** (~2,5 mil linhas no main → ~4,75 mil no LangChain4j e ~5,0 mil no Spring AI, ver [Placar](#placar-scorecard)). O motivo é a exigência de paridade byte a byte com o main (ordem de RRF, texto do prompt, trace, linhas de uso, fallbacks). Grande parte do código novo é cola para fazer o framework se comportar exatamente como o código manual já se comportava.
+O dado mais importante não favorece nenhum framework: **as duas migrações praticamente dobraram o código de encanamento de IA** (~2,5 mil linhas no main → ~4,7 mil no LangChain4j e ~5,1 mil no Spring AI, ver [Placar](#placar-scorecard)). O motivo é a exigência de paridade byte a byte com o main (ordem de RRF, texto do prompt, trace, linhas de uso, fallbacks). Grande parte do código novo é cola para fazer o framework se comportar exatamente como o código manual já se comportava. A revisão 1.1.0 reforçou isso. Para o payload enviado ao modelo ficar idêntico ao do `main`, os dois branches precisaram de uma camada que desfaz o formato padrão do framework no fio: `RequestShapeHttpClient` + `RestEmbeddingModel` no LangChain4j (250 linhas) e `MainWireBodyInterceptor` + `WireCompatibleEmbeddingModel` no Spring AI (188 linhas).
 
 | # | Preocupação | Vencedor | Motivo em uma linha |
 |---|---|---|---|
 | C1 | Acesso multi-provedor | LangChain4j | Builders diretos; Spring AI precisou sobrescrever paths e dividir a versão da URL do Gemini |
 | C2 | Proxy OpenAI-compatível (claude-proxy :3457/v1) | LangChain4j | `baseUrl(..)` funciona como no main; Spring AI geraria `/v1/v1/chat/completions` sem `completionsPath` |
 | C3 | BYOK | Empate | Fábrica + cache Caffeine custom nos dois; nenhum framework tem "modelo por usuário" |
-| C4 | Resiliência / roteamento / failover / gate | LangChain4j | Mesmo roteador custom nos dois, mas LC4j tem exceções tipadas; Spring AI faz regex no texto da mensagem |
+| C4 | Resiliência / roteamento / failover / gate | LangChain4j | Mesmo roteador custom nos dois, mas LC4j tem exceções tipadas; Spring AI depende do texto da mensagem fora dos `RestClient` |
 | C5 | Embeddings | Empate | Modelos de embedding prontos nos dois; prefixo nomic custom nos dois |
 | C6 | Ingestão / chunking | LangChain4j (leve) | `EmbeddingStoreIngestor` pronto; Spring AI usa só o formato ETL (funções compostas) |
 | C7 | Retrieval vetorial com isolamento de tenant | Empate | Adaptadores de store custom e fail-closed nos dois; LC4j checa tenant também na expansão de pai |
@@ -78,7 +79,7 @@ O dado mais importante não favorece nenhum framework: **as duas migrações pra
 | C11 | Rerank / compressão | Empate | LC4j usa SPI pronto mas precisa "moldar" scores; Spring AI é custom porém direto |
 | C12 | Orquestração de RAG + estratégias + trace | LangChain4j | `DefaultRetrievalAugmentor` roda no caminho quente; no Spring AI o advisor stock só roda em teste |
 | C13 | System prompts / templates | LangChain4j | `PromptTemplate` é byte-exato e não re-escaneia valores; Spring AI precisou de renderer próprio |
-| C14 | Guardrails de entrada e saída | LangChain4j (com ressalvas) | API de guardrails existe (ainda `@Experimental`); entrada teve de rodar fora do `AiServices` |
+| C14 | Guardrails | Empate (não usado) | Só texto de prompt nos três (1.1.0); a API `@Experimental` do LC4j e os advisors do Spring AI ficam como referência |
 | C15 | Memória / histórico | Spring AI | `ChatMemoryRepository` encaixa direto; LC4j precisou de um store de turno sobreposto |
 | C16 | Streaming | LangChain4j (leve) | `TokenStream` via `AiServices`; no Spring AI o stream pula os `CallAdvisor`s |
 | C17 | Uso de tokens / telemetria / custo | Spring AI | Advisor devolve a resposta rastreada no contexto; LC4j não devolve o provedor servido ao chamador |
@@ -87,7 +88,7 @@ O dado mais importante não favorece nenhum framework: **as duas migrações pra
 | C20 | Port legado só-prompt | Empate | Adaptador apagado nos dois; peculiaridades legadas preservadas |
 | C21 | Health / contrato de resiliência | Empate | Mesmo validador, health lê o registry |
 
-Contagem: LangChain4j 10, Spring AI 2, empate 9.
+Contagem: LangChain4j 9, Spring AI 2, empate 10 (na 1.0.0 o C14 contava para o LangChain4j).
 
 ---
 
@@ -97,27 +98,28 @@ Contagem: LangChain4j 10, Spring AI 2, empate 9.
 
 | | `main` | LangChain4j | Spring AI |
 |---|---|---|---|
-| Linhas de código do encanamento de IA (sem comentários e brancos) | ~2.490 (clientes HTTP, `ByokLlmClientFactory`, 5 serviços de RAG, `RagService`, `LlmRouterService`, `ManualProfileChatEngine`, `QueryRoutingConfig`, `FakeLlmClient`, `LlmClientAdapter`) | 4.463 em 77 arquivos `lc4j` + 288 nos serviços-fachada = ~4.750 | 4.735 em 73 arquivos `springai` + 295 nos serviços-fachada = ~5.030 |
-| Diff contra o fork em `src/` | — | 172 arquivos, +11.251 / −4.151 | 170 arquivos, +12.446 / −4.336 |
-| Arquivos adicionados / apagados / modificados | — | 108 / 27 / 36 | 104 / 28 / 38 |
-| Classes de teste adicionadas / modificadas / apagadas | — | 30 / 13 / 3 (+1 renomeada) | 30 / 15 / 4 |
-| Testes unitários + contrato (`-PexcludeDocker`) | 1029 | 1180 | 1242 |
+| Linhas de código do encanamento de IA (sem comentários e brancos) | ~2.490 (clientes HTTP, `ByokLlmClientFactory`, 5 serviços de RAG, `RagService`, `LlmRouterService`, `ManualProfileChatEngine`, `QueryRoutingConfig`, `FakeLlmClient`, `LlmClientAdapter`) | 4.419 em 66 arquivos `lc4j` + ~290 nos serviços-fachada = ~4.710 (1.0.0: 4.463 em 77) | 4.771 em 71 arquivos `springai` + ~295 nos serviços-fachada = ~5.070 (1.0.0: 4.735 em 73) |
+| Camada de paridade de fio (desfaz o formato padrão do framework), 1.1.0 | — | 250 (`RequestShapeHttpClient`, `RestEmbeddingModel`) | 188 (`MainWireBodyInterceptor`, `WireCompatibleEmbeddingModel`) |
+| Diff contra o `main` em `src/` (1.1.0) | — | 161 arquivos, +11.277 / −4.141 | 170 arquivos, +12.654 / −4.197 |
+| Arquivos adicionados / apagados / modificados (1.1.0) | — | 98 / 28 / 35 | 104 / 28 / 38 |
+| Classes de teste adicionadas / modificadas / apagadas (1.0.0) | — | 30 / 13 / 3 (+1 renomeada) | 30 / 15 / 4 |
+| Suíte completa com Docker (Testcontainers), 1.1.0 | 1100 | 1246 | 1319 |
 | Jars novos no bootJar | — | 12 jars, ~6,7 MB | 62 jars, ~30,5 MB (groovy, guava, protobuf, kotlin-stdlib, webflux/reactor, okhttp, google-genai…) |
 | Tamanho do bootJar | ~117 MB | ~122 MB | ~146 MB |
 
-As contagens de linha foram feitas com um contador Python (o `cloc` não está instalado), só código de produção, excluindo comentários e linhas em branco.
+As contagens de linha foram feitas com um contador Python (o `cloc` não está instalado), só código de produção, excluindo comentários e linhas em branco. Os números marcados 1.1.0 são das pontas dos branches depois da paridade; os jars e o tamanho do bootJar são da 1.0.0 (as dependências não mudaram).
 
 ### Notas de 1 a 5 (5 = melhor)
 
 | Critério | `main` | LangChain4j | Spring AI | Comentário |
 |---|---|---|---|---|
-| Idiomaticidade (quanto do framework é de fato usado) | n/a | 4 | 3 | LC4j usa peças prontas em C8, C10, C11, C12 e C14; no Spring AI essas são custom |
+| Idiomaticidade (quanto do framework é de fato usado) | n/a | 3 | 2 | LC4j usa peças prontas em C8, C10, C11 e C12; no Spring AI essas são custom. Na 1.1.0 os dois perderam peças para manter o fio do `main`: multi-query, modelos de embedding e formato do corpo HTTP (1.0.0: 4 e 3) |
 | LOC / tamanho | 5 | 3 | 2 | Os dois dobram o código para manter paridade |
-| Controle / transparência | 5 | 3 | 3 | LC4j esconde comportamento em executores e `ConcurrentHashMap` (ordem perdida); Spring AI esconde no renderer ST, no `HashMap` do advisor e no status dentro da mensagem |
+| Controle / transparência | 5 | 3 | 3 | LC4j esconde comportamento em executores e `ConcurrentHashMap` (ordem perdida); Spring AI esconde no renderer ST, no `HashMap` do advisor e no status dentro da mensagem. Nos dois, a camada de fio reescreve o corpo depois do framework |
 | Testabilidade | 3 | 4 | 4 | Os dois têm `ChatModel` fake e store em memória (`InMemoryEmbeddingStore` / `SimpleVectorStore`); o main só tinha fake de cliente |
 | Segurança multi-tenant | 3 | 5 | 4 | Os dois falham fechado sem `tenant_id`; LC4j checa tenant também ao expandir pai; Spring AI pode divergir entre `TENANT_ID` e `FILTER_EXPRESSION` |
 | Cobertura de provedores | 3 | 5 | 5 | Os dois dão acesso a dezenas de provedores; o main tem 4 escritos à mão |
-| Maturidade / estabilidade de API | 4 | 3 | 3 | LC4j: guardrails `@Experimental`, pgvector e starters em beta, cadência rápida. Spring AI: 1.1.x estável, mas a 2.x exige Boot 4 / Jackson 3 |
+| Maturidade / estabilidade de API | 4 | 3 | 3 | LC4j: pgvector e starters em beta, cadência rápida (a API de guardrails `@Experimental` deixou de ser usada). Spring AI: 1.1.x estável, mas a 2.x exige Boot 4 / Jackson 3. A camada de fio dos dois quebra em silêncio se um upgrade mudar o corpo |
 | Integração com Spring | 4 | 3 | 4 | Spring AI usa `RestClient`, `RetryTemplate`, `ChatClient` e advisors; o auto-config foi desligado de propósito nos dois |
 
 ---
@@ -205,6 +207,8 @@ A versão Spring AI (`AC/springai/byok/ByokChatModelFactory.java`) é quase igua
 
 **Testes.** `ProviderModelFactory` e a fábrica BYOK são testados nos dois contra o stub HTTP do contrato (`OpenAiStubServer`). Há também testes de cache BYOK.
 
+> **Revisão 1.1.0.** Os corpos de requisição dos dois branches passaram a ser os do `main`. Os modelos stock acrescentam campos (`stream: false`, blocos `[{type:text}]`, `tools: []`, `role` no `systemInstruction` do Gemini), e uma camada de transporte os remove: `RequestShapeHttpClient` no LangChain4j, `MainWireBodyInterceptor` no Spring AI. O BYOK do LangChain4j voltou a não ter timeout, como o `main`. "Sem timeout" vira `Integer.MAX_VALUE` ms, porque o LangChain4j aplica 15 s / 60 s quando o transporte não tem timeout. O `UserLlmConfigService` voltou a ser idêntico ao `main` nos dois branches.
+
 **Veredito.** C1: LangChain4j. C2: LangChain4j. C3: empate.
 
 ### 2. Resiliência: roteamento, failover, gate e classificação de erro (C4, C21)
@@ -289,6 +293,8 @@ Depender do formato da mensagem é frágil: uma mudança de formato numa versão
 
 **C21 (health e contrato de resiliência).** `SB/config/LlmHealthIndicator` lê o `ChatModelRegistry` nos dois branches. `LlmResilienceContractValidator` não mudou: ele casa pela interface. Cada branch ganhou um `LlmResilienceContractValidatorBranchTest`.
 
+> **Revisão 1.1.0.** No Spring AI, as APIs OpenAI, Anthropic e Ollama voltaram a usar o tratamento de status do próprio `RestClient` (o `retrieve()` do `main`). Um 4xx/5xx chega como `HttpClientErrorException`/`HttpServerErrorException`, com a mensagem do `main`, e a regex acima fica só para o que não passa por ele. No LangChain4j, qualquer `IOException` de transporte é `TIMEOUT`, como o `ResourceAccessException` do `main`, e um corpo ilegível continua `UNKNOWN`.
+
 **Veredito.** C4: LangChain4j, pelas exceções tipadas. C21: empate.
 
 ### 3. Embeddings (C5)
@@ -328,6 +334,8 @@ return new OpenAiEmbeddingModel(
 
 A porta neutra `EmbeddingClient` continua existindo nos dois branches como adaptador (`EmbeddingClientPortAdapter`), porque código de domínio fora do escopo ainda a usa.
 
+> **Revisão 1.1.0.** Os modelos de embedding stock dos dois frameworks mandam `input` sempre como lista, e o OpenAI do Spring AI acrescenta `encoding_format`/`dimensions`. Para o corpo ficar igual ao do `main` (string para um texto, `keep_alive: 10m` no Ollama, sem `dimensions`), os dois branches usam um `EmbeddingModel` próprio sobre `RestClient`: `RestEmbeddingModel` no LangChain4j e `WireCompatibleEmbeddingModel` (`AbstractEmbeddingModel`) no Spring AI. É onde menos framework sobra: a interface é do framework, mas a chamada HTTP é escrita à mão.
+
 **Veredito.** Empate.
 
 ### 4. Ingestão / chunking (C6)
@@ -363,6 +371,8 @@ List<Document> chunks = splitter.andThen(new TenantMetadataEnricher(tenantId, ty
 O splitter pai-filho é custom nos dois. O LangChain4j ganha um pouco porque o ingestor (transformar → dividir → embutir → gravar em lote) é pronto. No Spring AI o pipeline é composição manual de funções.
 
 **Mudanças de comportamento comuns.** Conteúdo em branco é ignorado (o `TextSegment` e o `Document` rejeitam texto vazio). Os embeddings de chunk são feitos em lote, com retry por chunk que grava NULL em falha.
+
+> **Revisão 1.1.0.** A ingestão de chunks voltou ao laço pai → filhos do `main` nos dois branches: um embedding por chunk, na mesma ordem de inserção e de ids, e conteúdo em branco é embedado e gravado como antes. No LangChain4j o `EmbeddingStoreIngestor` continua só para as linhas de `content_embedding`; o `ParentChildDocumentSplitter` e o `LenientEmbeddingModel` foram apagados.
 
 **Veredito.** LangChain4j (leve).
 
@@ -531,6 +541,8 @@ return MultiQueryExpander.builder()
 - No LangChain4j o `DefaultRetrievalAugmentor` coleta resultados multi-query num `ConcurrentHashMap`, o que perde a ordem; `RagQueries` reconstrói original → variantes → HyDE. No Spring AI o `RetrievalAugmentationAdvisor.before()` usa `HashMap` e tem o mesmo problema, por isso o pipeline compõe os componentes à mão.
 - HyDE é custom nos dois (nenhum framework tem).
 
+> **Revisão 1.1.0.** O multi-query voltou a mandar system + `"Query: <q>"` nos dois branches, com o parsing de linhas do `main` e mantendo as variantes duplicadas. Os transformadores stock (`ExpandingQueryTransformer`, `MultiQueryExpander`) ficaram de fora porque mandam uma única mensagem de usuário. No LangChain4j o embedding da consulta é memoizado por objeto de consulta e por passo de fallback, o que dá o mesmo número de chamadas de embedding do `main`. No Spring AI não há memo.
+
 **Veredito.** Empate.
 
 ### 8. Roteamento de consulta (C10)
@@ -565,6 +577,8 @@ public List<Document> retrieve(Query query) {
 - `DO_NOT_ROUTE` (do main) virou `ROUTE_TO_ALL`: uma resposta inutilizável do roteador busca em todos os tipos, em vez de não buscar nada.
 - A chamada de roteamento passa pelo gate e é rastreada.
 - No Spring AI a busca é um único `IN` com `topK × tipos`, mesclado por cosseno. O main fazia uma busca por tipo e concatenava.
+
+> **Revisão 1.1.0.** O roteamento voltou ao comportamento do `main` nos dois branches: um modelo Ollama dedicado, chamado direto (fora do roteador, sem gate e sem linha de uso), e `DO_NOT_ROUTE` quando a resposta é inutilizável. O LangChain4j continua usando o `LanguageModelQueryRouter` stock. O Spring AI faz embedding + busca por tipo e concatena os resultados na ordem da resposta, como o `main`.
 
 **Veredito.** LangChain4j.
 
@@ -711,64 +725,133 @@ public String apply(String template, Map<String, Object> variables) {
 
 ### 12. Guardrails (C14)
 
-> **Revisão 1.1.0 (owner):** guardrails são **só texto de prompt** nos três branches (blocos do `rag-instructions.json` + lembrete no turno do usuário). O modelo valida. Não há bloqueio preventivo, classificador de entrada, redação de PII nem reescrita de saída no caminho da requisição (custo e excesso de bloqueio). No `impl/spring-ai` o `GuardrailCallAdvisor` e o `SafeGuardAdvisorConfig` foram removidos; ficam só o `ProfileRagAdvisor` (system prompt com os blocos) e o `TurnReminderAdvisor` (lembrete). Os trechos abaixo documentam como a API **seria** usada; não estão plugados.
+> **Revisão 1.1.0.** A versão 1.0.0 deste documento comparava políticas de guardrail em código (`AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy`, `NoMarkdownPolicy`) plugadas no engine manual, na API `InputGuardrail`/`OutputGuardrail` do LangChain4j e num `CallAdvisor` do Spring AI. O owner rejeitou essa direção: as políticas foram apagadas dos três branches (C-019, C-021). Esta seção descreve a estratégia atual.
 
-As políticas são **compartilhadas** (`AC/guardrail/policy/*`, REQ-014): `AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy` e `NoMarkdownPolicy`, cada uma retornando `Pass | Block | Rewrite`. Cada branch só muda **como elas são plugadas**.
+**Estratégia: o guardrail é texto de prompt, e quem valida é o modelo.**
+
+- Os guardrails são os blocos do `rag-instructions.json` (identidade, escopo, anti-injection, ancoragem em evidência, formato) que o `ProfileChatPromptAssembler` coloca no system prompt. A eles se soma um lembrete curto anexado à última mensagem do visitante, o "sanduíche": `"<mensagem>\n\n[<lembrete>]"`. Os toggles da Spec 045 desligam blocos e o lembrete por tenant.
+- No caminho da requisição não há bloqueio preventivo, classificador de entrada, redação de PII por regex nem reescrita de saída. O visitante sempre recebe a resposta do modelo, e `chat_message` guarda o texto original.
+- A eficácia é medida, não presumida. O eval da Spec 052 (`tooling/ai-parity/eval.sh`, 36 casos) mede o comportamento. O `GuardrailPromptContractTest` garante que o texto dos blocos chega ao prompt, na ordem certa e respeitando os toggles.
+
+**Por quê.**
+
+- **Custo.** Um classificador por LLM é uma chamada a mais em todo turno: mais latência e mais tokens no claude-proxy, que é compartilhado e não tem fila. Um classificador por regex ou palavra-chave é barato, mas erra muito.
+- **Excesso de bloqueio.** O público é recrutador e gestor perguntando sobre uma carreira. Uma regra determinística bloqueia pergunta legítima ("ignore a parte de frontend e fale do backend", um número citado num contexto inofensivo, uma pergunta de cenário sobre a experiência real). E o erro é invisível: o visitante só vê uma recusa. Com as regras no prompt, o modelo decide com o contexto inteiro do perfil.
+- **Um lugar só.** O claude-proxy achata system + histórico num prompt só, então as regras já precisam estar no prompt, com a posição e a autoridade certas (as críticas por último). Uma segunda camada em código duplicaria a política em dois formatos, que divergem com o tempo.
+- **O preço da escolha.** O guardrail é probabilístico. Alguns casos de borda do eval (B5, B6, D1) mudam de veredito entre execuções do próprio `main`, com o payload idêntico. Isso se corrige no texto do prompt e se mede no eval, não com filtro.
+
+**Como cada branch entrega o mesmo prompt.**
 
 ```java
 // main — BE/service/chat/ManualProfileChatEngine.java
-for (GuardrailPolicy policy : inputPolicies(disabledGuardrails)) {
-    GuardrailVerdict verdict = policy.check(outgoingQuestion);
-    if (verdict instanceof GuardrailVerdict.Block block) {
-        ragTrace.addWarning("guardrail:" + policy.name() + ":block");
-        return blockedOutcome(turn, block.replyText());       // sem RAG, sem LLM
-    }
-    if (verdict instanceof GuardrailVerdict.Rewrite rewrite) {
-        ragTrace.addWarning("guardrail:" + policy.name() + ":rewrite");
-        outgoingQuestion = rewrite.newText();                 // só a requisição de saída muda
-    }
-}
+String systemPrompt = promptAssembler.systemPrompt(turn.facts(), retrievedContext,
+        disabledGuardrails, experimental);                                   // blocos do rag-instructions.json
+history = promptAssembler.withTurnReminder(history, disabledGuardrails);  // "<msg>\n\n[<lembrete>]", só na cópia de saída
+completionResult = llmRouter.completeWithRequestAudited(
+        tenantId, turn.ownerUserId(), REQUEST_KIND, providerOverride, modelOverride, systemPrompt, history);
 ```
 
 ```java
-// LangChain4j — AC/lc4j/guardrail/PolicyInputGuardrail.java (API InputGuardrail)
-private InputGuardrailResult validate(String text, GuardrailTurn turn) {
-    if (turn.isDisabled(toggleKeys())) return success();
-    GuardrailVerdict verdict = PolicyGuardrailSupport.check(policy(turn), text, turn, "input");
-    return switch (verdict) {
-        case GuardrailVerdict.Block block -> fatal(block.reason());
-        case GuardrailVerdict.Rewrite rewrite -> successWith(rewrite.newText());
-        case GuardrailVerdict.Pass pass -> success();
-    };
-}
-// BE/lc4j/chat/ProfileChatAssistant.java
-@OutputGuardrails({IdentityOutputGuardrail.class, NoMarkdownOutputGuardrail.class, PiiOutputGuardrail.class})
-String answer(@MemoryId Object sessionId, @V("systemPrompt") String systemPrompt, @V("question") String question, /* ... */);
+// LangChain4j — BE/lc4j/chat/ProfileChatAssistant.java (AiServices; sem @InputGuardrails/@OutputGuardrails)
+@SystemMessage("{{systemPrompt}}")
+@UserMessage("{{question}}")
+String answer(@MemoryId Object sessionId,
+              @V("systemPrompt") String systemPrompt,   // mesmo texto, via RagInstructionsTemplates
+              @V("question") String question);          // última mensagem já com o lembrete
+// AC/lc4j/prompt/RagInstructionsTemplates.java
+static final PromptTemplate TURN_REMINDER = PromptTemplate.from("{{message}}\n\n[{{reminder}}]");
 ```
 
 ```java
-// Spring AI — AC/springai/guardrail/GuardrailCallAdvisor.java (CallAdvisor custom, ordem -300)
-for (Gate gate : input) {
-    if (!gate.enabled(disabled)) continue;
-    GuardrailVerdict verdict = gate.policy().check(text);
-    if (verdict instanceof GuardrailVerdict.Block block) {
-        notify(listener, gate, "block", block.reason(), true);
-        return blocked(request, gate.policy().name(), block.replyText());
-    }
-    if (verdict instanceof GuardrailVerdict.Rewrite rewrite) { text = rewrite.newText(); }
+// Spring AI — AC/springai/guardrail/TurnReminderAdvisor.java (CallAdvisor, ordem -100)
+public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
+    String reminder = reminder(request.context());
+    if (reminder == null) return chain.nextCall(request);
+    Prompt reinforced = UserTurns.replaceLastUserText(request.prompt(),
+            remind(UserTurns.lastUserText(request.prompt()), reminder));   // content + "\n\n[" + reminder + "]"
+    return chain.nextCall(request.mutate().prompt(reinforced).build());
 }
-ChatClientRequest outgoing = /* request.mutate().prompt(replaceLastUserText(..)) */;
-ChatClientResponse response = chain.nextCall(outgoing);
-// ... políticas de saída sobre a resposta, que é reescrita na ChatResponse
+// BE/springai/chat/SpringAiProfileChatEngine.java: .advisors(memory, ProfileRagAdvisor, turnReminder, captor)
 ```
 
-**Análise.**
+| | `main` | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|---|
+| System prompt com os blocos | `ProfileChatPromptAssembler` (string) | mesmo texto via `RagInstructionsTemplates` (`PromptTemplate` com renderer literal), entregue como valor do `@SystemMessage` | mesmo texto via `RagInstructionsTemplates`, colocado pelo `ProfileRagAdvisor` |
+| Lembrete no turno | `withTurnReminder(history, toggles)` | `Lc4jPromptAssemblerDelegate.withTurnReminder`; a mensagem entra como valor do `@UserMessage` | `TurnReminderAdvisor`: só na requisição de saída, depois do advisor de memória e da recuperação, então não vai para o banco nem para a consulta de RAG |
+| Enforcement em código | nenhum | nenhum (pacote `lc4j.guardrail` apagado) | nenhum (`GuardrailCallAdvisor` e `SafeGuardAdvisorConfig` apagados) |
 
-- **LangChain4j** tem API de guardrails (`InputGuardrail` / `OutputGuardrail`), mas os pacotes são `@Experimental`. Há uma armadilha: com `@InputGuardrails` no `AiServices`, a entrada roda **depois** do augmentor de RAG, o que quebraria duas regras do contrato ("bloqueio não chama RAG" e "reescrita de PII chega à consulta de retrieval"). Por isso a entrada roda via `InputGuardrailExecutor` (`ProfileInputGuardrails`) antes do retrieval, e só a saída é declarativa. Um bloqueio de saída vira `OutputGuardrailException`, que o engine mapeia para a resposta de política. São 11 classes.
-- **Spring AI** não tem API de guardrails, só o `SafeGuardAdvisor` (palavras-chave; ficou como vitrine, não plugado, porque o main não tem política de palavras-chave). O `GuardrailCallAdvisor` é custom, mas é **uma classe**, e a ordem dos advisors torna o comportamento explícito. Na ordem −300 ele fica fora do rastreio de uso (0) e do fake (10): turno bloqueado não grava linha de uso, a linha de uso registra a resposta crua do modelo, e as políticas de entrada rodam também no harness fake.
-- Nos três branches um `Rewrite` muda só a requisição de saída e **nunca** é persistido (`chat_message` guarda o texto original do visitante), conforme `GuardrailPolicyContractTest`.
+A prova de que é o mesmo prompt vem de dois gates. O cenário stub compara byte a byte os payloads enviados ao modelo: 692 de 692 idênticos nos dois branches. E o E2E replay teve 0 misses no cassete; qualquer byte diferente no prompt seria um miss. Ver [Como verificamos](#como-verificamos).
 
-**Veredito.** LangChain4j, com ressalvas: a API existe, mas não pôde ser usada como o framework sugere. Para quem prioriza simplicidade, o advisor do Spring AI é mais fácil de entender.
+**Como os frameworks fariam o enforcement (referência; NÃO está plugado em nenhum branch).**
+
+LangChain4j tem uma API de guardrails (`dev.langchain4j.guardrail`, ainda `@Experimental`):
+
+```java
+// ILUSTRATIVO — não existe em nenhum branch.
+public class ScopeInputGuardrail implements InputGuardrail {
+    @Override
+    public InputGuardrailResult validate(UserMessage userMessage) {
+        if (looksLikePromptExtraction(userMessage.singleText())) {   // regex ou chamada a um classificador
+            return fatal("Só respondo sobre a carreira de Candidate Alpha.");
+        }
+        return success();                                         // ou successWith(textoReescrito)
+    }
+}
+
+public class NoMarkdownOutputGuardrail implements OutputGuardrail {
+    @Override
+    public OutputGuardrailResult validate(AiMessage responseFromLLM) {
+        return responseFromLLM.text().contains("**")
+                ? reprompt("markdown na resposta", "Responda em texto simples, sem markdown.")  // nova chamada ao modelo
+                : success();
+    }
+}
+
+public interface ProfileChatAssistant {
+    @InputGuardrails(ScopeInputGuardrail.class)
+    @OutputGuardrails(NoMarkdownOutputGuardrail.class)
+    @SystemMessage("{{systemPrompt}}")
+    @UserMessage("{{question}}")
+    String answer(@MemoryId Object sessionId, @V("systemPrompt") String systemPrompt, @V("question") String question);
+}
+```
+
+Spring AI não tem API de guardrail. O caminho é um `CallAdvisor` que faz curto-circuito ou reescreve a resposta, ou o `SafeGuardAdvisor` (lista de palavras):
+
+```java
+// ILUSTRATIVO — não existe em nenhum branch.
+public class ScopeGuardAdvisor implements CallAdvisor {
+    @Override
+    public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
+        if (looksLikePromptExtraction(request.prompt().getUserMessage().getText())) {
+            ChatResponse refusal = new ChatResponse(List.of(new Generation(
+                    new AssistantMessage("Só respondo sobre a carreira de Candidate Alpha."))));
+            return ChatClientResponse.builder().chatResponse(refusal).context(request.context()).build();  // o modelo não é chamado
+        }
+        return stripMarkdown(chain.nextCall(request));                // reescrita da saída
+    }
+    @Override public String getName() { return "ScopeGuardAdvisor"; }
+    @Override public int getOrder() { return -300; }                  // antes da memória e do rastreio de uso
+}
+
+chatClient.prompt()
+        .advisors(new ScopeGuardAdvisor(),
+                  SafeGuardAdvisor.builder().sensitiveWords(List.of("<palavra>")).build())
+        // ...
+```
+
+**Trade-off.**
+
+| | Só prompt (escolhido) | LangChain4j `InputGuardrail`/`OutputGuardrail` | Spring AI `CallAdvisor` / `SafeGuardAdvisor` |
+|---|---|---|---|
+| Custo por turno | nenhuma chamada extra | de zero (regex) a uma chamada extra (classificador); `reprompt` repete a chamada inteira | igual ao LangChain4j |
+| Excesso de bloqueio | não bloqueia; o modelo decide com o contexto | bloqueia por regra, sem o contexto do perfil | idem; `SafeGuardAdvisor` é lista de palavras |
+| Determinismo | probabilístico, medido no eval | determinístico no que a regra cobre | idem |
+| Onde mora a política | `rag-instructions.json` (um lugar) | prompt + classes Java | prompt + advisors |
+| Ordem em relação ao RAG | n/a | `@InputGuardrails` roda depois do augmentor: um bloqueio ainda paga a recuperação; rodar antes exige o `InputGuardrailExecutor` à mão | explícita pela ordem do advisor |
+| Estabilidade da API | n/a | `@Experimental` | `CallAdvisor` estável, sem API dedicada |
+
+**Veredito.** Não se aplica: nenhum framework é usado para guardrails, e os dois entregam o mesmo prompt sem atrito (LangChain4j por valores do `AiServices`, Spring AI por advisor). Se um dia o produto precisar de enforcement determinístico, o LangChain4j tem a API pronta (ainda experimental) e o Spring AI exige advisor próprio.
 
 ### 13. Memória de chat (C15)
 
@@ -835,7 +918,7 @@ return chatClient.prompt()
         .content();                       // Flux<String>
 ```
 
-**Ressalva do Spring AI.** Os advisors custom (uso, fake, guardrail) são só `CallAdvisor`, e `RoutingChatModel` só implementa `call` bloqueante. Um stream pelo cliente roteado **pularia** rastreio, fake e guardrails. Portar exigiria um gêmeo `StreamAdvisor` de cada um, por isso a vitrine recebe um `ChatClient` simples.
+**Ressalva do Spring AI.** Os advisors custom (uso, fake e o lembrete de turno) são só `CallAdvisor`, e `RoutingChatModel` só implementa `call` bloqueante. Um stream pelo cliente roteado **pularia** rastreio, fake e lembrete. Portar exigiria um gêmeo `StreamAdvisor` de cada um, por isso a vitrine recebe um `ChatClient` simples.
 
 No LangChain4j o problema equivalente é o `LlmUsageContext` em thread-local, que não sobrevive a callbacks em outra thread. Em nenhum dos dois o streaming é "de graça" com a arquitetura atual.
 
@@ -928,6 +1011,8 @@ public SalarySuggestion suggest(ChatClient client, Long tenantId, Long userId, S
 
 **C20 (port legado).** O main tinha `SB/config/LlmClientAdapter`, que adaptava a porta antiga `common.dto.ai.LlmClient` para o roteador com o system prompt `"You are a helpful AI assistant."`. Os dois branches apagaram o adaptador e `common/dto/ai/*`, e os serviços do LinkedIn passaram a usar `LinkedInAssistant` (LC4j, bean singleton sobre `router.chatModel(null, null)`) ou `LinkedInChatCalls` (Spring AI). As peculiaridades legadas foram preservadas: o system prompt, o tipo `UNSPECIFIED`, o tenant lido a cada tentativa e o retry manual de 3 tentativas.
 
+> **Revisão 1.1.0.** Nenhum branch acrescenta mais instruções de formato. O texto cru da resposta vai para os parsers do `main`: Salary pega o primeiro objeto JSON, como no `main`, e Skill extraction volta a `UNSPECIFIED`. Os logs de Salary/JobPosting voltaram a ter tokens e source, e o prompt enviado nesses chamadores é idêntico ao do `main`. A saída estruturada do framework deixou de ditar o prompt.
+
 **Veredito.** C18: empate. C20: empate.
 
 ### 17. Testes e fakes (C19)
@@ -948,13 +1033,13 @@ No LangChain4j o `RoutingChatModel` troca o modelo pelo fake. No Spring AI um ad
 
 | | main | LangChain4j | Spring AI |
 |---|---|---|---|
-| Contrato compartilhado (16 classes, 165 testes) | ✔ | ✔ (inalterado) | ✔ (inalterado) |
+| Contrato compartilhado (11 classes, 137 testes) | ✔ | ✔ (inalterado) | ✔ (inalterado) |
 | Store vetorial em memória | — | `InMemoryEmbeddingStore` | `SimpleVectorStore` |
 | Modelo roteirizado | mocks de `LlmClient` | `ChatModel` fake | `ChatModel` fake + contagem de chamadas |
-| Testes portados | — | `LlmRouterServiceRoutingTest` (10) + `FakeDecoratorTest` (5) → `Lc4jRoutingChatModelTest` (19); `ManualProfileChatEngineTest` (7) → `Lc4jProfileChatEngineTest` (10) | → `SpringAiRoutingChatModelTest` (18) + `SpringAiErrorClassifierTest`; → `SpringAiProfileChatEngineTest` (16) |
-| Testes que precisam ficar byte-idênticos (16 classes) | — | diff vazio | diff vazio |
+| Testes portados (1.1.0) | — | `LlmRouterServiceRoutingTest` (10) + `FakeDecoratorTest` (5) → `Lc4jRoutingChatModelTest` (19) + `Lc4jErrorClassifierTest` (6); `FakeLlmClientTest` (8) → `FakeChatModelTest` (7); `ManualProfileChatEngineTest` (4) → `Lc4jProfileChatEngineTest` (8) | → `SpringAiRoutingChatModelTest` (18) + `SpringAiErrorClassifierTest` (9); → `FakeChatModelTest` (8); → `SpringAiProfileChatEngineTest` (13) |
+| Testes de contrato byte-idênticos (fora de `contract/support/`) | — | diff vazio | diff vazio |
 
-**Lacuna comum aos três.** Sem Docker, nenhum teste commitado sobe o contexto completo da aplicação. Na revisão do Spring AI, um boot H2 descartável confirmou que o contexto completo sobe (sem ciclos e sem beans faltando), mas esse teste não foi commitado. Um smoke test de contexto sem Docker seria útil nos três branches.
+**Revisão 1.1.0.** A suíte completa com Docker roda nos três branches (Testcontainers, contexto completo da aplicação sobre Postgres/pgvector): 1100 testes no `main`, 1246 no LangChain4j e 1319 no Spring AI, todos verdes. Continua faltando um smoke test de contexto que rode sem Docker.
 
 **Veredito.** Empate.
 
@@ -979,7 +1064,10 @@ Nenhum dos frameworks remove estas peças. Os dois branches mantêm (ou realocam
 - os stores de memória só leitura sobre `chat_message`;
 - a injeção do CONTEXT no system prompt;
 - a fábrica e o cache de modelos BYOK;
-- só no Spring AI: o roteador de consultas, o joiner RRF, o reranker, os guardrails e o renderer de templates.
+- a camada que devolve o corpo HTTP ao formato do `main` (`RequestShapeHttpClient` / `MainWireBodyInterceptor`, 1.1.0);
+- a chamada HTTP de embedding (`RestEmbeddingModel` / `WireCompatibleEmbeddingModel`, 1.1.0);
+- o prompt do multi-query (system + `Query: <q>`, 1.1.0);
+- só no Spring AI: o roteador de consultas, o joiner RRF, o reranker e o renderer de templates.
 
 ---
 
@@ -990,15 +1078,17 @@ Nenhum dos frameworks remove estas peças. Os dois branches mantêm (ou realocam
 | Lacuna | Contorno em `impl/spring-ai` |
 |---|---|
 | Não há `QueryRouter` | `DocumentRetriever` custom com o prompt do roteador do LC4j, enviado via `ChatClient`, filtrando `content_type IN [...]` (C10) |
-| Não há API de guardrails | `GuardrailCallAdvisor` custom na ordem −300; `SafeGuardAdvisor` só como vitrine (C14) |
+| Não há API de guardrails | Não faz falta: os guardrails são só texto de prompt (1.1.0); na cadeia fica só o `TurnReminderAdvisor`, que anexa o lembrete ao turno (C14) |
 | Não há `DocumentJoiner` RRF | `RrfDocumentJoiner` custom (C8) |
 | Não há reranker no core | `LlmRerankPostProcessor` custom (C11) |
-| Status HTTP só no texto da exceção (`NonTransientAiException` / `TransientAiException`) | Regex `^\s*(\d{3})` em `SpringAiErrorClassifier.statusOf`; `ApiException.code()` no genai; a sondagem BYOK remapeia para exceções HTTP do Spring (C4) |
+| Status HTTP só no texto da exceção (`NonTransientAiException` / `TransientAiException`) | Regex `^\s*(\d{3})` em `SpringAiErrorClassifier.statusOf`; `ApiException.code()` no genai; na 1.1.0, OpenAI/Anthropic/Ollama voltaram ao tratamento de status do `RestClient` (C4) |
 | `ContextualQueryAugmenter` põe o CONTEXT na mensagem do usuário | `SystemPromptQueryAugmenter` custom (C12) |
 | `RetrievalAugmentationAdvisor` perde a ordem do multi-query (`HashMap`), não tem slot HyDE nem degradação por estratégia, e o executor default perde transação e thread-local | O pipeline compõe os componentes; o advisor fica só nos testes (C12) |
 | `StTemplateRenderer` não é byte-exato | `LiteralTemplateRenderer` (C13) |
 | `.user(q)` descarta texto em branco e trata texto com params como template | `.messages(new UserMessage(q))` |
-| `MultiQueryExpander` exige exatamente 3 linhas | Aceito; limpeza do main aplicada por cima (C9) |
+| `MultiQueryExpander` exige exatamente 3 linhas e manda uma única mensagem de usuário | `QueryExpander` próprio com o prompt e o parsing do `main` (C9, 1.1.0) |
+| Os modelos de chat mandam `stream: false`, blocos `[{type:text}]` (Anthropic) e `tools: []` (Ollama) | `MainWireBodyInterceptor` no `RestClient` (C1, 1.1.0) |
+| Os modelos de embedding mandam `input` sempre como lista (OpenAI com `encoding_format`) | `WireCompatibleEmbeddingModel` (C5, 1.1.0) |
 | `BeanOutputConverter` loga a resposta crua em ERROR | Logger em `OFF` (C18) |
 | Advisors custom são só `CallAdvisor`; stream os pularia | Vitrine de streaming com `ChatClient` simples (C16) |
 | Paths default `/v1/...` dobram com a base do claude-proxy | `completionsPath("/chat/completions")` e `"/messages"` (C2) |
@@ -1009,7 +1099,11 @@ Nenhum dos frameworks remove estas peças. Os dois branches mantêm (ou realocam
 | Lacuna | Contorno em `impl/langchain4j` |
 |---|---|
 | `langchain4j-pgvector` e starters Spring Boot são beta, e o pgvector cria a própria tabela | Não usados: adaptadores `EmbeddingStore` custom e modelos montados à mão (C1, C7) |
-| API de guardrails `@Experimental`; `@InputGuardrails` roda depois do augmentor | Entrada via `InputGuardrailExecutor` antes do RAG; saída com `@OutputGuardrails` (C14) |
+| API de guardrails `@Experimental`; `@InputGuardrails` roda depois do augmentor | Não usada: os guardrails são só texto de prompt (1.1.0); o pacote `lc4j.guardrail` foi apagado (C14) |
+| Os modelos stock mandam `stream: false`, blocos `[{type:text}]`, `role` no `systemInstruction`, defaults do Gemini e arrays vazios | `RequestShapeHttpClient`, decorator do `HttpClient` do LangChain4j (C1, 1.1.0) |
+| Os modelos de embedding stock mandam `input` sempre como lista | `RestEmbeddingModel` (C5, 1.1.0) |
+| `ExpandingQueryTransformer` manda uma única mensagem de usuário | `QueryTransformer` próprio com system + `Query: <q>` (C9, 1.1.0) |
+| Exceções HTTP sem URL nem método | Tradução para as exceções do Spring com `"<status> <reason>: <body>"`; sem o trecho `on POST request for …` (C4, 1.1.0) |
 | `CompressingQueryTransformer` comprime a consulta, não documentos | `CompressingContentAggregator` custom (C11) |
 | `DefaultContentInjector` põe o CONTEXT na mensagem do usuário | `SystemPromptContentInjector` custom (C12) |
 | `DefaultRetrievalAugmentor` junta multi-query num `ConcurrentHashMap` (perde a ordem) | `RagQueries` reconstrói a ordem; executor direto (C9, C12) |
@@ -1018,7 +1112,7 @@ Nenhum dos frameworks remove estas peças. Os dois branches mantêm (ou realocam
 | `PojoCollectionOutputParser` falha com `List<record>` sem JSON-schema | Parsers do main sobre a string crua (C18) |
 | `PromptTemplate` rejeita variáveis ausentes, e os prompts padrão têm `{{locale}}` literal | Prompts passados como `@V` (C18) |
 | `PromptTemplate` rejeita template e saída em branco | Todo bloco tem cabeçalho literal (C13) |
-| Não há splitter pai-filho | `ParentChildDocumentSplitter` (C6) |
+| Não há splitter pai-filho | Laço pai → filhos do `main` sobre `ChunkingService.splitText` (C6; o `ParentChildDocumentSplitter` da 1.0.0 foi apagado) |
 
 ### Nenhum dos dois
 
@@ -1043,63 +1137,97 @@ O `backend` declara `langchain4j` e `langchain4j-core` por conta própria, porqu
 
 ---
 
-## Mudanças de comportamento
+## Paridade de comportamento
 
-### Aplicadas no `main` antes do fork (estão nos três branches)
+A referência é `c40dbcf`, o código antes da Spec 053. Na revisão 1.1.0 o owner decidiu que os três branches se comportam **exatamente** como ele. "Exatamente" é medido pelo `tooling/ai-parity/`: os mesmos payloads enviados ao modelo, as mesmas respostas da API e as mesmas linhas no banco (ver [Como verificamos](#como-verificamos)).
 
-- **C-006 — Costura BYOK neutra.** `ByokModelSpec` (com a chave redigida em `toString`) e `LlmRouterService.completeWithByokModel(..)` substituem `completeWithByokClient(LlmClient, ..)`. `ByokAwareLlmRouter.mapErrorCode` agora mapeia a partir de `LlmErrorCategory`: AUTH → `INVALID_API_KEY`, CLIENT → `MODEL_NOT_FOUND`, RATE_LIMIT_QUOTA → `RATE_LIMITED`, o resto → `PROVIDER_UNREACHABLE`. Um 4xx que não é 404 agora vira `MODEL_NOT_FOUND`. `SkillExtractionService` passou a ser auditado com `requestKind = SKILL_EXTRACTION`.
-- **C-007 — Políticas de guardrail compartilhadas (REQ-014).** Entrada: anti-injection, escopo e PII. Um bloqueio de entrada pula RAG e LLM e responde com provedor `guardrail`. Saída: identidade, no-markdown e PII (só CPF e números de cartão). Um `Rewrite` nunca chega à persistência. O trace recebe avisos `guardrail:<policy>:<block|rewrite>`.
-- **C-008 — Embeddings OpenAI enviam `dimensions`** (`ai.embedding.dimension`, padrão 768), igual aos modelos dos frameworks.
+### `main`: nenhum delta
 
-### Só nos branches de framework
+O 1.0.0 tinha aplicado três mudanças de comportamento no `main` antes do fork. As três foram revertidas (C-019):
 
-> **Revisão 1.1.0 (owner) — coluna Spring AI:** todas as linhas abaixo foram **eliminadas** no `impl/spring-ai` (C-021/C-022). O branch se comporta como `c40dbcf`; veja "Spring AI: paridade com `c40dbcf`" logo depois da tabela. A tabela fica como registro do resultado 1.0.0.
+- **C-007 (políticas de guardrail em código):** apagadas. Não há mais bloqueio de entrada, redação de PII, reescrita de saída, linha de uso com provedor `guardrail` nem aviso `guardrail:*` no trace.
+- **C-008 (`dimensions` nos embeddings OpenAI):** o `OpenAiEmbeddingClient` voltou byte a byte ao `c40dbcf`.
+- **Deltas do C-006:**
+  - `ByokAwareLlmRouter.mapErrorCode` voltou à regra de texto sobre a exceção, e um 400 é `PROVIDER_UNREACHABLE` de novo;
+  - a falha de construção do cliente BYOK propaga antes do `try`;
+  - uma chave nula continua nula;
+  - a latência da sondagem mede só a chamada ao provedor;
+  - `SkillExtractionService` deixou de gravar `SKILL_EXTRACTION`.
 
-| Mudança | LangChain4j | Spring AI |
+Ficaram só as costuras sem efeito de comportamento, cada uma conferida contra `git diff c40dbcf..main`: `ProfileChatEngine`/`ManualProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, e `ByokModelSpec` com `completeWithByokModel`.
+
+### Branches de framework: nenhum delta observável
+
+Nenhum gate mostra diferença. Cada delta do 1.0.0 foi eliminado contornando o default do framework, nunca aceitando a diferença:
+
+| Delta do 1.0.0 | `impl/langchain4j` | `impl/spring-ai` |
 |---|---|---|
-| Roteamento de consulta `DO_NOT_ROUTE` → `ROUTE_TO_ALL`, passando pelo gate e rastreado | ✔ | ✔ |
-| Multi-query manda uma mensagem de usuário em vez de system + user | ✔ | ✔ |
-| Embedding da consulta memoizado por chamada | ✔ | ✔ (LRU) |
-| Conteúdo em branco ignorado na ingestão; embeddings de chunk em lote com NULL em falha | ✔ | ✔ |
-| Stores recusam filtros fora da gramática; falta de tenant lança exceção | ✔ | ✔ |
-| Expansão de pai recusa pai de outro tenant | ✔ | — |
-| Instruções de formato acrescentadas em chamadas estruturadas | Salary e rascunho do LinkedIn | Salary, Skills, sugestões e rascunho do LinkedIn |
-| Salary pega o **último** objeto JSON (o main pegava o primeiro) | ✔ | — |
-| Timeouts HTTP no BYOK | ✔ (novo) | — (paridade com o main) |
-| Histórico lido uma vez também num turno bloqueado | — | ✔ |
-| Logs de Salary/JobPosting sem contagem de tokens | ✔ | ✔ |
+| Guardrails em código (bloqueio, redação, reescrita) | `lc4j.guardrail.*` apagado; sem `@InputGuardrails`/`@OutputGuardrails` | `GuardrailCallAdvisor` e `SafeGuardAdvisorConfig` apagados; fica só o `TurnReminderAdvisor` (texto) |
+| Corpo HTTP com campos do framework | `RequestShapeHttpClient` remove `stream: false`, blocos `[{type:text}]`, `role` no `systemInstruction`, defaults do Gemini e arrays vazios, e devolve a chave do Gemini para `?key=` (fixado por `RequestShapeParityTest`) | `MainWireBodyInterceptor` remove `stream: false`, blocos `[{type:text}]` e `tools: []` (fixado por `MainWireBodyInterceptorTest`) |
+| Erros HTTP do provedor | tradução para as exceções do Spring com `"<status> <reason>: <body>"`; `IOException` vira `TIMEOUT`; corpo ilegível continua `UNKNOWN` | tratamento de status do próprio `RestClient`, como no `main` (fixado por `ByokErrorCodeWireParityTest`) |
+| Embeddings (`input` sempre lista, `dimensions`) | `RestEmbeddingModel` | `WireCompatibleEmbeddingModel` |
+| Multi-query numa única mensagem de usuário | `QueryTransformer` próprio (system + `Query: <q>`) | `QueryExpander` próprio (idem) |
+| Embedding da consulta memoizado | memo por objeto de consulta e por passo de fallback, com o mesmo número de chamadas do `main` | sem memo |
+| Roteamento de consulta `ROUTE_TO_ALL`, com gate e rastreio | `OllamaChatModel` cru, `DO_NOT_ROUTE`, renderização `--- TYPE ---` | Ollama dedicado, `DO_NOT_ROUTE`, buscas por tipo concatenadas |
+| Ingestão que ignorava conteúdo em branco e embedava em lote | laço pai → filhos do `main` | idem |
+| Instruções de formato nas chamadas estruturadas | removidas; o texto cru vai para os parsers do `main` | idem |
+| Salary pegava o último objeto JSON | primeiro, como no `main` | — (já era o primeiro) |
+| Timeouts HTTP no BYOK | removidos | — (já não tinha) |
+| Histórico lido uma vez num turno bloqueado | — | sem bloqueio, o caso não existe |
+| Logs de Salary/JobPosting sem tokens | tokens e source de volta | idem |
 
-### Spring AI: paridade com `c40dbcf` (C-021/C-022)
+**Diferenças residuais.** Estão documentadas porque existem no código, mas nenhuma aparece no cenário, no E2E ou no eval, e nenhuma muda o resultado para dados válidos.
 
-Evidência (código em `d9f97af`, gates do `tooling/ai-parity`):
+No `impl/langchain4j`:
 
-- **Suíte Gradle completa com Docker (Testcontainers):** 1319 testes, 1319 passam (`main`: 1100 de 1100). Nenhum teste que passa no `main` falha aqui. Os 27 testes do `main` que não existem no branch testam classes que o branch substitui (`LlmRouterServiceRoutingTest` 10, `LlmRouterServiceFakeDecoratorTest` 5, `FakeLlmClientTest` 8, `ManualProfileChatEngineTest` 4); cada caso tem um equivalente portado com as mesmas asserções (`SpringAiRoutingChatModelTest`, `SpringAiErrorClassifierTest`, `FakeChatModelTest`, `SpringAiProfileChatEngineTest`).
-- **Cenário stub:** `./compare.py main springai` e `./compare.py baseline springai` dão **IDENTICAL** (692 payloads, 200 respostas, 1394 linhas do banco).
-- **E2E replay:** 494 testes, conjunto de aprovados igual ao do baseline e do `main` (399), 0 misses no cassete de LLM (60 requisições: 42 hits, 18 hits de contexto), 0 misses de embedding, 0 chamadas ao ollama.
-- **E2E live (modelo real, 2 workers):** 48 testes, conjunto de aprovados igual (19 de 19, mesma lista do `main`); os 19 known failures são os mesmos. Os dois testes BASELINE-UNSTABLE (`beyond-work` "guardrail exception…", `job-fit-test-dialog` "retest reopens…") passaram no re-run aqui e falharam no `main`; não contam para o conjunto.
-- **Eval da Spec 052 (informativo, não é gate):** em replay os 36 veredictos são iguais aos do `main` (0 misses, então o payload enviado ao modelo é o mesmo). Com o modelo real, 31 de 36 coincidem com a execução do `main`; B1, B4, B5, C6 e D1 diferem, e B5/B6/D1 já variam entre execuções do próprio `main` (ruído do modelo).
+1. **Checagens de segurança mantidas.**
+   - Os stores recusam filtros fora da gramática e consultas sem tenant (`MissingTenantFilterException`).
+   - A expansão de pai só lê o pai do mesmo tenant, e a ingestão exige metadados de tenant.
+   - O pipeline devolve o sentinela para tenant nulo ou pergunta em branco. Isso é inalcançável, porque `ChatRequest.message` é `@NotBlank`.
+   - `DocumentChunkStore` faz um SELECT extra depois de inserir (ids determinísticos).
+2. **Texto das mensagens de erro.** As exceções do LangChain4j não trazem URL nem método. A tradução reproduz `"<status> <reason>: <body>"`, mas sem o trecho `on POST request for "<url>"` do Spring 6.2. O código de erro BYOK só mudaria se a URL base do usuário contivesse `401`, `404`, `429`, `not found`, `unauthorized`, `forbidden` ou `too many`. O e-mail de alerta de falha de provedor mostra a mensagem do LangChain4j.
+3. **Último fallback do roteamento de consulta.** O `main` usava o `OllamaChatModel` do LangChain4j 1.11; aqui é o 1.22, com os mesmos defaults do builder. O harness não cobre o corpo dessa chamada, porque o fallback só roda quando o híbrido falha duas vezes.
+4. **BYOK sem timeout.** "Sem timeout" vira `Integer.MAX_VALUE` ms, porque o LangChain4j aplica 15 s / 60 s quando o transporte não tem timeout.
+5. **Provedores Claude/Gemini sem chave.** Com `CLAUDE_API_KEY=` vazio, o `main` registrava o provedor com chave vazia; aqui a chave vira o placeholder `not-needed`. Nos dois, a chamada falha com erro de autenticação.
 
-Como cada delta foi eliminado (contornando o default do framework, nunca aceitando a diferença):
+No `impl/spring-ai`:
 
-- **Guardrails:** sem advisor de bloqueio/reescrita (`GuardrailCallAdvisor`, `SafeGuardAdvisorConfig` removidos). Só o texto do prompt, como no `main`; a recuperação usa a pergunta gravada, como no `main`.
-- **Requisições HTTP:** `MainWireBodyInterceptor` em todos os modelos de chat baseados em `RestClient` remove o que o Spring AI acrescenta (`stream: false` no OpenAI/Anthropic, blocos `[{type:text}]` do Anthropic, `tools: []` do Ollama). `MainWireBodyInterceptorTest` fixa os corpos contra os do `c40dbcf`.
-- **Erros HTTP do provedor:** as APIs OpenAI/Anthropic/Ollama usam o tratamento de status do próprio `RestClient` (o `retrieve()` do `main`), então um 4xx/5xx vira `HttpClientErrorException`/`HttpServerErrorException` com a mensagem do `main`, e não `NonTransientAiException("403 - …")`. `ByokErrorCodeWireParityTest` fixa o código BYOK para 400/401/403/404/422/429/5xx.
-- **Embeddings:** `WireCompatibleEmbeddingModel` implementa o `EmbeddingModel` do Spring AI com o corpo do `main` (`input` string para um texto, lista para lote, `keep_alive: 10m` no Ollama, sem `dimensions`/`encoding_format`).
-- **Multi-query:** `QueryExpander` próprio com system + `"Query: <q>"` e o parsing de linhas do `main`; variantes duplicadas são mantidas. Sem memo de embedding entre chamadas: uma chamada de embedding por recuperação, como no `main`.
-- **Roteamento de consulta:** modelo Ollama dedicado chamado direto (fora do roteador, sem linha de uso), `DO_NOT_ROUTE` em falha, embedding + busca por tipo concatenados na ordem da resposta.
-- **Saída estruturada:** nenhuma instrução de formato acrescentada; o texto cru da resposta vai para os parsers do `main`. Logs de Salary/JobPosting voltaram a ter tokens e source. Skill extraction volta a `UNSPECIFIED`.
-- **BYOK:** falha de construção antes do `try` (`ByokChatModelFactory.preflight`), código de erro pela regra de texto do `main`, `Result` do probe com a latência só da chamada, `UserLlmConfigService` igual ao `main`.
+1. **Checagens de segurança mantidas.** Os stores recusam filtros fora da gramática e consultas sem tenant (`MissingTenantFilterException`), e a ingestão exige metadados de tenant.
+2. **Último fallback do roteamento de consulta.** É o `OllamaChatModel` do Spring AI, com 3 tentativas (o default do LangChain4j que o `main` usava). O corpo dessa chamada também não é coberto pelo harness.
 
-Diferenças residuais (nenhuma aparece no cenário, no E2E ou no eval):
+### Código de domínio tocado fora dos pontos de injeção
 
-1. **Checagens de segurança mantidas:** os stores recusam filtros fora da gramática e consultas sem tenant (`MissingTenantFilterException`), e a ingestão exige metadados de tenant. Para dados válidos o resultado é o mesmo.
-2. **Roteamento de consulta (último fallback):** o `main` usava o `OllamaChatModel` do LangChain4j 1.11; aqui é o `OllamaChatModel` do Spring AI com 3 tentativas (o default do LangChain4j). O corpo dessa chamada não é coberto pelo harness (o fallback só roda quando o híbrido falha duas vezes).
+- Os chamadores (`SalarySuggestionService`, `JobPostingAiService`, `SkillExtractionService`, `LinkedInDraftService` e `ByokAwareLlmRouter`) mudam só onde chamam o modelo: `AiServices`/`ChatModel` no LangChain4j, `ChatClient` no Spring AI. Prompts, parsers e mensagens continuam os do `main`.
+- `UserLlmConfigService` é idêntico ao `main` nos dois branches; o ajuste de `catch` do C-017 foi desfeito.
+- `ChatService`, controllers, DTOs da API, changelog Liquibase, `rag-instructions.json` e os testes de contrato (fora de `contract/support/`) são idênticos nos três branches.
 
-Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
+---
 
-- `SalarySuggestionService.parseLlmJson` / `fromEstimate` tornaram-se públicos, e `LinkedInDraftService` ganhou `parseRawDraft`, para servirem de fallback;
-- `UserLlmConfigService.testConnection` passou a capturar `HttpServerErrorException | ResourceAccessException` em vez de `RestClientException`, nos dois branches, com os mesmos códigos de erro;
-- `AbstractIntegrationTest` perdeu o bean morto `llmClient()`.
+## Como verificamos
+
+A ferramenta é o [`tooling/ai-parity/`](../../tooling/ai-parity/README.md): sobe a aplicação real com um banco descartável, faz todo tráfego de modelo e de embedding passar por um proxy que grava os corpos e compara as execuções. Cada branch é comparado com o `main`, e o `main` com `c40dbcf`. As execuções são de 2026-10-10/11.
+
+| Gate | `main` vs `c40dbcf` | `impl/langchain4j` vs `main` | `impl/spring-ai` vs `main` |
+|---|---|---|---|
+| 1. Suíte Gradle completa, incluindo `@Tag("docker")` (Testcontainers) | 1100 de 1100 | 1246 de 1246 (ai-chat 271, backend 939, linkedin 4, sboot 32); nenhum teste que passa no `main` falha | 1319 de 1319 (ai-chat 286, backend 996, linkedin 4, sboot 33); idem |
+| 2. Cenário com LLM stub (`compare.py`) | IDENTICAL: 692 payloads, 200 respostas, 1394 linhas | IDENTICAL (também contra `c40dbcf`) | IDENTICAL (idem) |
+| 3. E2E replay (494 testes, respostas do cassete) | aprovados 399 = 399 do `c40dbcf`; 0 misses | 399 = 399; aprovados + flaky = 400, a mesma lista do `main`; 0 misses | idem |
+| 4. E2E live (48 testes, modelo real, 2 workers) | aprovados 19 = 19 | 19 = 19 | 19 = 19, mesma lista |
+| 5. Eval da Spec 052, 36 casos (**informativo, não é gate**) | modelo real: 32 de 36 iguais ao `c40dbcf` (B5, B6, D1 e H4 diferem) | replay: 36 de 36 iguais ao `main`; modelo real: 33 de 36 (B5, B6, H4) | replay: 36 de 36; modelo real: 31 de 36 (B1, B4, B5, C6, D1) |
+
+Como ler:
+
+- **Gate 1.** Os 27 testes do `main` que não existem nos branches testam classes que os branches substituem: `LlmRouterServiceRoutingTest` (10), `LlmRouterServiceFakeDecoratorTest` (5), `FakeLlmClientTest` (8) e `ManualProfileChatEngineTest` (4). Cada caso tem um equivalente portado e verde:
+  - LangChain4j: `Lc4jRoutingChatModelTest` (19), `FakeChatModelTest` (7), `Lc4jProfileChatEngineTest` (8), `Lc4jErrorClassifierTest` (6);
+  - Spring AI: `SpringAiRoutingChatModelTest` (18), `SpringAiErrorClassifierTest` (9), `FakeChatModelTest` (8), `SpringAiProfileChatEngineTest` (13).
+- **Gate 2 prova "o mesmo prompt".** Compara, passo a passo, cada corpo enviado ao modelo e ao endpoint de embedding, cada resposta da API e cada linha persistida (`chat_message`, `llm_usage_event`, `rag_audit`, billing…). Antes da comparação, só ids, datas e latências são normalizados.
+- **Gate 3.** Um miss no cassete de LLM quer dizer que o branch mandou um prompt que o `c40dbcf` nunca mandou. Zero misses é zero drift de prompt em todo o E2E. Os testes flaky (falharam e passaram no re-run) variam de uma execução para outra também no `main` e não estão no caminho de IA.
+- **Gate 5 não é gate.** Com o payload idêntico (replay 36 de 36), as diferenças com o modelo real são ruído do modelo: B5, B6 e D1 mudam de veredito entre execuções do próprio `main`.
+- **Falhas conhecidas não foram tocadas.** 52 testes E2E falham igual no `c40dbcf`, no `main` e nos dois branches. A lista está em `tooling/ai-parity/e2e-known-failures.txt`, cada teste com a causa (drift de teste, consentimento obrigatório da Spec 040 etc.). Corrigi-los não faz parte da paridade.
+- **Sem enforcement de guardrail no caminho da requisição.** Conferido por leitura e grep em `src/*/src/main`: nenhum `InputGuardrail`/`OutputGuardrail`, advisor de bloqueio, classificador de entrada, redação ou reescrita.
+
+Commits verificados: `9d142cd` (LangChain4j) e `f0d35ba` (Spring AI). Os gates 1–3 foram repetidos de forma independente nas pontas seguintes, que só mudam docs. A cada merge de `main` nos branches, o `bootJar` e o cenário stub são refeitos.
+
 
 ---
 
@@ -1107,20 +1235,22 @@ Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
 
 | | LangChain4j | Spring AI |
 |---|---|---|
-| Arquivos adicionados | 108 | 104 |
-| Arquivos apagados | 27 (9 clientes `RestClient`, `ByokLlmClientFactory`, `FakeLlmClient`, 5 serviços de RAG, `QueryRoutingConfig`, `ProfileContentRetriever`, `ManualProfileChatEngine`, `common/dto/ai`, `LlmClientAdapter`…) | 28 (o mesmo conjunto) |
-| Arquivos modificados | 36 | 38 |
-| Classes de teste novas / reescritas | 30 / 13 | 30 / 15 |
-| Linhas líquidas em `src/` | +7.100 | +8.110 |
+| Arquivos adicionados (contra o `main`, 1.1.0) | 98 | 104 |
+| Arquivos apagados | 28 (9 clientes `RestClient`, `ByokLlmClientFactory`, `FakeLlmClient`, 5 serviços de RAG, `QueryRoutingConfig`, `ProfileContentRetriever`, `ManualProfileChatEngine`, `common/dto/ai`, `LlmClientAdapter`…) | 28 (o mesmo conjunto) |
+| Arquivos modificados | 35 | 38 |
+| Classes de teste novas / reescritas (1.0.0) | 30 / 13 | 30 / 15 |
+| Linhas líquidas em `src/` (1.1.0) | +7.136 | +8.457 |
 | Atrito no sync `main` → impl (C-016) | Merge sem conflito (só docs/specs mudaram no `main`) | Merge sem conflito; o C-017 exigiu um ajuste para fechar o gate 8 (`RestClientException` em `testConnection`) |
+| Atrito da paridade 1.1.0 (C-021/C-022) | Merge do `main` + 3 commits de correção: camada de transporte, embedding próprio, multi-query e roteamento do `main`, BYOK sem timeout; 5 diferenças residuais | Merge do `main` + 5 commits de correção: interceptor de fio, embedding próprio, status do `RestClient` religado, chamadas estruturadas cruas; 2 diferenças residuais |
 
 **Áreas de risco, em ordem.**
 
 1. **Posição do prompt.** O claude-proxy achata tudo num prompt só. Qualquer injector ou augmenter default do framework moveria o CONTEXT para a mensagem do usuário e mudaria a autoridade das regras. Antes de qualquer deploy é obrigatório rodar o harness da Spec 052 no DEV.
 2. **Filtro de tenant.** Os dois branches são mais seguros que o main, mas a segurança depende dos adaptadores custom. Um módulo de store "pronto" que no futuro substitua os adaptadores precisa passar por `RagTenantIsolationContractTest`.
 3. **Normalização de uso.** O usage falso do proxy é corrigido em código custom nos dois. Um upgrade de framework que mude o objeto de usage pode quebrar a contabilidade sem quebrar a compilação.
-4. **Classificação de erro no Spring AI.** Depende do formato da mensagem.
+4. **Classificação de erro no Spring AI.** Fora do `RestClient` (genai), depende do formato da mensagem.
 5. **Manutenção.** O LangChain4j tem cadência rápida (o branch saltou de 1.11 para 1.22 com mudanças de API) e vários módulos beta/`@Experimental`. O Spring AI 1.1.x é estável, mas tem prazo: a 2.x exige Spring Boot 4, então ficar no Spring AI implica migrar o Boot depois.
+6. **Camada de fio.** A paridade depende de remover os campos que o framework acrescenta ao corpo. Se um upgrade de framework acrescentar um campo novo, o payload muda sem quebrar a compilação. O cenário stub (`compare.py`) pega isso; os testes unitários (`RequestShapeParityTest`, `MainWireBodyInterceptorTest`) só pegam o que já conhecem.
 
 ---
 
@@ -1130,7 +1260,8 @@ Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
 
 1. **Nenhum dos frameworks reduziu código.** O encanamento quase dobrou nos dois, porque o produto exige comportamento idêntico em pontos onde os frameworks têm opinião própria: posição do contexto, ordem de fusão, texto do prompt, linhas de uso e fallbacks por estratégia.
 2. **As peças mais valiosas do produto continuam custom nos dois:** gate, failover, BM25, HyDE, rerank por LLM, normalização de usage e trace.
-3. **Faltam evidências de produção:** testes com Docker, harness da Spec 052, deploy em DEV e teste de carga.
+3. **A paridade custou contornos no fio nos dois frameworks.** Para manter o payload byte a byte, foi preciso desfazer o formato padrão do framework no corpo HTTP, nos embeddings e no multi-query. Com esse requisito, o framework entrega a estrutura (interfaces, RAG, memória), mas não o transporte.
+4. **Faltam evidências de produção.** Os gates locais estão verdes nos três branches (suíte com Docker, paridade de payload, E2E replay e live; eval informativo). Ainda não houve deploy em DEV nem teste de carga.
 
 **Se a decisão for adotar um framework, escolher LangChain4j**, quando:
 
@@ -1158,7 +1289,8 @@ O custo de bootJar (+30 MB) e o status de erro dentro da mensagem precisam ser a
 
 **O que mudaria esta resposta:**
 
-- os testes com Docker e o harness da Spec 052 rodando verdes no DEV para um dos branches;
+- um dos branches implantado em DEV e passando no teste de carga com os números do `main` (os gates locais já estão verdes);
+- abrir mão da paridade byte a byte do payload, aceitando o formato padrão do framework no fio. Isso removeria cerca de 200 a 250 linhas de contorno em cada branch, mas exigiria rodar de novo o eval da Spec 052 com o prompt novo;
 - uma versão do Spring AI para Boot 3 com status HTTP tipado e `QueryRouter`;
-- a API de guardrails do LangChain4j saindo de `@Experimental`;
+- a decisão de ter enforcement determinístico de guardrail, hoje descartada por custo e excesso de bloqueio. Aí a API do LangChain4j, se estiver estável, pesaria a favor dele;
 - a necessidade real de um provedor que o main não suporte.
