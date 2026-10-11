@@ -711,6 +711,8 @@ public String apply(String template, Map<String, Object> variables) {
 
 ### 12. Guardrails (C14)
 
+> **Revisão 1.1.0 (owner):** guardrails são **só texto de prompt** nos três branches (blocos do `rag-instructions.json` + lembrete no turno do usuário). O modelo valida. Não há bloqueio preventivo, classificador de entrada, redação de PII nem reescrita de saída no caminho da requisição (custo e excesso de bloqueio). No `impl/langchain4j` as classes `InputGuardrail`/`OutputGuardrail` foram removidas. Os trechos abaixo documentam como a API **seria** usada; não estão plugados.
+
 As políticas são **compartilhadas** (`AC/guardrail/policy/*`, REQ-014): `AntiInjectionPolicy`, `ScopePolicy`, `PiiRedactionPolicy`, `IdentityPolicy` e `NoMarkdownPolicy`, cada uma retornando `Pass | Block | Rewrite`. Cada branch só muda **como elas são plugadas**.
 
 ```java
@@ -1051,6 +1053,8 @@ O `backend` declara `langchain4j` e `langchain4j-core` por conta própria, porqu
 
 ### Só nos branches de framework
 
+> **Revisão 1.1.0 (owner) — coluna LangChain4j:** todas as linhas abaixo foram **eliminadas** no `impl/langchain4j` (C-021/C-022). O branch se comporta como `c40dbcf`; veja "LangChain4j: paridade com `c40dbcf`" logo depois da tabela. A tabela fica como registro do resultado 1.0.0.
+
 | Mudança | LangChain4j | Spring AI |
 |---|---|---|
 | Roteamento de consulta `DO_NOT_ROUTE` → `ROUTE_TO_ALL`, passando pelo gate e rastreado | ✔ | ✔ |
@@ -1064,6 +1068,37 @@ O `backend` declara `langchain4j` e `langchain4j-core` por conta própria, porqu
 | Timeouts HTTP no BYOK | ✔ (novo) | — (paridade com o main) |
 | Histórico lido uma vez também num turno bloqueado | — | ✔ |
 | Logs de Salary/JobPosting sem contagem de tokens | ✔ | ✔ |
+
+### LangChain4j: paridade com `c40dbcf` (C-021/C-022)
+
+Evidência (código em `a939e49`, gates do `tooling/ai-parity`):
+
+- **Suíte Gradle completa com Docker (Testcontainers):** 1246 testes, 1246 passam. Nenhum teste que passa no `main` falha aqui. Os 27 testes do `main` que não existem no branch testam classes que o branch substitui (`ManualProfileChatEngine`, `FakeLlmClient`, roteamento manual do `LlmRouterService`); cada um tem um equivalente portado (`Lc4jProfileChatEngineTest`, `FakeChatModelTest`, `Lc4jRoutingChatModelTest`, `Lc4jErrorClassifierTest`).
+- **Cenário stub:** `./compare.py main lc4j` e `./compare.py baseline lc4j` dão **IDENTICAL** (692 payloads, 200 respostas, 1394 linhas do banco).
+- **E2E replay:** 494 testes, conjunto de aprovados igual ao do baseline e do `main` (399), 0 misses no cassete de LLM (0 drift de prompt).
+- **E2E live (modelo real):** 48 testes, conjunto de aprovados igual (19 de 19).
+- **Eval da Spec 052 (informativo, não é gate):** em replay os 36 veredictos são iguais aos do `main`. Com o modelo real, 33 de 36 coincidem; B5, B6 e H4 variam entre execuções do próprio `main` (ruído do modelo, com o payload idêntico).
+
+Como cada delta foi eliminado (contornando o default do framework, nunca aceitando a diferença):
+
+- **Guardrails:** sem `InputGuardrail`/`OutputGuardrail` (classes `lc4j.guardrail.*` removidas). Só o texto do prompt (`rag-instructions.json` + lembrete no turno do usuário), como no `main`.
+- **Requisições HTTP:** os modelos stock (`OpenAiChatModel`, `AnthropicChatModel`, `GoogleAiGeminiChatModel`, `OllamaChatModel`) passam por `RequestShapeHttpClient`, um decorator de transporte que remove o que o LangChain4j acrescenta (`stream: false`, blocos `[{type:text}]`, `role` no `systemInstruction`, `responseMimeType`/`candidateCount` default, arrays vazios de `tools`/`tool_calls`/`stop`) e devolve a chave do Gemini para `?key=`. `RequestShapeParityTest` fixa os quatro corpos.
+- **Embeddings:** `RestEmbeddingModel` implementa `EmbeddingModel` com o corpo do `main` (`input` string para um texto, `keep_alive: 10m` no Ollama, sem `dimensions`). Os modelos stock sempre mandam `input` como lista.
+- **Multi-query:** `QueryTransformer` próprio com system + `"Query: <q>"` (o `ExpandingQueryTransformer` manda uma única mensagem de usuário). Variantes duplicadas são mantidas. O embedding da consulta é memoizado por **objeto** de consulta e por passo de fallback, então o número de chamadas de embedding é o do `main`.
+- **Roteamento de consulta:** `OllamaChatModel`/`OllamaEmbeddingModel` crus (fora do roteador, sem linha de uso), `DO_NOT_ROUTE` e a renderização `--- TYPE ---` do `ProfileContentRetriever`.
+- **Ingestão:** o laço pai → filhos do `main` (um embedding por chunk, na mesma ordem de inserção e de ids). Conteúdo em branco é embedado e gravado como antes.
+- **Saída estruturada:** Salary e rascunho do LinkedIn devolvem o texto cru, lido pelos parsers do `main` (sem instruções de formato JSON, primeiro objeto JSON). Skill extraction volta a `UNSPECIFIED`.
+- **BYOK:** falha de construção antes do `try`, código de erro pela regra de texto do `main` sobre a exceção traduzida para a do Spring, `Result` do probe com a latência só da chamada, catch de `RestClientException`, sem timeouts HTTP.
+- **Trace/logs:** ranks do ADVANCED_FULL vêm da consulta que contribuiu o documento; logs de Salary/JobPosting voltaram a ter tokens e source.
+- **Classificação de erro:** qualquer `IOException` de transporte é `TIMEOUT`, como o `ResourceAccessException` do `main`.
+
+Diferenças residuais (nenhuma muda resultado para dados válidos; nenhuma aparece no cenário, no E2E ou no eval):
+
+1. **Checagens de segurança mantidas:** os stores recusam filtros fora da gramática e consultas sem tenant (`MissingTenantFilterException`); a expansão de pai só lê o pai do mesmo tenant; a ingestão exige metadados de tenant; o pipeline devolve o sentinela para tenant nulo ou pergunta em branco (inalcançável: `ChatRequest.message` é `@NotBlank`). `DocumentChunkStore` faz um SELECT extra depois de inserir (ids determinísticos).
+2. **Texto das mensagens de erro:** exceções do LangChain4j não trazem URL nem método. A tradução para o Spring reproduz `"<status> <reason>: <body>"`, mas sem o trecho `on POST request for "<url>"` que o Spring 6.2 incluía. O mapeamento BYOK só mudaria se a URL base do usuário contivesse `401`, `404`, `429`, `not found`, `unauthorized`, `forbidden` ou `too many`. O texto do e-mail de alerta de falha de provedor mostra a mensagem do LangChain4j.
+3. **Roteamento de consulta (último fallback):** o `main` usava o `OllamaChatModel` do LangChain4j 1.11; aqui é o 1.22 com os mesmos defaults do builder. O corpo dessa chamada não é coberto pelo harness (o fallback só roda quando o híbrido falha duas vezes).
+4. **BYOK sem timeout:** "sem timeout" vira `Integer.MAX_VALUE` ms, porque o LangChain4j aplica 15 s / 60 s quando o transporte não tem timeout.
+5. **Provedores Claude/Gemini sem chave:** com `CLAUDE_API_KEY=` vazio o `main` registrava o provedor com chave vazia; aqui a chave vira o placeholder `not-needed`. Uma chamada falha com erro de autenticação nos dois.
 
 Código de domínio tocado fora dos pontos de injeção (regra de paridade 5):
 
