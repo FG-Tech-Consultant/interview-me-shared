@@ -1,9 +1,9 @@
 # Tasks: AI framework variants (LangChain4j vs Spring AI)
 
 **Feature ID:** 053-ai-framework-variants
-**Status:** In Progress — owner review 1.1.0: behavior baseline = `c40dbcf` on all branches; C-007 / C-008 and the C-006 behavior deltas reverted on `main` (C-019); verification redone with the docker suite + `tooling/ai-parity/` (C-020…C-023); C-018 pending
+**Status:** Done — owner review 1.1.0: behavior baseline = `c40dbcf` on all branches; C-007 / C-008 and the C-006 behavior deltas reverted on `main` (C-019); both impl branches behave like `main` (C-021, C-022: docker suite, payload parity, replay/live E2E); COMPARISON.md rewritten (C-023); data-exposure review before push (C-018)
 **Created:** 2026-10-09
-**Last Updated:** 2026-10-10
+**Last Updated:** 2026-10-11
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
 
 > **Data rule.** Outsiders read this repository. Every fixture, snippet, doc line and commit message is **synthetic**: "Candidate Alpha (tenant 1)", "Candidate Beta (tenant 2)", `acme-widgets`, `alpha@example.test`. Nothing may be copied from `rag_audit`, `chat_message`, `visitor` or `specs/052-*`.
@@ -238,15 +238,20 @@ The owner rejected the 1.0.0 result: `main`'s behavior had changed with only uni
   - Kept as behavior-neutral (each checked against `git diff c40dbcf..main`): `ProfileChatEngine` / `ManualProfileChatEngine` (same step order, same warnings, same LLM call and catch scope), `ProfileChatPromptAssembler` (verbatim, golden-tested), `HistoryWindow` (same window/skip rule), `RetrievedDocument` (class move), `ByokModelSpec` + `completeWithByokModel` (same client, same model override, same source), `LlmClientAdapter` → `completeWithRequest(..).response()` (identical body), `LlmResilienceContractValidator` + `ProfileChatEngine` (keeps the same controllers flagged after the extra hop), the root-build JUnit/`docker` tag config, and the contract tests.
   - Gate: `bootJar` + FULL `test` incl. docker (wrapper) green on `main`.
 
-- [ ] **C-020** [TEST] [PARITY] Verify `main` vs `c40dbcf` with `tooling/ai-parity/` (being written concurrently): LLM payload parity, local E2E, Spec 052 eval. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy ≤ 2 concurrent requests; embeddings only through the `tooling/ai-parity/` cassette (ollama reached only for texts not yet recorded; live ollama check in GitHub Actions on merge / manual).
+- [X] **C-020** [TEST] [PARITY] Verify `main` vs `c40dbcf` with `tooling/ai-parity/` (being written concurrently): LLM payload parity, local E2E, Spec 052 eval. One local stack at a time (`flock /tmp/claude-1001/ai-parity-stack.lock`); claude-proxy ≤ 2 concurrent requests; embeddings only through the `tooling/ai-parity/` cassette (ollama reached only for texts not yet recorded; live ollama check in GitHub Actions on merge / manual).
+  - **Done (2026-10-11):** full docker suite 1100/1100; scenario `compare.py baseline main` IDENTICAL (692 payloads, 200 responses, 1394 DB rows); E2E replay pass set 399 = baseline 399 with 0 LLM cassette misses; E2E live pass set 19 = 19; Spec 052 eval (informational) 32/36 verdicts equal to `c40dbcf` with the real model (B5, B6, D1, H4 also flip between `main` reruns). 52 pre-existing E2E failures listed in `tooling/ai-parity/e2e-known-failures.txt`, not fixed.
 
-- [ ] **C-021** [AI] [PARITY] Impl branches: remove the guardrail wrappers / advisors from every runtime path (L-041, S-041 superseded), drop `dimensions` from the embedding models, mirror the C-019 BYOK/telemetry reverts, then `git merge main`.
+- [X] **C-021** [AI] [PARITY] Impl branches: remove the guardrail wrappers / advisors from every runtime path (L-041, S-041 superseded), drop `dimensions` from the embedding models, mirror the C-019 BYOK/telemetry reverts, then `git merge main`.
+  - **Done (2026-10-11):** `impl/langchain4j` (merge `4d5fd71`, fixes `3d427f9`, `9d142cd`) and `impl/spring-ai` (merge `9ddc7ca`, fixes `7200870`, `27b0748`, `20d81b5`, `b86ccaf`, `f0d35ba`). No `InputGuardrail`/`OutputGuardrail`, guard advisor, classifier, redaction or rewrite in any runtime path; wire bodies, embeddings, multi-query, query routing, ingestion, structured calls, BYOK and logs back to `c40dbcf` behavior. Per-delta list in COMPARISON.md § Paridade de comportamento.
 
-- [ ] **C-022** [TEST] [PARITY] Each impl branch: FULL docker suite + `tooling/ai-parity/` (payload parity, local E2E, Spec 052 eval) vs `c40dbcf`. Residual deltas listed with reasons in COMPARISON.md.
+- [X] **C-022** [TEST] [PARITY] Each impl branch: FULL docker suite + `tooling/ai-parity/` (payload parity, local E2E, Spec 052 eval) vs `c40dbcf`. Residual deltas listed with reasons in COMPARISON.md.
+  - **Done (2026-10-11):** LangChain4j at `9d142cd`: docker suite 1246/1246, scenario IDENTICAL vs `main` and `c40dbcf`, replay pass set 399 = 399 (0 misses), live 19 = 19; eval replay 36/36, real model 33/36. Spring AI at `f0d35ba`: docker suite 1319/1319, scenario IDENTICAL, replay 399 = 399 (0 misses), live 19 = 19; eval replay 36/36, real model 31/36. On both, the 27 absent `main` tests belong to classes the branch replaces, each case ported and green. Gates 1–3 re-run independently on the following docs-only tips. Residual deltas (5 LangChain4j, 2 Spring AI) in COMPARISON.md; none shows up in any gate.
 
-- [ ] **C-023** [OBSERV] COMPARISON.md: rewrite the guardrail deep dive (prompt-only on all branches; framework guardrail APIs as documentation snippets only) and the "Mudanças de comportamento" section (empty, or residual deltas with reasons).
+- [X] **C-023** [OBSERV] COMPARISON.md: rewrite the guardrail deep dive (prompt-only on all branches; framework guardrail APIs as documentation snippets only) and the "Mudanças de comportamento" section (empty, or residual deltas with reasons).
+  - **Done (2026-10-11):** guardrail deep dive rewritten (strategy, why, how each branch delivers the same prompt, unwired LangChain4j `InputGuardrail`/`OutputGuardrail` and Spring AI advisor snippets, trade-off); "Mudanças de comportamento" replaced by "Paridade de comportamento" (zero observable deltas + residual list) and "Como verificamos" (gate numbers per branch); scorecard, gaps, migration cost and recommendation revisited (C14 no longer scored, wire-parity layer LOC, idiomaticity 3 / 2). Branch model & replication in CLAUDE.md / AGENTS.md now lists the five gates.
 
-- [ ] **C-018** [SECURITY] Run the `data-exposure-review` skill over the three branches before anything is pushed to the shared remote, and act on its findings.
+- [X] **C-018** [SECURITY] Run the `data-exposure-review` skill over the three branches before anything is pushed to the shared remote, and act on its findings.
+  - **Done (2026-10-11):** every blob and commit message not yet on `origin` was scanned (e-mails, phones/CPF shapes, names, secrets, IPs, hosts, paths). Finding: the first port of the Spec 052 eval set carried two questions close to the wording of a real visitor (H1/H2, reworded in the following commit). Remediated by rewriting the not-yet-pushed history only (both blobs replaced by the reworded ones); the tips' trees are unchanged. Everything else is synthetic or the owner's own public profile; infrastructure strings match what the remote already holds.
 
 ---
 
@@ -736,11 +741,12 @@ These are deliberate deviations from plan.md, decided while splitting the tasks:
 
 ## Progress Summary
 
-**Total Tasks:** 18 (C) + 45 (L) + 46 (S) = 109 (`L-002` is intentionally unused: LangChain4j has no auto-configuration to disable, so it has no twin of `S-002`)
-**Completed:** 0 · **In Progress:** 0 · **Blocked:** 0 · **Skipped:** 0
-**Completion:** 0%
+**Total Tasks:** 23 (C) + 45 (L) + 46 (S) = 114 (`L-002` is intentionally unused: LangChain4j has no auto-configuration to disable, so it has no twin of `S-002`)
+**Track C (this branch):** 21 done, 2 superseded (C-007, C-008) · **Blocked:** 0
+**Tracks L / S:** status is kept on `impl/langchain4j` / `impl/spring-ai` (both complete; L-041 / S-041 superseded by C-021)
+**Completion:** 100%
 
 ---
 
-**Last Updated:** 2026-10-10
-**Next Review:** after C-020 (main parity run vs `c40dbcf`)
+**Last Updated:** 2026-10-11
+**Next Review:** before the next `main` → impl merge (run the five gates of CLAUDE.md § Branch model & replication)
