@@ -148,9 +148,11 @@ This repository keeps **three long-lived branches** of the same product. They ar
 
 | Branch | Role | AI plumbing |
 |---|---|---|
-| `main` | **Manual reference implementation** and source of truth for product features | Hand-rolled HTTP clients, `LlmRouterService`, native-SQL RAG, code-level guardrail policies |
+| `main` | **Manual reference implementation** and source of truth for product features | Hand-rolled HTTP clients, `LlmRouterService`, native-SQL RAG |
 | `impl/langchain4j` | Framework variant A | LangChain4j (BOM `1.22.0`, beta modules `1.22.0-beta32`), no LangChain4j Spring Boot starters |
 | `impl/spring-ai` | Framework variant B | Spring AI (BOM `1.1.8`, the newest line compatible with Boot 3.5), auto-config disabled |
+
+On all three branches the guardrails are **prompt text only** (the `rag-instructions.json` blocks plus the per-turn reminder) and the model applies them; there is no code-level enforcement. Behavior reference: `c40dbcf`.
 
 The line *"This branch: …"* near the top of this file is the only branch-specific text; this section is byte-identical in `CLAUDE.md` and `AGENTS.md` on all three branches.
 
@@ -178,11 +180,12 @@ Also: domain code (billing, audit persistence, consent/forget-me, BYOK storage, 
   cd src
   ./gradlew :sboot:bootJar -x test
   ./gradlew test -PexcludeDocker
+  # then the gates below, on every branch
   ```
 
 - **Framework-specific changes** (a change inside `aichat.lc4j.*` or `aichat.springai.*`, a dependency bump that alters behavior) MUST be mirrored on the sibling impl branch — and on `main` with a manual equivalent when the behavior changes — **in the same session**.
 - **Contract tests are edited only on `main`** and reach the impl branches by merge. Only `contract/support/**` (the per-branch fixture builders) may differ between branches.
-- `ChatService.java`, the shared ports (`ProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, `aichat.guardrail.policy.*`, and any shared parser listed under "Shared on all three branches" in the plan) and `LlmRouterService`'s public API are shared seams: change them on `main` only.
+- `ChatService.java`, the shared ports (`ProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, and any shared parser listed under "Shared on all three branches" in the plan) and `LlmRouterService`'s public API are shared seams: change them on `main` only.
 
 ### Where each concern lives
 
@@ -197,7 +200,7 @@ Also: domain code (billing, audit persistence, consent/forget-me, BYOK storage, 
 | Rerank, compression (C11) | `ReRankingService`, `ContextualCompressionService` | `aichat.lc4j.rerank` | `aichat.springai.rerank` |
 | RAG orchestration + trace (C12) | `aichat.service.RagService`, `RagTrace` | `aichat.lc4j.rag` | `aichat.springai.rag` |
 | System prompts (C13) | `backend .. service.chat.ProfileChatPromptAssembler` + `sboot` `rag-instructions.json` | `aichat.lc4j.prompt` | `aichat.springai.prompt` |
-| Guardrails (C14) | `aichat.guardrail.policy` wired in `ManualProfileChatEngine` | `aichat.lc4j.guardrail` | `aichat.springai.guardrail` |
+| Guardrails (C14), prompt text only | `rag-instructions.json` blocks via `ProfileChatPromptAssembler` + `withTurnReminder` | `aichat.lc4j.prompt.RagInstructionsTemplates` + `lc4j.chat.Lc4jPromptAssemblerDelegate` | `aichat.springai.prompt` + `aichat.springai.guardrail.TurnReminderAdvisor` |
 | Chat memory (C15) | `aichat.history.HistoryWindow` | `aichat.lc4j.memory` | `aichat.springai.memory` |
 | Streaming showcase (C16) | none (stage events only) | `aichat.lc4j.streaming` | `aichat.springai.streaming` |
 | Usage / telemetry (C17) | `LlmUsageTrackingService`, `aichat.client.OpenAiUsage`, `aichat.telemetry` | `aichat.lc4j.routing` listener, `.telemetry` | `aichat.springai.telemetry` |
@@ -207,21 +210,34 @@ Also: domain code (billing, audit persistence, consent/forget-me, BYOK storage, 
 
 `aichat.*` is `src/ai-chat/src/main/java/com/interviewme/aichat/`. The authoritative mapping is the Concern Matrix in the spec; the per-branch file lists and LOC are in `COMPARISON.md`.
 
-### Gates (run on every branch before merging or tagging)
+### Gates (a change is done only when it passes on all three branches)
 
-Docker is not always available; Testcontainers classes carry `@Tag("docker")` and `-PexcludeDocker` skips them. On the shared host every Gradle call is throttled:
+Behavior reference: all three branches behave **exactly** like `c40dbcf` (spec 053 owner review 1.1.0), and each impl branch behaves exactly like `main`. A change lands on `main` first, is merged into both impl branches, and then passes these gates on each branch. The harness is [`tooling/ai-parity/`](tooling/ai-parity/README.md); its README has the commands, tiers, cassettes and known failures.
+
+| # | Gate | Command (from `tooling/ai-parity/`) | Pass condition |
+|---|---|---|---|
+| 1 | Full Gradle suite **including** `@Tag("docker")` Testcontainers tests | `PARITY_LABEL=<label> ./gradle-docker.sh <checkout>` | Every test that passes on `main` passes on the branch; branch-only tests are green. A `main` test may be absent only if the branch deletes the class it tests and ports every case. |
+| 2 | Payload / response / persistence parity (stub LLM) | `./run-scenario.sh <checkout> <label>` then `./compare.py main <label>` (on `main`: `./compare.py baseline <label>`) | `RESULT: IDENTICAL`: LLM and embedding payloads, API responses and DB rows |
+| 3 | E2E, replay tier (recorded LLM) | `./e2e.sh <label> <checkout> --tier replay` | Pass set equal to `main`'s; 0 LLM cassette misses (a miss = prompt drift) |
+| 4 | E2E, live tier (real LLM, at most 2 workers) | `./e2e.sh <label> <checkout> --tier live` | Pass set equal to `main`'s; a flip is re-run up to 2 times before it counts |
+| 5 | Spec 052 guardrail eval | `./eval.sh <label> <checkout>` | **Informational only, never a gate.** Report verdict agreement with `main`; verdicts vary between runs on byte-identical payloads |
+
+- **Known failures are not part of a change.** E2E tests in `tooling/ai-parity/e2e-known-failures.txt` fail on `c40dbcf` too; leave them alone unless the change is about them. Same for eval verdicts that flip between runs of `main` itself.
+- **A deliberate behavior change** is made on `main`, re-recorded there (gates 2–4 against `baseline` show the expected difference, and nothing else), and the impl branches must then match the new `main`.
+- **Guardrails stay prompt text only** on every branch: the `rag-instructions.json` blocks plus the turn reminder. No `InputGuardrail`/`OutputGuardrail`, no blocking or rewriting advisor, no input classifier, no PII redaction, no output rewrite in the request path.
+- **Frameworks stay idiomatic.** A parity fix bends the framework at its extension points (transport decorator / `RestClient` interceptor, custom `EmbeddingModel`, `QueryTransformer`/`QueryExpander`); it never reintroduces a hand-rolled HTTP client in place of the framework model.
+
+Quick inner loop while coding (not a gate; Docker not needed):
 
 ```bash
 cd src
 flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew :sboot:bootJar -x test --no-daemon --max-workers=2
 flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew test -PexcludeDocker --no-daemon --max-workers=2 \
   -x :frontend:npmInstall -x :frontend:npmBuild
-flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew test -PexcludeDocker --tests 'com.interviewme.contract.*' \
-  --no-daemon --max-workers=2 -x :frontend:npmInstall -x :frontend:npmBuild
 #   <branch> = main | impl-langchain4j | impl-spring-ai
 ```
 
-Never build under `sudo`. A branch is green when `bootJar` succeeds, the contract suite passes, and `test -PexcludeDocker` has no failures.
+Never build under `sudo`. On the shared host, one full suite and one parity stack run at a time (the harness takes the locks).
 
 ### Data rule
 
