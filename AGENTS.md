@@ -4,7 +4,15 @@ Workspace-level guidance for any AI coding agent working on the Interview Me pla
 
 > **New here? Start at [`docs/ai/README.md`](docs/ai/README.md)** — the provider-neutral routing hub. It points you to the right doc + [golden example file](docs/ai/golden-examples.md) for your task, and to [verified, labeled commands](docs/ai/verified-commands.md) for your build/test/lint feedback loop. This `AGENTS.md` remains the canonical home for the hard rules below.
 
-> **This branch: `main`** — the manual reference implementation (hand-rolled AI plumbing). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+> **Branch model:** `main` is the manual reference implementation (hand-rolled AI plumbing); verify the current branch with `git branch --show-current`. See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+
+## Codex and other agent runtimes
+
+- Use this file and the task router above as the shared entry point. Read [`CLAUDE.md`](CLAUDE.md) explicitly for the Knowledge Vault, handoff documents and release runbook when that context is needed; it is not an automatic Codex import. Shared coding rules here and in scoped `AGENTS.md` files take precedence over conflicting older advice there (including controller transactions).
+- Read [`src/AGENTS.md`](src/AGENTS.md) for application work and [`e2e/AGENTS.md`](e2e/AGENTS.md) for browser tests. The application memory and specs live at root `.specify/memory/` and `specs/`; E2E has its own `e2e/.specify/memory/`.
+- Claude slash commands, `.claude/skills/`, hooks, permission settings and named agents are runtime-specific. If unavailable, read the relevant workflow instructions and templates, perform the spec/plan/tasks/checks manually, and report checks actually run. For graphify, check the CLI and graph exist; if unavailable, navigate with `rg` and source files and report that limitation.
+- Local documentation and onboarding edits do not trigger a version bump, image build, deployment or git publication. Apply release runbooks only within the delivery scope requested in the conversation; retain the DEV-first and PROD test restrictions below.
+- Check `git status --short` and `git branch --show-current` before changes; preserve existing work. The sibling Interview Me directories and internal worktrees may have different branches and instructions: inspect the current checkout instead of copying its status or assuming a shared deployment target.
 
 ## Projects
 
@@ -12,6 +20,7 @@ Workspace-level guidance for any AI coding agent working on the Interview Me pla
 |---------|------|------------|---------|
 | Main app | `./src/` | Spring Boot + React + PostgreSQL | Backend, frontend, AI/RAG features |
 | E2E tests | `./e2e/` | Playwright + TypeScript | End-to-end test suite |
+| MCP server | `./mcp/` | TypeScript + MCP SDK | Agent-native API access; see [`mcp/README.md`](mcp/README.md) |
 
 ## Deployment Context
 

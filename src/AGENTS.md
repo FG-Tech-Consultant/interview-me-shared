@@ -6,12 +6,14 @@ Repository-level guidance for any AI coding agent working on the `src/` module, 
 
 > **Three-branch repo (Spec 053):** `main` (manual reference), `impl/langchain4j`, `impl/spring-ai` must stay functionally identical. Before touching AI plumbing, shared seams, migrations or `contract/` tests, read **Branch model & replication** in [`../CLAUDE.md`](../CLAUDE.md#branch-model--replication) / [`../AGENTS.md`](../AGENTS.md#branch-model--replication).
 
+Read this together with [`../AGENTS.md`](../AGENTS.md), including its runtime and delivery-scope guidance. Paths in this file are relative to `src/` unless stated otherwise. [`CLAUDE.md`](CLAUDE.md) is supplementary reference, not an automatic Codex import.
+
 ## Read first
 
-1. `.specify/memory/project-overview.md` — what the product does, where it stands (currently v1.39.0 PROD)
-2. `.specify/memory/constitution.md` — non-negotiable principles (multi-tenancy, migrations, AI cost tracking)
-3. `.specify/memory/tech-context.md` — RAG pipeline, LLM proxy, embeddings
-4. `.specify/memory/liquibase-guidelines.md` — migration contract
+1. `../.specify/memory/project-overview.md` — product context and backlog; read `gradle.properties:appVersion` for the checkout version
+2. `../.specify/memory/constitution.md` — non-negotiable principles (multi-tenancy, migrations, AI cost tracking)
+3. `../.specify/memory/tech-context.md` — RAG pipeline, LLM proxy, embeddings
+4. `../.specify/memory/liquibase-guidelines.md` — migration contract
 5. `README.md` — public-facing setup + endpoint summary
 6. Parent workspace guide: `../AGENTS.md`
 
@@ -86,7 +88,7 @@ Same trim pattern is applied in `LoginPage`, `RegisterPage`, `CompanyRegisterPag
 
 ### Migrations
 
-Timestamp-based filename `YYYYMMDDHHMMSS-description.xml`, master changelog at `sboot/src/main/resources/db/changelog/db.changelog-master.yaml`, always include `<rollback>`, never modify deployed migrations. Full rules in `.specify/memory/liquibase-guidelines.md`.
+Timestamp-based filename `YYYYMMDDHHMMSS-description.xml`, master changelog at `sboot/src/main/resources/db/changelog/db.changelog-master.yaml`, always include `<rollback>`, never modify deployed migrations. Full rules in `../.specify/memory/liquibase-guidelines.md`.
 
 ### Versioning
 
