@@ -4,7 +4,6 @@ import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.exception.LlmUnavailableException;
-import com.interviewme.aichat.telemetry.LlmUsageContext;
 import com.interviewme.contract.support.RouterFixtures;
 import com.interviewme.contract.support.RouterFixtures.UsageRecord;
 import org.junit.jupiter.api.AfterEach;
@@ -19,9 +18,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Spec 053 REQ-006 — usage tracking: exactly one {@code llm_usage_event} row per
  * successful LLM call, with token counts normalised the same way on every branch
- * (the claude-proxy bridge reports bogus prompt-token counts), the request kind, the
- * source, and the conversation coordinates + prompt hash of the open
- * {@link LlmUsageContext} turn scope.
+ * (the claude-proxy bridge reports bogus prompt-token counts), the request kind and the
+ * source.
+ *
+ * <p>impl/langfuse — deliberate deviation from main: the conversation coordinates and the
+ * prompt hash (Spec 049/050) are no longer stamped on the row; they are attributes of the
+ * Langfuse turn trace. The columns stay in the schema and are left NULL on every call.
  *
  * <p>The prompt below is 800 characters (400 system + 400 user), so the chars/4 estimate
  * every branch uses for an implausible provider figure is 200 prompt tokens.
@@ -36,14 +38,12 @@ class UsageTrackingContractTest {
 
     @BeforeEach
     void start() {
-        LlmUsageContext.clear();
         stub = OpenAiStubServer.start();
         h = RouterFixtures.openAiCompatible(stub.baseUrl());
     }
 
     @AfterEach
     void stop() {
-        LlmUsageContext.clear();
         stub.close();
     }
 
@@ -117,18 +117,18 @@ class UsageTrackingContractTest {
     }
 
     @Test
-    void turnScopeAndPromptHash_areStampedOnTheRow() {
+    void chatTurn_conversationColumnsStayNull_coordinatesLiveOnTheTrace() {
+        // impl/langfuse — main stamped chat session, turn index and prompt hash here
+        // (LlmUsageContext). On this branch they are Langfuse trace attributes.
         stub.enqueue(OpenAiStubServer.completion("ok", 190, 25, 215));
 
-        try (var ignored = LlmUsageContext.open(77L, "PROFILE", 3)) {
-            LlmUsageContext.stampPromptHash("abc123def456");
-            h.router().completeWithRequestAudited(1L, 10L, "PROFILE_CHAT", null, null, SYSTEM, HISTORY);
-        }
+        h.router().completeWithRequestAudited(1L, 10L, "PROFILE_CHAT", null, null, SYSTEM, HISTORY);
 
         UsageRecord row = h.usage().get(0);
-        assertThat(row.chatSessionId()).isEqualTo(77L);
-        assertThat(row.turnIndex()).isEqualTo(3);
-        assertThat(row.promptHash()).isEqualTo("abc123def456");
+        assertThat(row.chatSessionId()).isNull();
+        assertThat(row.turnIndex()).isNull();
+        assertThat(row.promptHash()).isNull();
+        assertThat(row.requestKind()).isEqualTo("PROFILE_CHAT");
     }
 
     @Test

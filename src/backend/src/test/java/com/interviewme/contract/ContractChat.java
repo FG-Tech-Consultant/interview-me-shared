@@ -17,7 +17,7 @@ import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.model.Profile;
 import com.interviewme.repository.ProfileRepository;
 import com.interviewme.service.ChatService;
-import com.interviewme.service.RagAuditService;
+import com.interviewme.service.TurnEvaluationService;
 import com.interviewme.service.VisitorService;
 import com.interviewme.service.chat.ProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatPromptAssembler;
@@ -101,8 +101,10 @@ public final class ContractChat {
         AiProperties ai = new AiProperties();
         this.service = new ChatService(sessionRepo, messages.repository(), profiles, engine, assembler,
                 freeTier, wallet, new BillingProperties(), ai, mock(ApplicationEventPublisher.class),
-                mock(VisitorService.class), new ObjectMapper(), mock(RagAuditService.class),
-                new LlmPricingService(ai));
+                mock(VisitorService.class), new ObjectMapper(), mock(TurnEvaluationService.class),
+                new LlmPricingService(ai),
+                // impl/langfuse — observability off: the contract pins behavior, not traces.
+                com.interviewme.aichat.observability.NoopLlmObservability.INSTANCE);
     }
 
     /** Switches billing to "free tier available" (no coin spent, nothing to refund). */

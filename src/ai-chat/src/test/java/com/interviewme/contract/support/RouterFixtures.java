@@ -6,7 +6,6 @@ import com.interviewme.aichat.event.LlmProviderFailureEvent;
 import com.interviewme.aichat.model.LlmUsageEvent;
 import com.interviewme.aichat.repository.LlmUsageEventRepository;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
-import com.interviewme.aichat.service.LlmPricingService;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.LlmUsageTrackingService;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -102,7 +101,8 @@ public final class RouterFixtures {
         });
         @SuppressWarnings("unchecked")
         ObjectProvider<MeterRegistry> meters = mock(ObjectProvider.class);
-        LlmUsageTrackingService tracking = new LlmUsageTrackingService(repo, new LlmPricingService(props), meters);
+        // impl/langfuse — the ledger no longer prices calls (cost goes to the Langfuse generation).
+        LlmUsageTrackingService tracking = new LlmUsageTrackingService(repo, meters);
 
         List<LlmProviderFailureEvent> failures = new CopyOnWriteArrayList<>();
         LlmClientRegistry registry = new LlmClientRegistry(Map.of(), props);

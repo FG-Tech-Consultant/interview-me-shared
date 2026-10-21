@@ -55,6 +55,9 @@ class ApplicationChatServiceLlmFallbackTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private LocaleResolverService localeResolver;
     @Mock private ChatSessionTokenCapService tokenCapService;
+    /** impl/langfuse — observability off in unit tests (no-op, never null). */
+    @org.mockito.Spy private com.interviewme.aichat.observability.LlmObservability observability =
+        com.interviewme.aichat.observability.NoopLlmObservability.INSTANCE;
 
     @InjectMocks
     private ApplicationChatService service;

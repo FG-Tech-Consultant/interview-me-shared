@@ -40,7 +40,6 @@ import HiringManagerForm from './pages/admin/HiringManagerForm';
 import PublicHiringManagerPage from './pages/PublicHiringManagerPage';
 import AiPromptsPage from './pages/admin/AiPromptsPage';
 import IndexingPage from './pages/admin/IndexingPage';
-import TelemetryPage from './pages/admin/TelemetryPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ApiClientsPage } from './pages/ApiClientsPage';
 import ConsentPage from './pages/oauth2/ConsentPage';
@@ -194,8 +193,8 @@ function App() {
 
               {/* v1.63.0 — ADMIN-only RAG indexing controls. */}
               <Route path="/admin/indexing" element={<RequireAdmin><IndexingPage /></RequireAdmin>} />
-              {/* Spec 049 — LLM telemetry & cost analytics (platform ADMIN only). */}
-              <Route path="/admin/telemetry" element={<RequireAdmin><TelemetryPage /></RequireAdmin>} />
+              {/* impl/langfuse — the Spec 049 /admin/telemetry dashboard is gone: LLM cost,
+                  sessions and traces are read in the Langfuse UI (see docs/langfuse-comparison.md). */}
             </Route>
 
             <Route

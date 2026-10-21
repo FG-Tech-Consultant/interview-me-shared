@@ -10,7 +10,10 @@ import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.service.LlmPricingService;
 import com.interviewme.aichat.service.RagTrace;
 import com.interviewme.aichat.service.TokenEstimator;
-import com.interviewme.aichat.telemetry.LlmUsageContext;
+import com.interviewme.aichat.observability.LlmObservability;
+import com.interviewme.aichat.observability.ObservationLevel;
+import com.interviewme.aichat.observability.ObservedSpan;
+import com.interviewme.aichat.observability.TraceInfo;
 import com.interviewme.aichat.dto.CostEstimate;
 import com.interviewme.aichat.dto.RagTraceDto;
 import com.interviewme.billing.config.BillingProperties;
@@ -68,8 +71,11 @@ public class ChatService {
     private final ApplicationEventPublisher eventPublisher;
     private final VisitorService visitorService;
     private final ObjectMapper objectMapper;
-    private final RagAuditService ragAuditService;
+    /** impl/langfuse — replaces RagAuditService: RAGAS scores go to the Langfuse trace. */
+    private final TurnEvaluationService turnEvaluationService;
     private final LlmPricingService llmPricingService;
+    /** impl/langfuse — the turn trace (retrieval, guardrails, generations, scores). */
+    private final LlmObservability observability;
 
     @Transactional
     public ChatResponse processMessage(String slug, ChatRequest request) {
@@ -91,17 +97,31 @@ public class ChatService {
     }
 
     /**
-     * Spec 049 — telemetry turn scope wrapper. {@link LlmUsageContext} is opened
-     * inside {@code doProcessInternal} (as soon as the session + turn number are
-     * known) and cleared here, so every LLM call the turn makes — RAG side-calls
-     * included — is attributed to this conversation and question, and the
-     * thread-local can never leak into the next request served by this thread.
+     * impl/langfuse — the turn is one Langfuse trace. main opened a {@code LlmUsageContext}
+     * thread-local here so every LLM call of the turn (RAG side-calls included) could be
+     * stamped with session + turn on its {@code llm_usage_event} row; now the open trace
+     * <em>is</em> that context: every router call nests under it as a generation, and the
+     * conversation coordinates are trace attributes (stamped inside, once known).
      */
     private ChatResponse doProcess(String slug, ChatRequest request, Consumer<StageEvent> stageSink) {
-        try {
-            return doProcessInternal(slug, request, stageSink);
-        } finally {
-            LlmUsageContext.clear();
+        try (ObservedSpan turn = observability.startTrace("public-profile-chat",
+                TraceInfo.of("PROFILE", "public-chat"))) {
+            turn.input(request.message())
+                .traceMetadata("test_mode", request.debug() || request.ragStrategy() != null)
+                .traceMetadata("streaming", stageSink != null);
+            try {
+                ChatResponse response = doProcessInternal(slug, request, stageSink);
+                turn.output(response.message())
+                    .traceMetadata("outcome", String.valueOf(response.source()));
+                if (response.source() != ChatResponse.Source.LLM) {
+                    turn.level(ObservationLevel.WARNING, "degraded turn: LLM unavailable");
+                }
+                return response;
+            } catch (RuntimeException e) {
+                // Quota exhausted, rate limit, unknown slug… still visible as a trace.
+                turn.error(e);
+                throw e;
+            }
         }
     }
 
@@ -140,14 +160,18 @@ public class ChatService {
         ChatMessage userMsg = saveMessage(session, ChatMessageRole.USER,
                 request.message(), ChatMessageStatus.DELIVERED);
 
-        // Spec 049 — open the telemetry turn scope now that the question exists.
-        // Counting USER messages right after the save makes the count this turn's
-        // 1-based number. Cleared by the doProcess wrapper's finally block.
-        LlmUsageContext.open(session.getId(), session.getSessionKind(),
-                (int) messageRepository.countBySessionIdAndRole(session.getId(), ChatMessageRole.USER));
-        // Spec 050 — stamp the prompt template revision onto every usage row this turn
-        // writes, so cost/quality shifts can be attributed to a specific prompt.
-        LlmUsageContext.stampPromptHash(promptAssembler.templateHash());
+        // impl/langfuse — conversation coordinates on the turn trace (main: LlmUsageContext
+        // → llm_usage_event.chat_session_id / session_kind / turn_index / prompt_hash).
+        // Session = chat session token, pseudonymised by the exporter. Counting USER
+        // messages right after the save makes the count this turn's 1-based number.
+        observability.current()
+                .session(String.valueOf(session.getSessionToken()))
+                .tenant(tenantId)
+                .traceMetadata("session_kind", session.getSessionKind())
+                .traceMetadata("turn_index",
+                        messageRepository.countBySessionIdAndRole(session.getId(), ChatMessageRole.USER))
+                // Spec 050 — prompt template revision; facet/filter in the Langfuse UI.
+                .traceMetadata("prompt_hash", promptAssembler.templateHash());
 
         // 5b. Log visitor message if visitor token present
         if (request.visitorToken() != null && !request.visitorToken().isBlank()) {
@@ -316,26 +340,36 @@ public class ChatService {
                 estInputTotal, inputEstimated, llm.content());
     }
 
-    /** Spec 043 — resolve visitor id (best-effort) and fire the async audit write. */
+    /**
+     * impl/langfuse — replaces the Spec 043 {@code rag_audit} write. The retrieval trace,
+     * final prompt, tokens and cost are already in the Langfuse trace (spans above); what
+     * is left is (1) linking the visitor as the Langfuse user and (2) RAGAS scoring, which
+     * runs async and posts scores to this trace.
+     */
     private void persistAudit(Long tenantId, Long profileId, Long sessionId, Long chatMessageId,
                               ChatRequest request, RagStrategy strategy, int retrievalMs, int totalMs,
                               String retrievedContext, String answer, RagTrace trace) {
-        Long visitorId = null;
+        ObservedSpan turn = observability.current();
         String token = request.visitorToken();
         if (token != null && !token.isBlank()) {
             try {
-                visitorId = visitorService.findByVisitorToken(token).map(v -> v.getId()).orElse(null);
+                visitorService.findByVisitorToken(token).map(v -> v.getId())
+                        .ifPresent(visitorId -> turn.subject("visitor", visitorId));
             } catch (Exception ignored) {
                 // best-effort linkage only
             }
         }
+        turn.traceMetadata("rag_ref", trace.getRef())
+            .traceMetadata("retrieval_ms", retrievalMs)
+            .traceMetadata("total_ms", totalMs);
+        if (strategy != null) {
+            turn.traceMetadata("requested_strategy", strategy.name());
+        }
         try {
-            ragAuditService.recordAndEvaluate(new RagAuditService.AuditContext(
-                    tenantId, profileId, sessionId, chatMessageId, visitorId,
-                    request.message(), strategy != null ? strategy.name() : null,
-                    retrievalMs, totalMs, retrievedContext, answer), trace);
+            turnEvaluationService.evaluateAsync(new TurnEvaluationService.EvalContext(
+                    tenantId, request.message(), retrievedContext, answer), turn.traceRef());
         } catch (Exception e) {
-            log.warn("Failed to dispatch RAG audit: {}", e.getMessage());
+            log.warn("Failed to dispatch RAG evaluation: {}", e.getMessage());
         }
     }
 

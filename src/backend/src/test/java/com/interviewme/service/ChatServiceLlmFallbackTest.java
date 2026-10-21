@@ -62,6 +62,9 @@ class ChatServiceLlmFallbackTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private VisitorService visitorService;
     @Mock private ObjectMapper objectMapper;
+    /** impl/langfuse — observability off in unit tests (no-op, never null). */
+    @org.mockito.Spy private com.interviewme.aichat.observability.LlmObservability observability =
+        com.interviewme.aichat.observability.NoopLlmObservability.INSTANCE;
 
     @InjectMocks
     private ChatService service;

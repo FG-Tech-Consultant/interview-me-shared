@@ -21,8 +21,7 @@
     "hiringManagers": "Hiring Managers",
     "aiPrompts": "AI Prompts",
     "companyProfile": "Company",
-    "apiClients": "API clients",
-    "telemetry": "LLM Telemetry"
+    "apiClients": "API clients"
   },
   "buttons": {
     "save": "Save",

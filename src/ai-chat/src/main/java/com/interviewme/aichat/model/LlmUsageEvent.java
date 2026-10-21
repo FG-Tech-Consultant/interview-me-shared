@@ -72,6 +72,11 @@ public class LlmUsageEvent {
     @Column(name = "latency_ms")
     private Integer latencyMs;
 
+    // impl/langfuse — the Spec 049/050 columns below (conversation coordinates, cost
+    // snapshot, prompt hash) are no longer written: that analytics moved to Langfuse
+    // traces. They stay mapped so historical rows remain readable; inserts get the
+    // @PrePersist / DB defaults (0 cost, priced=false, NULL scope).
+
     /**
      * Spec 049 — conversation this call belongs to, or null for non-conversational
      * kinds (job description generation, salary suggestion, LinkedIn draft...).

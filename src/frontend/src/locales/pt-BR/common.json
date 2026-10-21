@@ -21,8 +21,7 @@
     "hiringManagers": "Gestores",
     "aiPrompts": "Prompts de IA",
     "companyProfile": "Empresa",
-    "apiClients": "Clientes de API",
-    "telemetry": "Telemetria LLM"
+    "apiClients": "Clientes de API"
   },
   "buttons": {
     "save": "Salvar",

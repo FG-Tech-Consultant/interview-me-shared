@@ -40,7 +40,7 @@ public class MultiQueryExpander {
         queries.add(originalQuery);
 
         try {
-            var result = llmRouter.completeWithRequest(tenantId,
+            var result = llmRouter.completeWithRequestAudited(tenantId, null, "RAG_MULTI_QUERY", null, null,
                 SYSTEM_PROMPT,
                 List.of(new LlmChatMessage("user", "Query: " + originalQuery)));
 

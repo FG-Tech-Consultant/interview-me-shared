@@ -38,6 +38,16 @@ dependencies {
     // the whole actuator into a plain library module. Version from the Boot BOM.
     implementation("io.micrometer:micrometer-core")
 
+    // impl/langfuse — LLM traces exported over OTLP/HTTP to Langfuse (/api/public/otel).
+    // Plain OTel SDK, versions from the Boot BOM (opentelemetry 1.49.0). No agent, no
+    // global registration (see LangfuseConfiguration). The JDK HttpClient sender replaces
+    // the default OkHttp one, so no okhttp/kotlin-stdlib lands on the classpath.
+    implementation("io.opentelemetry:opentelemetry-sdk")
+    implementation("io.opentelemetry:opentelemetry-exporter-otlp") {
+        exclude(group = "io.opentelemetry", module = "opentelemetry-exporter-sender-okhttp")
+    }
+    implementation("io.opentelemetry:opentelemetry-exporter-sender-jdk")
+
     // Hypersistence Utils for JSONB/pgvector support
     implementation("io.hypersistence:hypersistence-utils-hibernate-63:3.7.0")
 
@@ -53,6 +63,8 @@ dependencies {
 
     // Spec 037 — unit tests for FakeLlmClient + FakeLlmHolder + FakeLlmBehavior
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    // impl/langfuse — InMemorySpanExporter for asserting the exported span tree.
+    testImplementation("io.opentelemetry:opentelemetry-sdk-testing")
     // Spec 048 — align the launcher with the jupiter engine (5.12/1.12); without
     // this Gradle's bundled launcher mismatches and discovery fails with
     // "OutputDirectoryProvider not available".

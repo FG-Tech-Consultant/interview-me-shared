@@ -12,17 +12,25 @@ import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.event.LlmProviderFailureEvent;
 import com.interviewme.aichat.exception.LlmUnavailableException;
+import com.interviewme.aichat.observability.GenerationInfo;
+import com.interviewme.aichat.observability.LlmObservability;
+import com.interviewme.aichat.observability.NoopLlmObservability;
+import com.interviewme.aichat.observability.ObservationLevel;
+import com.interviewme.aichat.observability.ObservedSpan;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
 import com.interviewme.aichat.resilience.LlmErrorClassifier;
 import com.interviewme.aichat.testharness.FakeLlmClient;
 import com.interviewme.aichat.testharness.FakeLlmHolder;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -37,6 +45,13 @@ public class LlmRouterService {
     private final AiProperties aiProperties;
     private final LlmUsageTrackingService usageTrackingService;
     private final ApplicationEventPublisher eventPublisher;
+
+    /**
+     * impl/langfuse — one generation per provider attempt, nested under whatever trace is
+     * current (the chat turn, the RAG retrieval span, the async evaluator). No-op when
+     * Langfuse is disabled.
+     */
+    private final LlmObservability observability;
 
     /** Spec 053 C-006 — builds the per-call BYOK client from a neutral {@link ByokModelSpec}. */
     private final ByokLlmClientFactory byokClientFactory = new ByokLlmClientFactory();
@@ -56,13 +71,27 @@ public class LlmRouterService {
     private final Semaphore llmGate;
     private final long llmGateTimeoutMs;
 
+    /** Test/legacy constructor — observability off. */
     public LlmRouterService(LlmClientRegistry registry,
                             AiProperties aiProperties,
                             LlmUsageTrackingService usageTrackingService,
                             ApplicationEventPublisher eventPublisher,
+                            int maxConcurrent,
+                            long gateTimeoutMs) {
+        this(registry, aiProperties, usageTrackingService, eventPublisher,
+            NoopLlmObservability.INSTANCE, maxConcurrent, gateTimeoutMs);
+    }
+
+    @Autowired
+    public LlmRouterService(LlmClientRegistry registry,
+                            AiProperties aiProperties,
+                            LlmUsageTrackingService usageTrackingService,
+                            ApplicationEventPublisher eventPublisher,
+                            LlmObservability observability,
                             @Value("${interviewme.llm.max-concurrent:8}") int maxConcurrent,
                             @Value("${interviewme.llm.gate-timeout-ms:45000}") long gateTimeoutMs) {
         this.registry = registry;
+        this.observability = observability;
         this.aiProperties = aiProperties;
         this.usageTrackingService = usageTrackingService;
         this.eventPublisher = eventPublisher;
@@ -80,10 +109,16 @@ public class LlmRouterService {
      * is TERMINAL — the gate is global across providers, so failing over would
      * only double the wait under load.
      */
-    private LlmResponse completeThroughGate(LlmClient client, LlmRequest request) {
+    private LlmResponse completeThroughGate(LlmClient client, LlmRequest request, ObservedSpan generation) {
         boolean acquired = false;
         try {
+            long waitStart = System.nanoTime();
+            int queued = llmGate.getQueueLength();
             acquired = llmGate.tryAcquire(llmGateTimeoutMs, TimeUnit.MILLISECONDS);
+            // impl/langfuse — gate wait is part of the latency the visitor feels but not
+            // of the provider's; main only ever logged it on timeout.
+            generation.metadata("gate_wait_ms", (System.nanoTime() - waitStart) / 1_000_000);
+            generation.metadata("gate_queue_length", queued);
             if (!acquired) {
                 log.warn("LLM concurrency gate timeout after {}ms (queued={})",
                     llmGateTimeoutMs, llmGate.getQueueLength());
@@ -190,7 +225,8 @@ public class LlmRouterService {
             LlmClient client = registry.get(provider);
             lastProvider = provider;
             try {
-                return invoke(client, tenantId, userId, requestKind, modelOverride, systemPrompt, history, LlmSource.PLATFORM_PROXY);
+                return invoke(client, tenantId, userId, requestKind, modelOverride, systemPrompt, history,
+                    LlmSource.PLATFORM_PROXY, i + 1);
             } catch (LlmUnavailableException gateOrConfig) {
                 // Gate timeout / interrupt: global capacity, not a provider fault — terminal.
                 throw gateOrConfig;
@@ -201,11 +237,33 @@ public class LlmRouterService {
                 log.error("LLM provider failed provider={} category={} attempt={}/{} willFailover={} error={}",
                     provider, category, i + 1, attempts, !isLastAttempt, e.getMessage());
                 publishFailureUnlessSynthetic(provider, client.getModel(), category, e.getMessage(), isLastAttempt);
+                if (!isLastAttempt) {
+                    // impl/langfuse — the failover hop is a first-class event in the trace,
+                    // between the failed generation and the next attempt.
+                    observability.event("llm.failover", ObservationLevel.WARNING,
+                        provider + " failed (" + category + "), trying " + attemptOrder.get(i + 1),
+                        failoverMetadata(provider, attemptOrder.get(i + 1), category, i + 1, attempts));
+                }
             }
         }
+        observability.event("llm.all_candidates_failed", ObservationLevel.ERROR,
+            "all " + attempts + " LLM candidates failed",
+            failoverMetadata(lastProvider, null, lastError != null ? LlmErrorClassifier.classify(lastError) : null,
+                attempts, attempts));
         log.error("All LLM candidates failed order={} lastProvider={} lastError={}",
             attemptOrder, lastProvider, lastError != null ? lastError.getMessage() : null);
         throw new LlmUnavailableException("AI service temporarily unavailable", lastError);
+    }
+
+    private static Map<String, Object> failoverMetadata(String from, String to, LlmErrorCategory category,
+                                                        int attempt, int attempts) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("from_provider", from);
+        if (to != null) m.put("to_provider", to);
+        if (category != null) m.put("error_category", category.name());
+        m.put("attempt", attempt);
+        m.put("attempts", attempts);
+        return m;
     }
 
     /** Candidate provider names, validated against the registry. Routing off → default provider only. */
@@ -291,7 +349,7 @@ public class LlmRouterService {
                                               String modelOverride, String systemPrompt, List<LlmChatMessage> history,
                                               LlmSource source) {
         try {
-            return invoke(client, tenantId, userId, requestKind, modelOverride, systemPrompt, history, source);
+            return invoke(client, tenantId, userId, requestKind, modelOverride, systemPrompt, history, source, 1);
         } catch (LlmUnavailableException e) {
             throw e;
         } catch (Exception e) {
@@ -323,7 +381,7 @@ public class LlmRouterService {
      */
     private LlmCompletionResult invoke(LlmClient client, Long tenantId, Long userId, String requestKind,
                                        String modelOverride, String systemPrompt, List<LlmChatMessage> history,
-                                       LlmSource source) {
+                                       LlmSource source, int attempt) {
         String effectiveRequestKind = requestKind != null ? requestKind : DEFAULT_REQUEST_KIND;
 
         LlmRequest request = new LlmRequest(
@@ -342,6 +400,11 @@ public class LlmRouterService {
             client.getProvider(), effectiveModel, tenantId, userId, effectiveRequestKind, source);
 
         long start = System.currentTimeMillis();
+        ObservedSpan generation = observability.startGeneration(
+            "llm." + effectiveRequestKind.toLowerCase(java.util.Locale.ROOT),
+            new GenerationInfo(effectiveRequestKind, client.getProvider(), effectiveModel, source.name(),
+                tenantId, userId, attempt, request.maxTokens(), request.temperature()));
+        generation.input(chatMl(systemPrompt, history));
         try {
             // Spec 037 — chaos-via-flag decorator hook. When the X-Test-Llm-Behavior
             // header populated FakeLlmHolder for this request thread, synthesize the
@@ -358,8 +421,9 @@ public class LlmRouterService {
                     fake.behavior(), client.getProvider(), effectiveModel);
                 response = FakeLlmClient.synthesize(fake.behavior(), fake.slowMs(),
                     client.getProvider(), effectiveModel);
+                generation.metadata("fake_llm_behavior", String.valueOf(fake.behavior()));
             } else {
-                response = completeThroughGate(client, request);
+                response = completeThroughGate(client, request, generation);
             }
             long latency = System.currentTimeMillis() - start;
 
@@ -385,15 +449,36 @@ public class LlmRouterService {
             usageTrackingService.track(tenantId, userId, source, client.getProvider(), effectiveModel,
                 effectiveRequestKind, enrichedResponse, latency);
 
+            generation.usage(enrichedResponse.inputTokens(), enrichedResponse.outputTokens(),
+                    enrichedResponse.totalTokens())
+                .output(enrichedResponse.content());
             return new LlmCompletionResult(request, enrichedResponse, source);
         } catch (LlmUnavailableException e) {
+            generation.error(e);
             throw e;
         } catch (Exception e) {
             long latency = System.currentTimeMillis() - start;
             log.error("LLM call failed provider={} latencyMs={} source={} error={}",
                 client.getProvider(), latency, source, e.getMessage());
+            generation.error(e).metadata("error_category", LlmErrorClassifier.classify(e).name());
             throw e;
+        } finally {
+            generation.close();
         }
+    }
+
+    /** OpenAI-style message list — what Langfuse renders as a chat transcript. */
+    private static List<Map<String, String>> chatMl(String systemPrompt, List<LlmChatMessage> history) {
+        List<Map<String, String>> messages = new ArrayList<>();
+        if (systemPrompt != null) {
+            messages.add(Map.of("role", "system", "content", systemPrompt));
+        }
+        if (history != null) {
+            for (LlmChatMessage m : history) {
+                messages.add(Map.of("role", String.valueOf(m.role()), "content", String.valueOf(m.content())));
+            }
+        }
+        return messages;
     }
 
     /**

@@ -217,7 +217,9 @@ ai:
     # message. Default flow = hybrid RRF fusion + graph, single LLM generation.
     # Test-mode strategies HYBRID_RERANK / HYBRID_GRAPH_RERANK still rerank.
     rerank-enabled: ${AI_RAG_RERANK_ENABLED:false}
-  # Spec 043 — always-on RAG audit + test-mode observability console.
+  # Spec 043 — test-mode observability console + RAGAS switch. impl/langfuse: the
+  # durable rag_audit write is gone (traces live in Langfuse, see `langfuse:` below);
+  # ragas-enabled now decides whether turns are graded and scored in Langfuse.
   audit:
     enabled: ${AI_AUDIT_ENABLED:true}
     ragas-enabled: ${AI_AUDIT_RAGAS_ENABLED:true}
@@ -371,3 +373,26 @@ alerts:
     cooldown-minutes: ${AI_ALERT_COOLDOWN_MINUTES:30}
   credits:
     cooldown-minutes: ${CREDITS_ALERT_COOLDOWN_MINUTES:60}
+
+# impl/langfuse — LLM traces, generations, RAG/guardrail spans and RAGAS scores exported
+# to Langfuse over OTLP/HTTP (<host>/api/public/otel). DISABLED by default: with
+# enabled=false nothing is created and every call site gets the no-op implementation.
+# Self-hosted stack: src/others/langfuse/ (pinned images, not started by anything here).
+langfuse:
+  enabled: ${LANGFUSE_ENABLED:false}
+  host: ${LANGFUSE_HOST:http://127.0.0.1:3100}
+  public-key: ${LANGFUSE_PUBLIC_KEY:}
+  secret-key: ${LANGFUSE_SECRET_KEY:}
+  environment: ${LANGFUSE_ENVIRONMENT:default}
+  release: ${LANGFUSE_RELEASE:}
+  # NONE | MASKED | FULL — NONE is the only acceptable mode for Langfuse Cloud with
+  # real visitor traffic (third-party personal data, LGPD international transfer).
+  capture-content: ${LANGFUSE_CAPTURE_CONTENT:MASKED}
+  max-content-chars: ${LANGFUSE_MAX_CONTENT_CHARS:32000}
+  # HMAC key for session/visitor/user/tenant pseudonyms (>= 32 chars). Required when
+  # enabled; rotating it orphans forget-me lookups for traces exported before rotation.
+  pseudonym-key: ${LANGFUSE_PSEUDONYM_KEY:}
+  sample-rate: ${LANGFUSE_SAMPLE_RATE:1.0}
+  export-timeout-ms: ${LANGFUSE_EXPORT_TIMEOUT_MS:10000}
+  # Langfuse OSS has no automatic retention (EE feature): nightly API purge instead.
+  retention-days: ${LANGFUSE_RETENTION_DAYS:90}

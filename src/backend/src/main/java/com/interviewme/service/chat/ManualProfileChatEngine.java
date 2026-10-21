@@ -7,18 +7,26 @@ import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.dto.StageEvent;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.history.HistoryWindow;
+import com.interviewme.aichat.observability.LlmObservability;
+import com.interviewme.aichat.observability.NoopLlmObservability;
+import com.interviewme.aichat.observability.ObservationLevel;
+import com.interviewme.aichat.observability.ObservationType;
+import com.interviewme.aichat.observability.ObservedSpan;
 import com.interviewme.aichat.model.ChatMessage;
 import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.RagService;
 import com.interviewme.aichat.service.RagTrace;
+import com.interviewme.service.RagTraceExport;
 import com.interviewme.service.TenantSettingsService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
@@ -43,14 +51,32 @@ public class ManualProfileChatEngine implements ProfileChatEngine {
     private final ChatMessageRepository messageRepository;
     private final AiProperties aiProperties;
     private final ProfileChatPromptAssembler promptAssembler;
+    /**
+     * impl/langfuse — retrieval and rendered guardrails become observations of the turn
+     * trace that {@code ChatService} opened. No-op when Langfuse is disabled.
+     */
+    private final LlmObservability observability;
 
-
+    /** Test/legacy constructor — observability off. */
     public ManualProfileChatEngine(RagService ragService,
                                    LlmRouterService llmRouter,
                                    TenantSettingsService tenantSettingsService,
                                    ChatMessageRepository messageRepository,
                                    AiProperties aiProperties,
                                    ProfileChatPromptAssembler promptAssembler) {
+        this(ragService, llmRouter, tenantSettingsService, messageRepository, aiProperties,
+                promptAssembler, NoopLlmObservability.INSTANCE);
+    }
+
+    @Autowired
+    public ManualProfileChatEngine(RagService ragService,
+                                   LlmRouterService llmRouter,
+                                   TenantSettingsService tenantSettingsService,
+                                   ChatMessageRepository messageRepository,
+                                   AiProperties aiProperties,
+                                   ProfileChatPromptAssembler promptAssembler,
+                                   LlmObservability observability) {
+        this.observability = observability;
         this.ragService = ragService;
         this.llmRouter = llmRouter;
         this.tenantSettingsService = tenantSettingsService;
@@ -68,14 +94,21 @@ public class ManualProfileChatEngine implements ProfileChatEngine {
         // (test-mode selector) picks one pipeline generation.
         String retrievedContext;
         long ragStartNanos = System.nanoTime();
-        try {
-            retrievedContext = turn.ragStrategy() != null
-                    ? ragService.retrieveWithStrategy(tenantId, turn.question(), turn.ragStrategy(), ragTrace, turn.ragOptions())
-                    : ragService.retrieveContext(tenantId, turn.question(), ragTrace, turn.ragOptions());
-        } catch (Exception e) {
-            log.warn("RAG retrieval failed, proceeding without context: {}", e.getMessage());
-            retrievedContext = "No specific information available.";
-            ragTrace.addWarning("retrievalException");
+        // impl/langfuse — retrieval is a RETRIEVER observation; RAG side-calls (multi-query,
+        // HyDE, rerank, compression) nest under it as generations because it is current.
+        try (ObservedSpan retrieval = observability.startObservation("rag.retrieve", ObservationType.RETRIEVER)) {
+            retrieval.input(turn.question());
+            try {
+                retrievedContext = turn.ragStrategy() != null
+                        ? ragService.retrieveWithStrategy(tenantId, turn.question(), turn.ragStrategy(), ragTrace, turn.ragOptions())
+                        : ragService.retrieveContext(tenantId, turn.question(), ragTrace, turn.ragOptions());
+            } catch (Exception e) {
+                log.warn("RAG retrieval failed, proceeding without context: {}", e.getMessage());
+                retrievedContext = "No specific information available.";
+                ragTrace.addWarning("retrievalException");
+                retrieval.error(e);
+            }
+            RagTraceExport.annotate(retrieval, ragTrace);
         }
         // Empty-context fallback — an empty/sentinel CONTEXT ("No specific information
         // available." from RagService, "No relevant information found." from the
@@ -111,7 +144,27 @@ public class ManualProfileChatEngine implements ProfileChatEngine {
 
         // Sandwich defense — platform reminder appended to the last user message of the
         // OUTGOING copy only (nothing stored changes).
-        history = promptAssembler.withTurnReminder(history, disabledGuardrails);
+        List<LlmChatMessage> reinforced = promptAssembler.withTurnReminder(history, disabledGuardrails);
+        boolean sandwichReminder = reinforced != history; // same list back = nothing appended
+        history = reinforced;
+
+        // impl/langfuse — guardrails are prompt text, not a runtime check (Spec 052/053).
+        // What is observable is WHICH rails were rendered: a GUARDRAIL observation records
+        // toggles, the experimental A/B text and the sandwich reminder, so a bypass found
+        // in Langfuse can be tied to the exact rail configuration.
+        boolean hasExperimental = experimental != null && !experimental.isBlank();
+        try (ObservedSpan rails = observability.startObservation("guardrails.prompt", ObservationType.GUARDRAIL)) {
+            rails.metadata("prompt_hash", promptAssembler.templateHash())
+                .metadata("disabled", disabledGuardrails.isEmpty() ? "none" : String.join(",", new TreeSet<>(disabledGuardrails)))
+                .metadata("sandwich_reminder", sandwichReminder)
+                .metadata("experimental", hasExperimental);
+            if (hasExperimental) {
+                rails.input(experimental.strip());
+            }
+            if (!disabledGuardrails.isEmpty() || hasExperimental) {
+                rails.level(ObservationLevel.WARNING, "test mode: guardrail set differs from the visitor path");
+            }
+        }
 
         // 4. Tenant AI provider preferences + LLM call.
         String providerOverride = tenantSettingsService.getAiProvider(tenantId).orElse(null);

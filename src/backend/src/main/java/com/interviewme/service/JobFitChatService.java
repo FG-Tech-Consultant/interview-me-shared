@@ -11,7 +11,9 @@ import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.repository.ChatSessionRepository;
 import com.interviewme.aichat.service.ChatSessionTokenCapService;
 import com.interviewme.aichat.service.LlmRouterService;
-import com.interviewme.aichat.telemetry.LlmUsageContext;
+import com.interviewme.aichat.observability.LlmObservability;
+import com.interviewme.aichat.observability.ObservedSpan;
+import com.interviewme.aichat.observability.TraceInfo;
 import com.interviewme.byok.service.ByokAwareLlmRouter;
 import com.interviewme.dto.job.JobFitChatRequest;
 import com.interviewme.dto.job.JobFitChatResponse;
@@ -53,6 +55,8 @@ public class JobFitChatService {
     private final LocaleResolverService localeResolver;
     /** PM #7 Layer 3 — per-session token cap enforcement. */
     private final ChatSessionTokenCapService tokenCapService;
+    /** impl/langfuse — one trace per fit-chat turn (replaces the LlmUsageContext scope). */
+    private final LlmObservability observability;
 
     /** Public visitor entry point — no calling user, no BYOK. */
     @Transactional
@@ -103,16 +107,22 @@ public class JobFitChatService {
     }
 
     /**
-     * Spec 049 — telemetry turn scope wrapper; see {@code ChatService.doProcess}.
-     * The scope is opened inside once the session + turn number are known, and
-     * cleared here so the thread-local cannot leak across requests.
+     * impl/langfuse — the turn is a Langfuse trace; every LLM call inside it (BYOK or
+     * platform) nests as a generation. Session/tenant/turn are stamped inside, once known.
+     * try-with-resources replaces main's open/clear of the {@code LlmUsageContext} thread-local.
      */
     private JobFitChatResponse chatInternal(String jobSlug, JobFitChatRequest request, Long userId,
                                             String acceptLanguage, boolean immediateScore) {
-        try {
-            return chatInternalScoped(jobSlug, request, userId, acceptLanguage, immediateScore);
-        } finally {
-            LlmUsageContext.clear();
+        try (ObservedSpan turn = observability.startTrace("job-fit-chat", TraceInfo.of("JOB", "job-fit"))) {
+            turn.subject("user", userId).input(request.message());
+            try {
+                JobFitChatResponse response = chatInternalScoped(jobSlug, request, userId, acceptLanguage, immediateScore);
+                turn.output(response.message());
+                return response;
+            } catch (RuntimeException e) {
+                turn.error(e);
+                throw e;
+            }
         }
     }
 
@@ -145,10 +155,14 @@ public class JobFitChatService {
         // 4. Save user message
         saveMessage(session, ChatMessageRole.USER, request.message(), ChatMessageStatus.DELIVERED);
 
-        // Spec 049 — telemetry turn scope: attributes this turn's LLM calls to the
-        // conversation and to its 1-based question number.
-        LlmUsageContext.open(session.getId(), session.getSessionKind(),
-                (int) messageRepository.countBySessionIdAndRole(session.getId(), ChatMessageRole.USER));
+        // impl/langfuse — stamp the conversation coordinates on the turn trace
+        // (main: LlmUsageContext.open → llm_usage_event.chat_session_id/turn_index).
+        observability.current()
+                .session(String.valueOf(session.getSessionToken()))
+                .tenant(tenantId)
+                .traceMetadata("session_kind", session.getSessionKind())
+                .traceMetadata("turn_index",
+                        messageRepository.countBySessionIdAndRole(session.getId(), ChatMessageRole.USER));
 
         // 5. Build conversation history
         List<LlmChatMessage> history = buildHistory(session);

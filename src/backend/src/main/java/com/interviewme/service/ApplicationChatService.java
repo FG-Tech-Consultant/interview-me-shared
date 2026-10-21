@@ -11,7 +11,9 @@ import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.repository.ChatSessionRepository;
 import com.interviewme.aichat.service.ChatSessionTokenCapService;
 import com.interviewme.aichat.service.LlmRouterService;
-import com.interviewme.aichat.telemetry.LlmUsageContext;
+import com.interviewme.aichat.observability.LlmObservability;
+import com.interviewme.aichat.observability.ObservedSpan;
+import com.interviewme.aichat.observability.TraceInfo;
 import com.interviewme.dto.job.ApplicationChatRequest;
 import com.interviewme.dto.job.ApplicationChatResponse;
 import com.interviewme.dto.job.LinkedInUploadResponse;
@@ -63,6 +65,8 @@ public class ApplicationChatService {
     private final LocaleResolverService localeResolver;
     /** PM #7 Layer 3 — per-session token cap enforcement. */
     private final ChatSessionTokenCapService tokenCapService;
+    /** impl/langfuse — one trace per application-chat turn / LinkedIn import. */
+    private final LlmObservability observability;
 
     @Transactional
     public ApplicationChatResponse chat(String jobSlug, ApplicationChatRequest request) {
@@ -79,13 +83,18 @@ public class ApplicationChatService {
      */
     @Transactional
     /**
-     * Spec 049 — telemetry turn scope wrapper; see {@code ChatService.doProcess}.
+     * impl/langfuse — the turn is a Langfuse trace (replaces the LlmUsageContext scope);
+     * see {@code ChatService.doProcess}.
      */
     public ApplicationChatResponse chat(String jobSlug, ApplicationChatRequest request, String acceptLanguage) {
-        try {
-            return chatScoped(jobSlug, request, acceptLanguage);
-        } finally {
-            LlmUsageContext.clear();
+        try (ObservedSpan turn = observability.startTrace("application-chat", TraceInfo.of("JOB", "application"))) {
+            turn.input(request.message());
+            try {
+                return chatScoped(jobSlug, request, acceptLanguage);
+            } catch (RuntimeException e) {
+                turn.error(e);
+                throw e;
+            }
         }
     }
 
@@ -104,10 +113,13 @@ public class ApplicationChatService {
 
         saveMessage(session, ChatMessageRole.USER, request.message(), ChatMessageStatus.DELIVERED);
 
-        // Spec 049 — telemetry turn scope: attributes this turn's LLM calls to the
-        // conversation and to its 1-based question number.
-        LlmUsageContext.open(session.getId(), session.getSessionKind(),
-                (int) messageRepository.countBySessionIdAndRole(session.getId(), ChatMessageRole.USER));
+        // impl/langfuse — conversation coordinates on the turn trace.
+        observability.current()
+                .session(String.valueOf(session.getSessionToken()))
+                .tenant(tenantId)
+                .traceMetadata("session_kind", session.getSessionKind())
+                .traceMetadata("turn_index",
+                        messageRepository.countBySessionIdAndRole(session.getId(), ChatMessageRole.USER));
 
         List<LlmChatMessage> history = buildHistory(session);
         // PM Gap B / Agent A — apply visitor locale to the system prompt.
@@ -234,16 +246,16 @@ public class ApplicationChatService {
                 "Failed to process PDF file");
         }
 
+        // impl/langfuse — the LinkedIn extraction is its own trace, in the same Langfuse
+        // session as the application chat when one exists. The PDF text is the
+        // applicant's personal data: it is exported only under the masking policy.
+        ObservedSpan importTrace = observability.startTrace("application-linkedin-import",
+            TraceInfo.of("JOB", "linkedin-import"));
+        importTrace.tenant(tenantId);
+        if (sessionToken != null) {
+            importTrace.session(String.valueOf(sessionToken));
+        }
         try {
-            // Spec 049 — the LinkedIn extraction call is part of what this
-            // application conversation costs, so attribute it to the session at the
-            // current turn. Best-effort: an upload before any session exists simply
-            // leaves the scope unopened. Cleared in the outer finally below.
-            if (sessionToken != null) {
-                sessionRepository.findBySessionToken(sessionToken).ifPresent(sess ->
-                    LlmUsageContext.open(sess.getId(), sess.getSessionKind(),
-                        (int) messageRepository.countBySessionIdAndRole(sess.getId(), ChatMessageRole.USER)));
-            }
 
             // Parse PDF
             Map<ProfileSection, String> sections = linkedInPdfParser.parse(tempFile);
@@ -315,8 +327,7 @@ public class ApplicationChatService {
                 "LinkedIn profile imported. Please provide your email to complete the application.");
 
         } finally {
-            // Spec 049 — close the telemetry turn scope opened for the extraction call.
-            LlmUsageContext.clear();
+            importTrace.close();
             try {
                 Files.deleteIfExists(tempFile);
             } catch (IOException ignored) {

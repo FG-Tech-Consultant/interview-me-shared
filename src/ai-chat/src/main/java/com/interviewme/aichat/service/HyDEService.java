@@ -56,7 +56,7 @@ public class HyDEService {
 
         try {
             // 1. Generate hypothetical document
-            var result = llmRouter.completeWithRequest(tenantId,
+            var result = llmRouter.completeWithRequestAudited(tenantId, null, "RAG_HYDE", null, null,
                 SYSTEM_PROMPT,
                 List.of(new LlmChatMessage("user", query)));
 

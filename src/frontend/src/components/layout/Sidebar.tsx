@@ -23,7 +23,6 @@ import FileUploadIcon from '@mui/icons-material/FileUpload';
 import PeopleIcon from '@mui/icons-material/People';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
-import InsightsIcon from '@mui/icons-material/Insights';
 import BadgeIcon from '@mui/icons-material/Badge';
 import PsychologyAltIcon from '@mui/icons-material/PsychologyAlt';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -84,9 +83,8 @@ const adminNavItem: NavItem = { labelKey: 'nav.admin', path: '/admin', icon: <Ad
 // crosses tenants); the route is RequireAdmin-gated and the API is ADMIN-only.
 const indexingNavItem: NavItem = { labelKey: 'nav.indexing', path: '/admin/indexing', icon: <ManageSearchIcon />, requireRole: 'ADMIN' };
 
-// Spec 049 — LLM telemetry & cost analytics. Platform-ADMIN only: the dashboard
-// can roll up across tenants and exposes cost estimates.
-const telemetryNavItem: NavItem = { labelKey: 'nav.telemetry', path: '/admin/telemetry', icon: <InsightsIcon />, requireRole: 'ADMIN' };
+// impl/langfuse — the Spec 049 telemetry nav item was removed with its page; LLM
+// telemetry lives in the Langfuse UI.
 
 /**
  * Company-side nav. Items tagged requireRole='COMPANY_ADMIN' map to
@@ -151,7 +149,7 @@ export default function Sidebar({ open, onToggle, mobileOpen, onMobileClose }: S
     currentUser?.role === 'COMPANY_ADMIN'
       ? companyNavItems
       : currentUser?.role === 'ADMIN'
-        ? [...baseNavItems, adminNavItem, indexingNavItem, telemetryNavItem]
+        ? [...baseNavItems, adminNavItem, indexingNavItem]
         : baseNavItems;
 
   // Fail-closed role filter — hides admin-tagged items while the role

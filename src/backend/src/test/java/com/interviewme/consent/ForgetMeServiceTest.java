@@ -37,6 +37,10 @@ class ForgetMeServiceTest {
     @Mock
     private ConsentAuditService consentAuditService;
 
+    /** impl/langfuse — trace erasure port (Langfuse); verified, never executed here. */
+    @Mock
+    private com.interviewme.aichat.observability.ObservabilityErasure observabilityErasure;
+
     @InjectMocks
     private ForgetMeService forgetMeService;
 
@@ -225,5 +229,27 @@ class ForgetMeServiceTest {
 
         assertThat(result.nothingToDelete()).isFalse();
         verify(consentAuditService).recordForgetMeProof(eq("en"), any());
+    }
+
+    // ---------------------------------------------------------------- impl/langfuse
+
+    @Test
+    void forgetAnon_alsoErasesTheSessionsAndVisitorTracesInLangfuse() {
+        when(forgetMeRepository.findVisitorIdsByToken("vtok")).thenReturn(List.of(9L));
+
+        forgetMeService.forgetAnon(List.of(TOKEN), List.of("vtok"), "pt-BR", null, null);
+
+        verify(observabilityErasure).eraseChatSessions(List.of(TOKEN));
+        verify(observabilityErasure).eraseSubjects("visitor", List.of(9L));
+    }
+
+    @Test
+    void forgetLoggedUser_alsoErasesTheUsersTracesInLangfuse() {
+        when(forgetMeRepository.findVisitorIdsByContactEmail("user@example.com")).thenReturn(List.of());
+
+        forgetMeService.forgetLoggedUser(11L, "user@example.com", null, "en", null, null);
+
+        verify(observabilityErasure).eraseSubjects("user", List.of(11L));
+        verify(observabilityErasure, never()).eraseChatSessions(anyList());
     }
 }

@@ -1,5 +1,6 @@
 package com.interviewme.consent;
 
+import com.interviewme.aichat.observability.ObservabilityErasure;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,12 @@ public class ForgetMeService {
     private final ForgetMeRepository forgetMeRepository;
     private final ConsentRecordRepository consentRecordRepository;
     private final ConsentAuditService consentAuditService;
+    /**
+     * impl/langfuse — traces exported to Langfuse are part of the subject's footprint too.
+     * Best-effort and async (the DB deletion above stays the authoritative, transactional
+     * part); no-op when Langfuse is disabled.
+     */
+    private final ObservabilityErasure observabilityErasure;
 
     /**
      * Anonymous-subject deletion by browser-held tokens.
@@ -62,6 +69,7 @@ public class ForgetMeService {
             // subquery resolves session ids through chat_session.
             ragAudits = forgetMeRepository.deleteRagAuditBySessionTokens(uuidTokens);
             chatSessions = forgetMeRepository.deleteChatSessionsBySessionTokens(uuidTokens);
+            observabilityErasure.eraseChatSessions(uuidTokens.stream().map(UUID::toString).toList());
         }
         if (!rawTokens.isEmpty()) {
             // visitor_session/job_posting_visit key their tokens as text
@@ -113,6 +121,7 @@ public class ForgetMeService {
             // Spec 050 — MUST precede the chat_session delete (see repository javadoc).
             ragAudits = forgetMeRepository.deleteRagAuditBySessionTokens(uuidTokens);
             chatSessions = forgetMeRepository.deleteChatSessionsBySessionTokens(uuidTokens);
+            observabilityErasure.eraseChatSessions(uuidTokens.stream().map(UUID::toString).toList());
         }
         if (!rawTokens.isEmpty()) {
             forgetMeRepository.deleteVisitorChatLogsBySessionTokens(rawTokens);
@@ -126,6 +135,7 @@ public class ForgetMeService {
         int visitors = purged.visitors();
         ragAudits += purged.ragAudits();
         consents += consentRecordRepository.anonymizeByUserId(userId);
+        observabilityErasure.eraseSubjects("user", List.of(userId));
 
         ForgetMeResult result = new ForgetMeResult(
             chatSessions, chatMessages, leads, visitors, visits, consents, ragAudits);
@@ -143,6 +153,7 @@ public class ForgetMeService {
             return VisitorPurge.NONE;
         }
         forgetMeRepository.deleteVisitorChatLogsByVisitorIds(visitorIds);
+        observabilityErasure.eraseSubjects("visitor", visitorIds);
         forgetMeRepository.deleteVisitorSessionsByVisitorIds(visitorIds);
         // Spec 050 — identify-flow audit rows carry the same conversation content.
         int ragAudits = forgetMeRepository.deleteRagAuditByVisitorIds(visitorIds);

@@ -47,7 +47,7 @@ public class ContextualCompressionService {
         try {
             String userPrompt = "Query: " + query + "\n\nDocuments:\n" + retrievedContext;
 
-            var result = llmRouter.completeWithRequest(tenantId,
+            var result = llmRouter.completeWithRequestAudited(tenantId, null, "RAG_COMPRESSION", null, null,
                 SYSTEM_PROMPT,
                 List.of(new LlmChatMessage("user", userPrompt)));
 

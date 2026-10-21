@@ -57,6 +57,9 @@ class ChatServiceTest {
     @Mock private BillingProperties billingProperties;
     @Mock private AiProperties aiProperties;
     @Mock private ApplicationEventPublisher eventPublisher;
+    /** impl/langfuse — observability off in unit tests (no-op, never null). */
+    @org.mockito.Spy private com.interviewme.aichat.observability.LlmObservability observability =
+        com.interviewme.aichat.observability.NoopLlmObservability.INSTANCE;
 
     @InjectMocks
     private ChatService chatService;

@@ -91,7 +91,7 @@ public class ReRankingService {
         prompt.append("Respond with ONLY the scores in format: [index]: score\n");
         prompt.append("Example: [0]: 8.5\n[1]: 3.2\n");
 
-        var result = llmRouter.completeWithRequest(tenantId, providerOverride, null,
+        var result = llmRouter.completeWithRequestAudited(tenantId, null, "RAG_RERANK", providerOverride, null,
             "You are a relevance scoring system. Output only scores, nothing else.",
             List.of(new LlmChatMessage("user", prompt.toString())));
 

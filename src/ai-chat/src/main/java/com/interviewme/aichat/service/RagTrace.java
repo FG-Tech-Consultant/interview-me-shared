@@ -80,6 +80,7 @@ public class RagTrace {
     private boolean truncated;
 
     public void setRef(String ref) { this.ref = ref; }
+    public String getRef() { return ref; }
     public void setStrategy(String s) { if (s != null) this.strategy = s; }
     public void setResolvedPath(String p) { this.resolvedPath = p; }
     public void markFallback(String reason) { this.fallbackUsed = true; this.fallbackReason = reason; }
