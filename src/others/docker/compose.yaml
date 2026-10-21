@@ -75,6 +75,17 @@ services:
       - AI_CLIENT_CONNECT_TIMEOUT_MS=${IM_AI_CLIENT_CONNECT_TIMEOUT_MS:-5000}
       - AI_CLIENT_READ_TIMEOUT_MS=${IM_AI_CLIENT_READ_TIMEOUT_MS:-120000}
       - ALERT_ADMIN_EMAIL=${IM_ALERT_ADMIN_EMAIL:-}
+      # impl/langfuse — LLM trace export (OFF unless IM_LANGFUSE_ENABLED=true). Stack:
+      # src/others/langfuse/. The app container must be able to reach the Langfuse web
+      # port (3100 on the Docker host by default); allow it in your host firewall if needed.
+      - LANGFUSE_ENABLED=${IM_LANGFUSE_ENABLED:-false}
+      - LANGFUSE_HOST=${IM_LANGFUSE_HOST:-http://host.docker.internal:3100}
+      - LANGFUSE_PUBLIC_KEY=${IM_LANGFUSE_PUBLIC_KEY:-}
+      - LANGFUSE_SECRET_KEY=${IM_LANGFUSE_SECRET_KEY:-}
+      - LANGFUSE_PSEUDONYM_KEY=${IM_LANGFUSE_PSEUDONYM_KEY:-}
+      - LANGFUSE_CAPTURE_CONTENT=${IM_LANGFUSE_CAPTURE_CONTENT:-MASKED}
+      - LANGFUSE_ENVIRONMENT=${IM_LANGFUSE_ENVIRONMENT:-dev}
+      - LANGFUSE_RELEASE=${IM_APP_VERSION:-}
       - BILLING_UNLIMITED_TENANTS=${IM_BILLING_UNLIMITED_TENANTS:-}
       - INTERVIEWME_OAUTH2_ISSUER=${INTERVIEWME_OAUTH2_ISSUER:-https://dev-apps.fhgomes.com/interviewme-app}
       - OAUTH2_JWK_MASTER_KEY_B64=${OAUTH2_JWK_MASTER_KEY_B64}
