@@ -4,7 +4,7 @@ Workspace-level guidance for any AI coding agent working on the Interview Me pla
 
 > **New here? Start at [`docs/ai/README.md`](docs/ai/README.md)** — the provider-neutral routing hub. It points you to the right doc + [golden example file](docs/ai/golden-examples.md) for your task, and to [verified, labeled commands](docs/ai/verified-commands.md) for your build/test/lint feedback loop. This `AGENTS.md` remains the canonical home for the hard rules below.
 
-> **Branch model:** `main` is the manual reference implementation (hand-rolled AI plumbing); verify the current branch with `git branch --show-current`. See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+> **This branch: `impl/langfuse`** — `main` plus a Langfuse observability variant: the AI plumbing is `main`'s, while LLM traces, the RAG audit and cost analytics go to Langfuse over OpenTelemetry (export off by default). Not one of the three parity branches below; the comparison with `main` is in [`docs/langfuse-comparison.md`](docs/langfuse-comparison.md). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
 
 ## Codex and other agent runtimes
 
