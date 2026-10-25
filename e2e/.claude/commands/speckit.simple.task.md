@@ -3,7 +3,7 @@ description: Simplified workflow for simple tasks - combines specify, plan, task
 handoffs:
   - label: Full Workflow
     agent: speckit.specify
-    prompt: For complex features, use the full workflow starting with /speckit.specify
+    prompt: For complex features, use the full workflow starting with /speckit-specify
 ---
 
 ## User Input
@@ -46,8 +46,10 @@ This is a **simplified, streamlined workflow** for simple tasks that don't requi
 
 3. **Create feature structure**:
    ```bash
-   .specify/scripts/bash/create-new-feature.sh --json "$ARGUMENTS" --number N+1 --short-name "your-short-name" --skip-branch "Task description"
+   .specify/scripts/bash/create-new-feature.sh --json "$ARGUMENTS" --number N+1 --short-name "your-short-name" "Task description"
    ```
+
+   Then persist the feature directory (the directory containing SPEC_FILE, relative to the repo root, e.g. `specs/012-my-task`) to `.specify/feature.json` as `{"feature_directory": "specs/012-my-task"}` — Spec Kit >= 1.0 uses this file (not the git branch) to locate the feature for `/speckit-plan`, `/speckit-tasks` and `/speckit-implement`.
 
    Parse JSON output for SPEC_FILE, FEATURE_DIR paths.
 
@@ -177,10 +179,10 @@ If you encounter ANY of these, **STOP** and recommend using full workflow:
 In these cases, tell user:
 ```text
 This task requires more extensive planning. Please use:
-1. /speckit.specify - for detailed requirements
-2. /speckit.plan - for technical design
-3. /speckit.tasks - for task breakdown
-4. /speckit.implement - for execution
+1. /speckit-specify - for detailed requirements
+2. /speckit-plan - for technical design
+3. /speckit-tasks - for task breakdown
+4. /speckit-implement - for execution
 ```
 
 ### Task Checklist Format

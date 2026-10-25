@@ -21,7 +21,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Outline
 
-This command combines the `/speckit.plan` and `/speckit.tasks` workflows into a single execution to streamline feature development. It generates both the technical design (plan.md) and the actionable task breakdown (tasks.md) from the feature specification.
+This command combines the `/speckit-plan` and `/speckit-tasks` workflows into a single execution to streamline feature development. It generates both the technical design (plan.md) and the actionable task breakdown (tasks.md) from the feature specification.
 
 **Workflow:**
 1. Setup and load feature context
@@ -241,7 +241,7 @@ Next Steps:
 1. Review plan.md for architectural soundness
 2. Review tasks.md for completeness
 3. Create git branch if needed (user handles branching)
-4. Run /speckit.implement to execute tasks (or implement manually)
+4. Run /speckit-implement to execute tasks (or implement manually)
 5. Commit and push when ready (user handles git operations)
 ```
 
@@ -250,12 +250,12 @@ Next Steps:
 ## Key Differences from Individual Commands
 
 ### Advantages of /speckit.design:
-1. **Single execution** - No need to run /speckit.plan then /speckit.tasks
+1. **Single execution** - No need to run /speckit-plan then /speckit-tasks
 2. **Automatic consistency** - Tasks derived directly from plan phases
 3. **Faster workflow** - Saves time by generating both in one pass
 4. **Guaranteed alignment** - Plan and tasks created together, no drift
 
-### When to use /speckit.plan + /speckit.tasks separately:
+### When to use /speckit-plan + /speckit-tasks separately:
 - You want to **review the plan** before generating tasks
 - You need to **modify the plan** before task breakdown
 - You prefer **explicit control** over each workflow step
@@ -273,7 +273,7 @@ Next Steps:
 **If spec.md missing or incomplete:**
 - STOP execution
 - Report missing sections
-- Suggest running `/speckit.specify` first
+- Suggest running `/speckit-specify` first
 
 **If constitutional violations detected:**
 - Mark Overall Compliance as FAILED
@@ -283,7 +283,7 @@ Next Steps:
 **If task generation fails:**
 - Write plan.md successfully
 - Report task generation error
-- Suggest running `/speckit.tasks` manually
+- Suggest running `/speckit-tasks` manually
 
 ---
 
