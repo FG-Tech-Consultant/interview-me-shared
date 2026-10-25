@@ -1,447 +1,113 @@
-# Implementation Plan: [FEATURE_NAME]
+# Implementation Plan: [FEATURE]
 
-**Feature ID:** [FEATURE_ID]
-**Status:** Draft | Design Complete | In Progress | Completed
-**Created:** [YYYY-MM-DD]
-**Last Updated:** [YYYY-MM-DD]
-**Version:** 1.0.0
+**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
 
----
+**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
 
-## Executive Summary
+**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
-[2-3 paragraph overview of the implementation approach, key design decisions, and deliverables]
+## Summary
 
-**Key Deliverables:**
-- [Deliverable 1: Brief description]
-- [Deliverable 2: Brief description]
-- [Deliverable 3: Brief description]
+[Extract from feature spec: primary requirement + technical approach from research]
 
-**Timeline:** [X days/weeks]
-**Complexity:** Low | Medium | High | Critical
+## Technical Context
 
----
+<!--
+  ACTION REQUIRED: Replace the content in this section with the technical details
+  for the project. The structure here is presented in advisory capacity to guide
+  the iteration process.
+-->
+
+**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+
+**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+
+**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+
+**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+
+**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+
+**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+
+**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+
+**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
+
+**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
 ## Constitution Check
 
-### Applicable Principles Validation
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-**✅ Principle 1: Simplicity First**
-- **Alignment:** [How this design maintains simplicity]
-- **Evidence:** [Specific design choices demonstrating simplicity]
-- **Gate:** PASSED | FAILED | N/A
+[Gates determined based on constitution file]
 
-**✅ Principle 2: Containerization as First-Class Citizen**
-- **Alignment:** [How this design supports containerization]
-- **Evidence:** [Docker compatibility measures]
-- **Gate:** PASSED | FAILED | N/A
+## Project Structure
 
-**✅ Principle 3: Modern Java Standards**
-- **Alignment:** [Java 21 features utilized]
-- **Evidence:** [Specific language features, Spring Boot 4.x usage]
-- **Gate:** PASSED | FAILED | N/A
+### Documentation (this feature)
 
-**✅ Principle 4: Data Sovereignty and Persistence**
-- **Alignment:** [Embedded database usage, data persistence strategy]
-- **Evidence:** [Database choices, volume mounts]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 5: Browser Automation Reliability**
-- **Alignment:** [Selenium robustness measures if applicable]
-- **Evidence:** [Retry logic, error handling, explicit waits]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 6: Observability and Debugging**
-- **Alignment:** [Logging, monitoring, debugging capabilities]
-- **Evidence:** [Structured logging, metrics, screenshots]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 7: Security and Credential Management**
-- **Alignment:** [Security measures for credentials/sensitive data]
-- **Evidence:** [Encryption, secure storage, no plaintext logging]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 8: Reference Implementation Compatibility**
-- **Alignment:** [How design references TravianBotSharp if applicable]
-- **Evidence:** [Adapted patterns, improvements over reference]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 9: Full-Stack Modularity and Separation of Concerns**
-- **Alignment:** [Component decomposition across layers]
-- **Evidence:** [Service breakdown, module organization, line count limits]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 10: Database Schema Evolution**
-- **Alignment:** [Liquibase migration strategy]
-- **Evidence:** [Changeset numbering, rollback support, schema versioning]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 11: Action Queue and Task Scheduling Patterns**
-- **Alignment:** [Action queue usage, sleep/wake patterns, duplicate prevention]
-- **Evidence:** [ActionOrchestrationService usage, handler implementation]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 12: Piggybacking Pattern for Efficient Data Synchronization**
-- **Alignment:** [Opportunistic state updates during page visits]
-- **Evidence:** [Piggybacking methods implementation, per-server-village scoping]
-- **Gate:** PASSED | FAILED | N/A
-
-**✅ Principle 13: Event-Driven Architecture and Multi-Threading**
-- **Alignment:** [Event-driven patterns, multi-threaded GET actions, single-threaded WRITE queue]
-- **Evidence:** [Virtual threads usage, domain events, action queue discipline]
-- **Gate:** PASSED | FAILED | N/A
-
-### Overall Constitution Compliance: ✅ PASSED | ❌ FAILED
-
-[Summary of compliance status and any exceptions/waivers]
-
----
-
-## Technical Architecture
-
-### Component Diagram
-
-```
-[ASCII diagram showing the three-layer architecture]
-
-┌─────────────────────────────────────────────────────────────┐
-│                     User's Browser                           │
-│              (HTML/CSS/JavaScript Frontend)                  │
-└───────────────────────┬─────────────────────────────────────┘
-                        │ HTTP/REST API
-                        │
-┌───────────────────────▼─────────────────────────────────────┐
-│                   Spring Boot Backend                        │
-│  ┌──────────────────────────────────────────────────────┐  │
-│  │  Controllers (REST Endpoints)                         │  │
-│  │  - [ControllerName]                                  │  │
-│  └────────────────────┬─────────────────────────────────┘  │
-│                       │                                      │
-│  ┌────────────────────▼─────────────────────────────────┐  │
-│  │  Business Logic Services                              │  │
-│  │  - [ServiceName]: [Responsibility]                   │  │
-│  └────────────────────┬─────────────────────────────────┘  │
-│                       │ (when Selenium actions needed)      │
-│  ┌────────────────────▼─────────────────────────────────┐  │
-│  │  Selenium Services (Browser Automation)              │  │
-│  │  - [SeleniumServiceName]: [Automation responsibility]│  │
-│  └────────────────────┬─────────────────────────────────┘  │
-│                       │                                      │
-│  ┌────────────────────▼─────────────────────────────────┐  │
-│  │  Selenium WebDriver (ChromeDriver)                    │  │
-│  └────────────────────┬─────────────────────────────────┘  │
-└───────────────────────┼─────────────────────────────────────┘
-                        │
-┌───────────────────────▼─────────────────────────────────────┐
-│              Travian Game Server (PHP Web App)              │
-└─────────────────────────────────────────────────────────────┘
+```text
+specs/[###-feature]/
+├── plan.md              # This file (/speckit-plan command output)
+├── research.md          # Phase 0 output (/speckit-plan command)
+├── data-model.md        # Phase 1 output (/speckit-plan command)
+├── quickstart.md        # Phase 1 output (/speckit-plan command)
+├── contracts/           # Phase 1 output (/speckit-plan command)
+└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
 ```
 
-### Request Flow: [Primary User Action]
+### Source Code (repository root)
+<!--
+  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
+  for this feature. Delete unused options and expand the chosen structure with
+  real paths (e.g., apps/admin, packages/something). The delivered plan must
+  not include Option labels.
+-->
 
-```
-[Detailed step-by-step flow showing:
- 1. User interaction
- 2. Frontend API call
- 3. Controller handling
- 4. Business logic service orchestration
- 5. Selenium service execution (if applicable)
- 6. Response flow back through layers]
-```
+```text
+# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
+src/
+├── models/
+├── services/
+├── cli/
+└── lib/
 
----
+tests/
+├── contract/
+├── integration/
+└── unit/
 
-## Technology Stack
+# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
+backend/
+├── src/
+│   ├── models/
+│   ├── services/
+│   └── api/
+└── tests/
 
-### Core Framework
-- **Spring Boot**: [Version] (rationale)
-- **Java**: 21 LTS (required)
-- **Build Tool**: Gradle 8.5+ with Kotlin or Groovy DSL
+frontend/
+├── src/
+│   ├── components/
+│   ├── pages/
+│   └── services/
+└── tests/
 
-### New Dependencies
+# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
+api/
+└── [same as backend above]
 
-[List any new Gradle dependencies this feature requires]
-
-```kotlin
-dependencies {
-    // [Category: e.g., Database, Messaging, etc.]
-    implementation("[group]:[artifact]:[version]") // [Rationale]
-}
-```
-
-### Frontend Technologies
-
-**New JavaScript Modules:**
-- `[module-name].js`: [Responsibility] (max 400 lines)
-
-**New HTML Views:**
-- `[view-name].html`: [Purpose] (single user workflow)
-
-**New CSS Stylesheets:**
-- `[stylesheet-name].css`: [Concern] (max 300 lines)
-
-### External Services/Tools
-
-[List any external dependencies: databases, APIs, libraries]
-
----
-
-## Service Decomposition
-
-### Backend Services (Java)
-
-**Business Logic Services:**
-- `[ServiceName]`: [Responsibility, key methods, dependencies]
-  - Line count estimate: [X lines]
-  - Dependencies: [Other services injected]
-  - Public methods: [method1(), method2()]
-
-**Selenium Services (if applicable):**
-- `Selenium[DomainName]Service`: [Automation responsibility]
-  - Line count estimate: [X lines]
-  - Dependencies: [SeleniumService base, other dependencies]
-  - Public methods: [automationMethod1(), automationMethod2()]
-
-### Frontend Modules (JavaScript)
-
-**New Modules:**
-- `[module-name].js`: [Responsibility]
-  - Line count estimate: [X lines]
-  - Exports: [function1, function2]
-  - Dependencies: [other modules]
-
-**Updated Modules:**
-- `[existing-module].js`: [Changes needed]
-
----
-
-## Implementation Phases
-
-### Phase 1: [Phase Name] ([Duration])
-
-**Tasks:**
-1. [Task description]
-2. [Task description]
-3. [Task description]
-
-**Deliverables:**
-- [Deliverable 1]
-- [Deliverable 2]
-
-**Validation:**
-- [ ] [Testable checkpoint 1]
-- [ ] [Testable checkpoint 2]
-
----
-
-### Phase 2: [Phase Name] ([Duration])
-
-[Repeat structure from Phase 1]
-
----
-
-[Continue with additional phases as needed]
-
----
-
-## Data Model Implementation
-
-### Database Schema (if applicable)
-
-```sql
--- [Table name] - [Purpose]
-CREATE TABLE [table_name] (
-    [column_name] [TYPE] [CONSTRAINTS],
-    [column_name] [TYPE] [CONSTRAINTS],
-    PRIMARY KEY ([pk_column]),
-    FOREIGN KEY ([fk_column]) REFERENCES [other_table]([column])
-);
+ios/ or android/
+└── [platform-specific structure: feature modules, UI flows, platform tests]
 ```
 
-### Java Records/Entities
+**Structure Decision**: [Document the selected structure and reference the real
+directories captured above]
 
-```java
-// [ClassName].java - [Purpose]
-public record [RecordName](
-    [Type] [fieldName],
-    [Type] [fieldName]
-) {
-    // Compact constructor if validation needed
-    public [RecordName] {
-        // Validation logic
-    }
-}
-```
+## Complexity Tracking
 
-### DTOs (Data Transfer Objects)
+> **Fill ONLY if Constitution Check has violations that must be justified**
 
-[List all request/response DTOs with validation rules]
-
----
-
-## API Implementation
-
-### New Endpoints
-
-| Method | Path | Description | Auth Required | Request Body | Response |
-|--------|------|-------------|---------------|--------------|----------|
-| [GET/POST] | `/api/[resource]` | [Description] | Yes/No | [DTO] | [DTO] |
-
-### Updated Endpoints
-
-[List any modifications to existing endpoints]
-
----
-
-## Security Implementation
-
-[MANDATORY for features handling authentication, credentials, or sensitive data]
-
-### Authentication/Authorization Changes
-
-[Describe any changes to Spring Security configuration]
-
-### Data Protection Measures
-
-- **Encryption:** [What data is encrypted, how]
-- **Logging Redaction:** [What sensitive data is redacted from logs]
-- **Session Security:** [Cookie settings, session management]
-
-### Security Testing
-
-- [ ] [Security test 1]
-- [ ] [Security test 2]
-
----
-
-## Performance Targets
-
-| Metric | Target | Measurement Method |
-|--------|--------|-------------------|
-| [Metric Name] | [Target Value] | [How to measure] |
-
----
-
-## Testing Strategy
-
-### Test Pyramid
-
-```
-                 E2E Tests ([X]%)
-                /              \
-            Integration Tests ([Y]%)
-           /                        \
-      Unit Tests ([Z]%)
-```
-
-### Test Coverage Breakdown
-
-**Unit Tests:**
-- [Component]: [What to test]
-- [Component]: [What to test]
-
-**Integration Tests:**
-- [Scenario]: [What to test]
-- [Scenario]: [What to test]
-
-**E2E Tests (Optional):**
-- [User Journey]: [What to test]
-
-**Target Coverage:** [X]%
-
----
-
-## Deployment Strategy
-
-### Local Development
-
-```bash
-[Commands to run feature locally]
-```
-
-### Docker Deployment
-
-```bash
-[Commands for Docker-based deployment]
-```
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| [VAR_NAME] | [Default] | [Purpose] |
-
----
-
-## Risk Assessment
-
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|------------|
-| [Risk description] | Low/Medium/High | Low/Medium/High | [Mitigation strategy] |
-
----
-
-## Success Criteria Verification
-
-### From Specification
-
-[Map each success criterion from spec.md to verification method]
-
-1. **[Success Criterion 1]**
-   - **Test**: [How to verify]
-   - **Target**: [Measurable target]
-   - **Status**: TBD | PASSED | FAILED
-
----
-
-## Migration Path (Future Features)
-
-[OPTIONAL - Include if this feature lays groundwork for future enhancements]
-
-### To [Future Feature]
-
-1. [Migration step 1]
-2. [Migration step 2]
-
-**Backward Compatibility:**
-- [Compatibility consideration 1]
-- [Compatibility consideration 2]
-
----
-
-## Open Questions / Deferred Decisions
-
-**Resolved During Planning:**
-- [x] [Question]: [Decision]
-- [x] [Question]: [Decision]
-
-**Deferred to Future Features:**
-- [ ] [Question]: [Defer to which feature]
-- [ ] [Question]: [Defer to which feature]
-
----
-
-## References
-
-- [Feature Specification](./spec.md)
-- [Research Document](./research/research.md) (if applicable)
-- [Data Model](./design/data-model.md) (if applicable)
-- [API Contract](./contracts/api-spec.yaml) (if applicable)
-- [Project Constitution](../../.specify/memory/constitution.md)
-- [Project Overview](../../.specify/memory/project-overview.md)
-
----
-
-## Sign-Off
-
-**Planning Complete:** ✅ Yes | ⚠ With Caveats | ❌ No
-**Constitution Validated:** ✅ All principles satisfied | ⚠ Exceptions noted | ❌ Violations exist
-**Ready for Implementation:** ✅ Yes | ⚠ Pending clarifications | ❌ No
-
-**Recommended Next Command:** `/speckit.tasks` to generate actionable task breakdown
-
----
-
-**Plan Version:** 1.0.0
-**Last Updated:** [YYYY-MM-DD]
-**Estimated Implementation Time:** [X days/weeks]
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
+| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |

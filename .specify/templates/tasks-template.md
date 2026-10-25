@@ -1,377 +1,252 @@
-# Tasks: [FEATURE_NAME]
+---
 
-**Feature ID:** [FEATURE_ID]
-**Status:** Not Started | In Progress | Completed
-**Created:** [YYYY-MM-DD]
-**Last Updated:** [YYYY-MM-DD]
+description: "Task list template for feature implementation"
+---
+
+# Tasks: [FEATURE NAME]
+
+**Input**: Design documents from `/specs/[###-feature-name]/`
+
+**Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
+
+**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+
+**Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies)
+- **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
+- Include exact file paths in descriptions
+
+## Path Conventions
+
+- **Single project**: `src/`, `tests/` at repository root
+- **Web app**: `backend/src/`, `frontend/src/`
+- **Mobile**: `api/src/`, `ios/src/` or `android/src/`
+- Paths shown below assume single project - adjust based on plan.md structure
+
+<!--
+  ============================================================================
+  IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
+
+  The /speckit-tasks command MUST replace these with actual tasks based on:
+  - User stories from spec.md (with their priorities P1, P2, P3...)
+  - Feature requirements from plan.md
+  - Entities from data-model.md
+  - Endpoints from contracts/
+
+  Tasks MUST be organized by user story so each story can be:
+  - Implemented independently
+  - Tested independently
+  - Delivered as an MVP increment
+
+  DO NOT keep these sample tasks in the generated tasks.md file.
+  ============================================================================
+-->
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Project initialization and basic structure
+
+- [ ] T001 Create project structure per implementation plan
+- [ ] T002 Initialize [language] project with [framework] dependencies
+- [ ] T003 [P] Configure linting and formatting tools
 
 ---
 
-## Task Status Legend
+## Phase 2: Foundational (Blocking Prerequisites)
 
-- `[ ]` Not Started
-- `[P]` In Progress
-- `[X]` Completed
-- `[B]` Blocked (add blocker note)
-- `[S]` Skipped (add reason)
+**Purpose**: Core infrastructure that MUST be complete before ANY user story can be implemented
 
-## Task Priority
+**⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-Each task is categorized by constitutional principle alignment:
+Examples of foundational tasks (adjust based on your project):
 
-- **[SIMPLE]** - Simplicity First (Principle 1)
-- **[DOCKER]** - Containerization (Principle 2)
-- **[JAVA21]** - Modern Java Standards (Principle 3)
-- **[DATA]** - Data Sovereignty (Principle 4)
-- **[SELENIUM]** - Browser Automation Reliability (Principle 5)
-- **[OBSERV]** - Observability and Debugging (Principle 6)
-- **[SECURITY]** - Security and Credential Management (Principle 7)
-- **[COMPAT]** - Reference Implementation Compatibility (Principle 8)
-- **[MODULAR]** - Full-Stack Modularity (Principle 9)
-- **[DATABASE]** - Database Schema Evolution (Principle 10)
-- **[QUEUE]** - Action Queue and Task Scheduling (Principle 11)
-- **[PIGGYBACK]** - Piggybacking Pattern for Efficient Data Synchronization (Principle 12)
-- **[EVENTS]** - Event-Driven Architecture and Multi-Threading (Principle 13)
+- [ ] T004 Setup database schema and migrations framework
+- [ ] T005 [P] Implement authentication/authorization framework
+- [ ] T006 [P] Setup API routing and middleware structure
+- [ ] T007 Create base models/entities that all stories depend on
+- [ ] T008 Configure error handling and logging infrastructure
+- [ ] T009 Setup environment configuration management
+
+**Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
 ---
 
-## Phase 1: Backend - Business Logic Layer
+## Phase 3: User Story 1 - [Title] (Priority: P1) 🎯 MVP
 
-### Controllers (REST Endpoints)
+**Goal**: [Brief description of what this story delivers]
 
-- [ ] T001 [MODULAR] Create `[ControllerName].java` in `controller/` package
-  - Implements REST endpoints for [resource]
-  - Max responsibility: HTTP request/response handling only
-  - Methods: [GET/POST/PUT/DELETE] `/api/[resource]`
+**Independent Test**: [How to verify this story works on its own]
 
-- [ ] T002 [SIMPLE] Add request validation to controller methods
-  - Use `@Valid` annotations on DTOs
-  - Return 400 Bad Request for validation errors
+### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
 
-### Business Logic Services
+> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T003 [MODULAR] Create `[ServiceName].java` in `service/` package
-  - Single responsibility: [describe responsibility]
-  - Max 500 lines (split if larger)
-  - Methods: [method1(), method2()]
+- [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
+- [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
 
-- [ ] T004 [DATA] Implement data persistence logic in `[ServiceName]`
-  - Repository interactions
-  - Transaction management
-  - Data validation
+### Implementation for User Story 1
 
-- [ ] T005 [OBSERV] Add structured logging to business logic services
-  - Use SLF4J with JSON format
-  - Log key decision points and errors
-  - Redact sensitive data
+- [ ] T012 [P] [US1] Create [Entity1] model in src/models/[entity1].py
+- [ ] T013 [P] [US1] Create [Entity2] model in src/models/[entity2].py
+- [ ] T014 [US1] Implement [Service] in src/services/[service].py (depends on T012, T013)
+- [ ] T015 [US1] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] T016 [US1] Add validation and error handling
+- [ ] T017 [US1] Add logging for user story 1 operations
 
-### Data Transfer Objects (DTOs)
-
-- [ ] T006 [JAVA21] Create request DTO: `[RequestDTOName].java` (Java 21 record)
-  - Fields: [field1, field2, field3]
-  - Validation: `@NotNull`, `@Size`, etc.
-  - Compact constructor for trimming/normalization
-
-- [ ] T007 [JAVA21] Create response DTO: `[ResponseDTOName].java` (Java 21 record)
-  - Fields: [field1, field2, field3]
-  - Factory methods for success/error responses
+**Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
 ---
 
-## Phase 2: Backend - Selenium Services (if applicable)
+## Phase 4: User Story 2 - [Title] (Priority: P2)
 
-### Selenium Automation Layer
+**Goal**: [Brief description of what this story delivers]
 
-- [ ] T008 [SELENIUM] Create `Selenium[DomainName]Service.java` in `service/selenium/`
-  - Extends or uses `SeleniumService` base infrastructure
-  - Max 500 lines (split into sub-services if larger)
-  - Single responsibility: [automation responsibility]
+**Independent Test**: [How to verify this story works on its own]
 
-- [ ] T009 [SELENIUM] Implement explicit waits for all DOM interactions
-  - Use `WebDriverWait` with reasonable timeouts (10-30 seconds)
-  - Custom `ExpectedConditions` for complex scenarios
+### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
 
-- [ ] T010 [SELENIUM] Add retry logic with exponential backoff
-  - Retry transient failures (network, stale elements)
-  - Max retries: 3
-  - Log retry attempts
+- [ ] T018 [P] [US2] Contract test for [endpoint] in tests/contract/test_[name].py
+- [ ] T019 [P] [US2] Integration test for [user journey] in tests/integration/test_[name].py
 
-- [ ] T011 [SELENIUM] Implement error screenshot capture on failure
-  - Save screenshots to `/app/data/screenshots/`
-  - Include timestamp and error context in filename
+### Implementation for User Story 2
 
-- [ ] T012 [OBSERV] Add detailed error logging for automation failures
-  - Log DOM state, current URL, expected vs actual
-  - Include full stack trace
+- [ ] T020 [P] [US2] Create [Entity] model in src/models/[entity].py
+- [ ] T021 [US2] Implement [Service] in src/services/[service].py
+- [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] T023 [US2] Integrate with User Story 1 components (if needed)
+
+**Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
 ---
 
-## Phase 3: Backend - Data Persistence (if applicable)
+## Phase 5: User Story 3 - [Title] (Priority: P3)
 
-### Database Schema
+**Goal**: [Brief description of what this story delivers]
 
-- [ ] T013 [DATA] Create database migration script for `[table_name]` table
-  - Use H2/SQLite embedded database
-  - Schema file: `src/main/resources/db/migration/V[N]__[description].sql`
+**Independent Test**: [How to verify this story works on its own]
 
-- [ ] T014 [DATA] Create JPA entity: `[EntityName].java` in `model/` package
-  - Map to `[table_name]` table
-  - Define relationships (OneToMany, ManyToOne, etc.)
+### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
 
-### Repository Layer
+- [ ] T024 [P] [US3] Contract test for [endpoint] in tests/contract/test_[name].py
+- [ ] T025 [P] [US3] Integration test for [user journey] in tests/integration/test_[name].py
 
-- [ ] T015 [DATA] Create `[EntityName]Repository.java` extending `JpaRepository`
-  - Custom query methods if needed
-  - Naming follows Spring Data JPA conventions
+### Implementation for User Story 3
 
----
+- [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
+- [ ] T027 [US3] Implement [Service] in src/services/[service].py
+- [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
 
-## Phase 4: Frontend - HTML/CSS/JavaScript
-
-### HTML Views
-
-- [ ] T016 [MODULAR] Create `[view-name].html` in `src/main/resources/static/`
-  - Single user workflow/screen only
-  - Minimal inline JavaScript (extract to modules)
-  - Semantic HTML5 markup
-
-- [ ] T017 [SIMPLE] Add form validation to `[view-name].html`
-  - HTML5 validation attributes (required, pattern, etc.)
-  - User-friendly error messages
-
-### CSS Stylesheets
-
-- [ ] T018 [MODULAR] Create/update `[stylesheet-name].css` in `static/css/`
-  - Single concern or feature area only
-  - Max 300 lines (split if larger)
-  - Use BEM naming or consistent conventions
-
-- [ ] T019 [SIMPLE] Ensure responsive design for mobile/desktop
-  - Test on Chrome, Firefox, Safari (desktop)
-  - Test on iOS Safari, Android Chrome (mobile)
-
-### JavaScript Modules
-
-- [ ] T020 [MODULAR] Create `[module-name].js` in `static/js/`
-  - Single responsibility: [describe responsibility]
-  - Max 400 lines (split if larger)
-  - ES6 module pattern or IIFE wrapper
-
-- [ ] T021 [SIMPLE] Implement API client methods in `[module-name].js`
-  - Use Fetch API for HTTP requests
-  - Handle errors gracefully (network, 4xx, 5xx)
-  - Display user-friendly error messages
-
-- [ ] T022 [OBSERV] Add client-side logging for debugging
-  - Log API calls, responses, errors
-  - Use browser console or send to backend
+**Checkpoint**: All user stories should now be independently functional
 
 ---
 
-## Phase 5: Configuration & Infrastructure
-
-### Application Configuration
-
-- [ ] T023 [SIMPLE] Update `application.properties` with feature settings
-  - Add new configuration properties
-  - Document defaults and environment variable overrides
-
-- [ ] T024 [DATA] Configure database connection for embedded database
-  - H2/SQLite URL, username, password
-  - Connection pool settings
-
-### Docker & Containerization
-
-- [ ] T025 [DOCKER] Update `Dockerfile` if new dependencies added
-  - Ensure multi-stage build still works
-  - Test build: `docker build -t travian-bot:latest .`
-
-- [ ] T026 [DOCKER] Update `docker-compose.yml` if new services needed
-  - Add environment variables for feature
-  - Update volume mounts if required
-
-- [ ] T027 [DOCKER] Test containerized deployment
-  - `docker-compose up -d`
-  - Access application at `http://localhost:8081`
-  - Verify feature works in container
+[Add more user story phases as needed, following the same pattern]
 
 ---
 
-## Phase 6: Security & Observability
+## Phase N: Polish & Cross-Cutting Concerns
 
-### Security Implementation
+**Purpose**: Improvements that affect multiple user stories
 
-- [ ] T028 [SECURITY] Implement credential encryption for sensitive data
-  - Use AES-256 or BCrypt as appropriate
-  - Store encrypted values in database
-
-- [ ] T029 [SECURITY] Add logging redaction for sensitive fields
-  - Password, API keys, tokens redacted in logs
-  - Use custom Logback masking filter
-
-- [ ] T030 [SECURITY] Update Spring Security configuration if needed
-  - Add new protected endpoints
-  - Configure authorization rules
-
-### Logging & Monitoring
-
-- [ ] T031 [OBSERV] Add structured logging with context
-  - User ID, server ID, village ID in log context
-  - JSON format for log aggregation
-
-- [ ] T032 [OBSERV] Add action tracking to `ActionsService`
-  - Log all bot operations (success, failure, warning)
-  - Store in `user_actions` table for history
-
-- [ ] T033 [OBSERV] Expose new metrics via Spring Boot Actuator (if applicable)
-  - Custom metrics for feature (e.g., task execution count)
+- [ ] TXXX [P] Documentation updates in docs/
+- [ ] TXXX Code cleanup and refactoring
+- [ ] TXXX Performance optimization across all stories
+- [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
+- [ ] TXXX Security hardening
+- [ ] TXXX Run quickstart.md validation
 
 ---
 
-## Phase 7: Testing
+## Dependencies & Execution Order
 
-### Unit Tests
+### Phase Dependencies
 
-- [ ] T034 [JAVA21] Write unit tests for `[ServiceName]`
-  - Test each public method
-  - Mock dependencies
-  - Target coverage: >80%
+- **Setup (Phase 1)**: No dependencies - can start immediately
+- **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
+- **User Stories (Phase 3+)**: All depend on Foundational phase completion
+  - User stories can then proceed in parallel (if staffed)
+  - Or sequentially in priority order (P1 → P2 → P3)
+- **Polish (Final Phase)**: Depends on all desired user stories being complete
 
-- [ ] T035 [JAVA21] Write unit tests for DTOs
-  - Test record validation
-  - Test compact constructor logic
-  - Test factory methods
+### User Story Dependencies
 
-### Integration Tests
+- **User Story 1 (P1)**: Can start after Foundational (Phase 2) - No dependencies on other stories
+- **User Story 2 (P2)**: Can start after Foundational (Phase 2) - May integrate with US1 but should be independently testable
+- **User Story 3 (P3)**: Can start after Foundational (Phase 2) - May integrate with US1/US2 but should be independently testable
 
-- [ ] T036 [SIMPLE] Write integration tests for REST endpoints
-  - Use `@SpringBootTest` and `MockMvc`
-  - Test happy path and error scenarios
-  - Test validation
+### Within Each User Story
 
-- [ ] T037 [DATA] Write integration tests for database operations
-  - Test repository methods
-  - Test data persistence and retrieval
-  - Use `@DataJpaTest` for isolation
+- Tests (if included) MUST be written and FAIL before implementation
+- Models before services
+- Services before endpoints
+- Core implementation before integration
+- Story complete before moving to next priority
 
-### Selenium Tests (if applicable)
+### Parallel Opportunities
 
-- [ ] T038 [SELENIUM] Write tests for Selenium automation services
-  - Mock `WebDriver` for unit tests
-  - Test retry logic and error handling
-  - Test screenshot capture
-
-### End-to-End Tests (optional)
-
-- [ ] T039 [SIMPLE] Write E2E tests for user workflows
-  - Use Selenium or Playwright for browser automation
-  - Test full user journey from login to feature completion
+- All Setup tasks marked [P] can run in parallel
+- All Foundational tasks marked [P] can run in parallel (within Phase 2)
+- Once Foundational phase completes, all user stories can start in parallel (if team capacity allows)
+- All tests for a user story marked [P] can run in parallel
+- Models within a story marked [P] can run in parallel
+- Different user stories can be worked on in parallel by different team members
 
 ---
 
-## Phase 8: Documentation
+## Parallel Example: User Story 1
 
-### Code Documentation
+```bash
+# Launch all tests for User Story 1 together (if tests requested):
+Task: "Contract test for [endpoint] in tests/contract/test_[name].py"
+Task: "Integration test for [user journey] in tests/integration/test_[name].py"
 
-- [ ] T040 [SIMPLE] Add JavaDoc comments to public methods
-  - Describe purpose, parameters, return values
-  - Include usage examples for complex methods
-
-- [ ] T041 [SIMPLE] Add inline comments for complex logic
-  - Explain WHY, not WHAT
-  - Document algorithm choices and trade-offs
-
-### User Documentation
-
-- [ ] T042 [SIMPLE] Update README.md with feature description
-  - Add to "Current Features" section
-  - Include usage instructions
-
-- [ ] T043 [SIMPLE] Update quickstart guide if workflow changes
-  - Document new user actions
-  - Add screenshots if helpful
-
-### Architecture Documentation
-
-- [ ] T044 [MODULAR] Update architecture diagram in project overview
-  - Add new services/modules
-  - Show component relationships
-
-- [ ] T045 [COMPAT] Document differences from TravianBotSharp (if applicable)
-  - Note improvements or adaptations
-  - Reference original implementation
+# Launch all models for User Story 1 together:
+Task: "Create [Entity1] model in src/models/[entity1].py"
+Task: "Create [Entity2] model in src/models/[entity2].py"
+```
 
 ---
 
-## Phase 9: Deployment & Verification
+## Implementation Strategy
 
-### Pre-Deployment Checklist
+### MVP First (User Story 1 Only)
 
-- [ ] T046 [SIMPLE] Run all tests: `./gradlew test`
-  - All tests pass
-  - Coverage threshold met
+1. Complete Phase 1: Setup
+2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
+3. Complete Phase 3: User Story 1
+4. **STOP and VALIDATE**: Test User Story 1 independently
+5. Deploy/demo if ready
 
-- [ ] T047 [DOCKER] Build and test Docker image
-  - `docker build -t travian-bot:latest .`
-  - Container starts successfully
-  - Health check passes
+### Incremental Delivery
 
-- [ ] T048 [SECURITY] Run security audit
-  - No passwords in logs
-  - Sensitive data encrypted
-  - No security vulnerabilities in dependencies
+1. Complete Setup + Foundational → Foundation ready
+2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
+3. Add User Story 2 → Test independently → Deploy/Demo
+4. Add User Story 3 → Test independently → Deploy/Demo
+5. Each story adds value without breaking previous stories
 
-### Post-Deployment Verification
+### Parallel Team Strategy
 
-- [ ] T049 [OBSERV] Verify feature works in production-like environment
-  - Test with real Travian server
-  - Check logs for errors
-  - Verify data persistence
+With multiple developers:
 
-- [ ] T050 [SIMPLE] User acceptance testing
-  - Test all user scenarios from spec
-  - Verify success criteria met
-  - Collect user feedback
-
----
-
-## Blocked Tasks
-
-[List any blocked tasks with blocker details]
-
-- [ ] TXXX [B] [Task description]
-  - **Blocker**: [What is blocking this task]
-  - **Owner**: [Who can unblock]
-  - **ETA**: [When blocker expected to resolve]
-
----
-
-## Skipped Tasks
-
-[List any skipped tasks with rationale]
-
-- [ ] TXXX [S] [Task description]
-  - **Reason**: [Why this task was skipped]
-  - **Impact**: [What is the impact of skipping]
+1. Team completes Setup + Foundational together
+2. Once Foundational is done:
+   - Developer A: User Story 1
+   - Developer B: User Story 2
+   - Developer C: User Story 3
+3. Stories complete and integrate independently
 
 ---
 
 ## Notes
 
-[Any additional context, decisions, or observations during implementation]
-
----
-
-## Progress Summary
-
-**Total Tasks:** [X]
-**Completed:** [Y]
-**In Progress:** [Z]
-**Blocked:** [A]
-**Skipped:** [B]
-**Completion:** [Y/X * 100]%
-
----
-
-**Last Updated:** [YYYY-MM-DD]
-**Next Review:** [YYYY-MM-DD]
+- [P] tasks = different files, no dependencies
+- [Story] label maps task to specific user story for traceability
+- Each user story should be independently completable and testable
+- Verify tests fail before implementing
+- Commit after each task or logical group
+- Stop at any checkpoint to validate story independently
+- Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
