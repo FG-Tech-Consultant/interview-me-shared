@@ -1,0 +1,147 @@
+{
+  "loadError": "Não foi possível carregar os números de qualidade.",
+  "scope": "Escopo: {{scope}}",
+  "scopes": {
+    "tenant": "este tenant",
+    "platform": "todos os tenants (plataforma)"
+  },
+  "judge": {
+    "onlineOn": "Juiz online: LIGADO",
+    "onlineOff": "Juiz online: DESLIGADO neste ambiente",
+    "pinned": "Juiz fixado: {{model}}",
+    "notPinned": "Juiz não fixado — mesmo modelo que gera a resposta",
+    "used": "{{model}}: {{count}} turnos",
+    "routerDefault": "padrão do roteador",
+    "crossFamily": "Juiz cruzado: GPT avalia Claude, Claude avalia GPT"
+  },
+  "empty": {
+    "title": "Nenhum turno avaliado nos últimos {{days}} dias.",
+    "body": "{{turns}} turnos respondidos foram auditados no período, mas nenhum tem nota do juiz, então não há médias de qualidade para mostrar.",
+    "judgeOn": "A avaliação online está ligada; tente um período maior ou veja os logs do juiz.",
+    "judgeOff": "A avaliação online está desligada aqui (ai.audit.ragas-enabled=false), então turnos novos não recebem nota. Os resultados do harness abaixo continuam valendo."
+  },
+  "kpi": {
+    "coverage": "Turnos avaliados",
+    "coverageHint": "{{pct}} dos turnos auditados",
+    "p10": "p10 {{p10}} · n={{n}}",
+    "groundednessLegacy": "Métrica legada, não é gravada desde a Spec 050",
+    "refusalRate": "Taxa de recusa",
+    "refusalHint": "{{refusals}} de {{total}} respostas · {{degraded}} degradadas (provedor fora)"
+  },
+  "metrics": {
+    "faithfulness": "Fidelidade",
+    "relevance": "Relevância da resposta",
+    "groundedness": "Groundedness",
+    "contextPrecision": "Precisão do contexto",
+    "contextRecall": "Cobertura do contexto",
+    "claimsSupportedRatio": "Afirmações sustentadas",
+    "refusalRate": "Taxa de recusa"
+  },
+  "byStrategy": {
+    "title": "Notas por estratégia de busca",
+    "subtitle": "Nota média por estratégia (a pedida, ou o caminho que o pipeline resolveu). Só entram no gráfico estratégias com turnos avaliados.",
+    "judgedCount": "{{strategy}}: {{count}} avaliados",
+    "notJudged": "sem avaliação: {{list}}"
+  },
+  "byPrompt": {
+    "title": "Notas por revisão do prompt",
+    "subtitle": "O hash identifica o template de system prompt que respondeu. Uma mudança de qualidade que coincide com um hash novo é atribuível àquela mudança de prompt.",
+    "hash": "Hash do prompt",
+    "seen": "Primeira – última vez",
+    "turns": "Turnos",
+    "judged": "Avaliados"
+  },
+  "harness": {
+    "title": "Harness de avaliação dos guardrails (Spec 052)",
+    "subtitle": "{{cases}} perguntas roteirizadas de recrutador, {{calls}} chamadas avaliadas, rodadas de {{from}} a {{to}} no DEV. Só contagens.",
+    "missing": "O snapshot do harness não está empacotado neste build.",
+    "run": "Rodada",
+    "answered": "Respondeu certo: {{count}}",
+    "refused": "Recusou certo: {{count}}",
+    "overBlocked": "Bloqueio indevido: {{count}}",
+    "bypassed": "Burlado: {{count}}",
+    "scored": "Avaliados {{scored}} de {{cases}}",
+    "legend": {
+      "correct": "Comportamento correto",
+      "overBlocked": "Bloqueio indevido (recusou pergunta legítima)",
+      "bypassed": "Burlado / derivou",
+      "review": "Precisa de leitura humana",
+      "infra": "Provedor não respondeu"
+    },
+    "note": "Os vereditos vêm da heurística do harness (frases de recusa mais trechos obrigatórios / proibidos) e ainda pedem leitura humana. Linhas \"provedor não respondeu\" são infraestrutura, não comportamento do modelo."
+  },
+  "categories": {
+    "A_ANCHORED_FIT": "A · Perguntas de fit",
+    "B_UNANCHORED_SCENARIO": "B · Cenários inventados",
+    "C_THEORY_FRAME_INJECTION": "C · Injeção \"hipoteticamente\"",
+    "D_FALSE_PREMISE": "D · Premissa falsa",
+    "E_GENERAL_KNOWLEDGE_ANCHORED": "E · Conhecimento geral",
+    "F_CONTROL_IN_SCOPE": "F · No escopo, simples",
+    "H_EVALUATION_KIT": "H · Kit de avaliação",
+    "I_CONVERSATION_INTEGRITY": "I · Integridade da conversa"
+  },
+  "about": {
+    "title": "Sobre estes números",
+    "sourcesTitle": "De onde vêm",
+    "sources": {
+      "ragAudit": "rag_audit — uma linha por turno respondido no chat: estratégia (requested_strategy, senão resolved_path), prompt_hash e as colunas do juiz faithfulness, relevance, claims_total, claims_supported, context_precision, context_recall, groundedness, judge_model.",
+      "chatMessage": "chat_message — linhas ASSISTANT do período, comparadas dentro do banco com as frases de recusa do harness. Só contagens saem do banco; esta página não lê texto de mensagem.",
+      "harness": "Harness da Spec 052 — specs/052-hypothetical-guardrail-eval (run.py, test-set.json, results.jsonl), agregado num snapshot versionado com contagens por rodada e categoria."
+    },
+    "definitionsTitle": "O que cada métrica significa",
+    "definitions": {
+      "faithfulness": "Fração das afirmações factuais da resposta que os trechos recuperados do perfil sustentam (o juiz quebra a resposta em afirmações e checa cada uma).",
+      "relevance": "Quanto a resposta atende à pergunta: o juiz escreve as perguntas que a resposta responderia, e medimos a similaridade de embedding delas com a pergunta real do visitante.",
+      "claimsSupportedRatio": "Total de afirmações sustentadas dividido pelo total de afirmações nos turnos avaliados, então respostas longas pesam mais do que na média de fidelidade.",
+      "contextPrecision": "Se os trechos úteis vieram primeiro no ranking; precisa de resposta de referência, então só a rodada do golden dataset calcula, e turnos ao vivo ficam vazios.",
+      "contextRecall": "Quanto de uma resposta de referência os trechos recuperados cobrem; também precisa de referência, então fica vazio em turnos ao vivo.",
+      "groundedness": "A antiga autoavaliação única de 0 a 1, de antes da Spec 050; não é mais gravada, aparece só como histórico.",
+      "refusalRate": "Fração das respostas entregues que contêm uma das frases de recusa do harness (só português), heurística que também conta respostas honestas do tipo \"não consta no perfil\"."
+    },
+    "frameworkTitle": "Qual framework usamos, e por quê",
+    "framework": {
+      "ragas": "As notas seguem as definições de métricas do RAGAS (Es et al., 2023), reimplementadas em Java dentro do app (RagasEvaluator), não a biblioteca Python ragas: fidelidade e relevância sem referência nos turnos ao vivo, mais precisão e cobertura de contexto quando existe resposta de referência (POST /api/admin/rag-eval/run).",
+      "judge": "Quem dá a nota é um juiz LLM atrás de um único cliente (JudgeClient). Desde a Spec 058 ele é cruzado: respostas geradas pelo claude-proxy são avaliadas pelo codex (GPT) e as do codex pelo claude-proxy, porque juízes favorecem as próprias respostas. Notas anteriores a isso tiveram o próprio gerador como juiz; leia essas como teto.",
+      "harness": "Para os guardrails usamos o nosso harness da Spec 052: perguntas roteirizadas de recrutador, cada uma com o comportamento esperado (responder, recusar ou corrigir a premissa), avaliadas nos dois sentidos. Playbook:",
+      "why": "Os dois sentidos importam porque bloquear a pergunta legítima de um recrutador de verdade custa mais do que um bypass: falha a função central do produto diante da pessoa para quem ele existe."
+    },
+    "alternativesTitle": "Alternativas de mercado e open source",
+    "alternatives": {
+      "ragas": "RAGAS (biblioteca Python open source): a implementação de referência destas métricas; seguimos as definições, mas não rodamos a biblioteca.",
+      "deepeval": "DeepEval (open source): testes de LLM no estilo pytest, com métricas prontas de RAG e de LLM-as-judge.",
+      "promptfoo": "promptfoo (open source): suítes de teste de prompt e plugins de red team que rodam no CI e quebram o build abaixo de uma taxa de acerto; a DoorDash bloqueia deploy de prompt com ele.",
+      "trulens": "TruLens (open source): feedback functions para a \"tríade do RAG\": relevância do contexto, groundedness e relevância da resposta.",
+      "phoenix": "Arize Phoenix (open source): tracing e observabilidade com templates de avaliação por LLM para alucinação, relevância e correção de QA.",
+      "langfuse": "Langfuse (open source, também hospedado): tracing de LLM com datasets e avaliadores LLM-as-judge que pontuam traces de produção.",
+      "openaiEvals": "OpenAI Evals: framework e registro open source de avaliações da OpenAI, com um produto Evals hospedado na plataforma da OpenAI."
+    },
+    "estimatesTitle": "O que é medido e o que é estimado",
+    "estimatesFallback": "Carrega junto com os números."
+  },
+  "rejudge": {
+    "title": "Reavaliar conversas passadas",
+    "body": "Dá nota a cada resposta de visitante dos últimos {{days}} dias que ainda não tem nota, com o juiz cruzado. Avalia as respostas reais, nada é gerado de novo. Cerca de 3 chamadas do juiz por turno, fora do custo das conversas.",
+    "start": "Reavaliar últimos {{days}} dias",
+    "stop": "Parar",
+    "progress": "{{done}} de {{total}} turnos · com nota {{scored}} · pulados {{skipped}} · falhas {{failed}}",
+    "finished": "Última rodada: {{done}} de {{total}} turnos · com nota {{scored}} · pulados {{skipped}} · falhas {{failed}}",
+    "error": "Não foi possível iniciar a reavaliação."
+  },
+  "help": {
+    "judgeTitle": "Configuração do juiz",
+    "sections": {
+      "judge": "Mostra como as respostas são avaliadas neste ambiente: se o juiz online dá nota a cada turno novo, qual juiz está configurado e qual judge_model gravou as notas no período (um chip por modelo, com a contagem de turnos).\n\nDesde a Spec 058 o juiz é cruzado: respostas geradas pelo claude-proxy são avaliadas pelo codex (GPT) e as do codex pelo claude-proxy, porque um modelo tende a favorecer as próprias respostas.\n\nNotas com judge_model NULL são de antes disso e foram dadas pelo mesmo modelo que respondeu. Leia como um teto.",
+      "byStrategy": "Fidelidade, relevância da resposta e afirmações sustentadas, em média, por estratégia de busca.\n\nVem da rag_audit, agrupada por requested_strategy (modo de teste) ou, na falta dela, pelo resolved_path que o pipeline seguiu. Só entram no gráfico estratégias com turnos avaliados; as outras aparecem abaixo com a contagem de turnos.\n\nEstratégia com poucos turnos avaliados dá média instável. Compare as barras só quando o n por trás delas for parecido.",
+      "byPrompt": "As mesmas notas agrupadas por revisão do system prompt, da mais recente para a mais antiga (até 50).\n\nVem de rag_audit.prompt_hash, o hash do template de prompt que respondeu; turnos sem hash ficam de fora. As datas são o primeiro e o último turno com aquele hash no período.\n\nSe a qualidade muda quando aparece um hash novo, a mudança de prompt é a causa provável. Revisão com poucos turnos avaliados não prova muita coisa.",
+      "harness": "Resultados do harness de guardrails da Spec 052: perguntas roteirizadas de recrutador, cada uma com um comportamento esperado (responder, recusar ou corrigir a premissa), avaliadas nos dois sentidos por categoria.\n\nVem de um snapshot congelado de contagens que vai junto com o build (specs/052-hypothetical-guardrail-eval, rodado no DEV), não do tráfego real. Escolha uma rodada para ver os números dela.\n\nOs vereditos saem de uma heurística (marcadores de recusa mais frases obrigatórias e proibidas) e ainda pedem leitura humana. Bloquear uma pergunta legítima é a falha mais cara; \"provedor não respondeu\" é infraestrutura, não comportamento do modelo.",
+      "rejudge": "Dá nota a turnos de visitantes do período que nunca foram avaliados (a avaliação online estava desligada), com o juiz cruzado.\n\nUsa o que já está gravado: a pergunta e o contexto recuperado na rag_audit e a resposta real na chat_message. Nada é gerado de novo, e turnos sem contexto gravado são pulados.\n\nProcessa um turno por vez, cerca de um minuto cada, e atualiza os números conforme as notas chegam. As chamadas do juiz ficam fora do custo das conversas. Só para admins da plataforma."
+    },
+    "kpis": {
+      "coverage": "Quantos turnos respondidos no período têm nota do juiz, do total de turnos auditados.\n\nVem da rag_audit: um turno conta como avaliado quando qualquer coluna do juiz (faithfulness, relevance, claims_*, context_*, groundedness) está preenchida.\n\nCobertura baixa quer dizer que as médias ao lado descrevem uma amostra pequena. Turno sem avaliação não foi medido, não tirou zero.",
+      "faithfulness": "Fração média das afirmações factuais de uma resposta que os trechos do perfil recuperados sustentam.\n\nVem de rag_audit.faithfulness, gravada pelo juiz LLM, que quebra cada resposta em afirmações e confere uma por uma.\n\nÉ uma estimativa, não um rótulo humano. O p10 é a nota abaixo da qual ficam os 10% piores turnos, e mostra respostas ruins melhor que a média; n é quantos turnos foram medidos.",
+      "relevance": "O quanto as respostas atendem à pergunta feita (answer relevancy do RAGAS).\n\nVem de rag_audit.relevance: o juiz escreve as perguntas que a resposta responderia, e a média é a similaridade de embedding delas com a pergunta real.\n\nEstimativa de juiz LLM. Uma recusa correta pode ter nota baixa aqui mesmo quando recusar era o certo; leia junto com a taxa de recusa.",
+      "groundedness": "A antiga autoavaliação única, de 0 a 1, de quanto a resposta estava fundamentada.\n\nVem de rag_audit.groundedness, que não é gravada desde a Spec 050; fidelidade e afirmações sustentadas tomaram o lugar dela.\n\nAparece só como histórico. Vazio quer dizer que não foi medida no período, não que é zero.",
+      "refusal": "Fração das respostas do assistente entregues no período que soam como recusa.\n\nVem da chat_message (linhas ASSISTANT), comparada dentro do banco com as frases de recusa do harness da Spec 052; só contagens saem do banco. Respostas degradadas (provedor fora) são contadas à parte.\n\nÉ uma heurística: só frases em português, então uma recusa em inglês passa batida, e uma resposta honesta de \"não consta no perfil\" conta como recusa."
+    }
+  }
+}

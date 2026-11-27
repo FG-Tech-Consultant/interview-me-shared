@@ -1,7 +1,7 @@
 # Technology Context
 
 **Project:** Live Resume & Career Copilot
-**Last Updated:** 2026-02-19
+**Last Updated:** 2026-09-25
 
 This document tracks the technology stack and architectural decisions made across features for AI agent context.
 
@@ -106,6 +106,15 @@ This document tracks the technology stack and architectural decisions made acros
 - Embedding generation uses `search_document:` prefix, queries use `search_query:` prefix (nomic-embed-text optimization)
 - `OllamaChatModel` (LangChain4j) for routing classification; `LlmClient` for main chat (coexist)
 - Dependencies: `langchain4j:1.11.0`, `langchain4j-ollama:1.11.0` (NO pgvector module, NO Spring Boot starters)
+
+**Production LLM path (verified 2026-09-25):**
+- Provider `openai` is **not** OpenAI: `OPENAI_BASE_URL=http://host.docker.internal:3457/v1` → socat → `claude-max-api-proxy` (:3456) → `claude --print` under the owner's Max subscription. `codex` (:3458 → `codex exec`) is failover only (`AI_LB_ENABLED=false`, `AI_ROUTING_PROVIDERS=openai,codex`).
+- The proxy flattens `system` + history into one prompt string (`<system>…</system>`, `<previous_response>…</previous_response>`); the real system prompt is Claude Code's. Rules placed late in the text win — hence FINAL SCOPE CHECK, EVIDENCE ANCHORING and CANDIDATE REPRESENTATION render *after* the RAG CONTEXT, and the `user_turn_reminder` is appended to the last user message.
+- `max_tokens` and `temperature` are ignored by the proxy.
+- Model ids are mapped by `MODEL_MAP` (`dist/adapter/openai-to-cli.js`); unknown ids fall to a default (`opus` until 2026-09-25 — `claude-sonnet-5` was silently served by Opus in PROD; patched to include Claude 5 ids and default to `sonnet`). The response `model` field is cosmetic; `llm_usage_event.model` records the requested id.
+- Audit trail: `visitor_chat_log.llm_request` keeps the exact payload per turn (replayable); `rag_audit` keeps trace/cost; `promptTemplateHash` (Spec 050) is logged at boot and stamped on usage rows — check it after any prompt deploy.
+- Proxy observability (host): `journalctl -u claude-proxy` `[req]` lines, `GET :3456/stats`, `~/security-evidence/proxy-watch.sh`.
+- Full write-up: `docs/ai/guardrail-eval-playbook.md`.
 
 ---
 

@@ -37,6 +37,7 @@ You are the **router** for the InterviewMe agent team. Your job is to classify a
    - "Wave planning / sequencing / what next" → `im-scrum-master`
    - "Pure code change with no spec needed" → `im-dev`
    - "E2E broke / smoke failed / write a test" → `im-qa`
+   - "O bot respondeu o que não devia / mudar prompt ou guardrail do chat público" → `im-dev` **with the Spec 052 harness** (`docs/ai/guardrail-eval-playbook.md`): reproduce from `visitor_chat_log.llm_request`, A/B on DEV via `experimentalGuardrail`, then `im-qa` for the over-block check. Never a prompt edit straight to PROD.
 3. If the request spans multiple roles, list them in order with the exact handoff between them.
 
 ## Output format (PT-BR)

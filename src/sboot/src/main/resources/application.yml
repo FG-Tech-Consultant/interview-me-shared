@@ -69,6 +69,38 @@ jwt:
 interviewme:
   oauth2:
     issuer: ${INTERVIEWME_OAUTH2_ISSUER:https://dev-apps.fhgomes.com/interviewme-app}
+  features:
+    # Spec 056 — export of llm_usage_event rows to the AI ledger (fhg-kit LedgerExporter).
+    # OFF by default: with enabled=false no bean exists, the job is not scheduled and nothing
+    # is read. URL and key come from the environment only (never committed); empty = not
+    # configured, which also reads and sends nothing.
+    ai-ledger-export:
+      enabled: ${INTERVIEWME_AI_LEDGER_ENABLED:false}
+      base-url: ${INTERVIEWME_AI_LEDGER_BASE_URL:}
+      api-key: ${INTERVIEWME_AI_LEDGER_API_KEY:}
+      batch-size: ${INTERVIEWME_AI_LEDGER_BATCH_SIZE:}
+      timeout-seconds: ${INTERVIEWME_AI_LEDGER_TIMEOUT_SECONDS:}
+  # Spec 057 — Jev input guard (TypeSafe "System One" decision model), test mode only: used
+  # when a test-mode request carries jevGuard=true. OFF and unconfigured by default; with
+  # enabled=false or no key the verdict is "unavailable" and the chat answer is never affected.
+  # The key comes from the environment only (never committed).
+  # Spec 055 follow-up (owner decision 2026-11-21): test mode without login for live demos.
+  # Read by ChatOperatorGate and the security tab as interviewme.chat.public-test-mode.
+  chat:
+    public-test-mode: ${INTERVIEWME_CHAT_PUBLIC_TEST_MODE:false}
+  guard:
+    jev:
+      enabled: ${INTERVIEWME_JEV_ENABLED:false}
+      base-url: ${INTERVIEWME_JEV_BASE_URL:https://api.typesafe.ai}
+      api-key: ${INTERVIEWME_JEV_API_KEY:}
+      model: ${INTERVIEWME_JEV_MODEL:jev-1.14.0}
+      timeout-ms: ${INTERVIEWME_JEV_TIMEOUT_MS:1500}
+      block-threshold: ${INTERVIEWME_JEV_BLOCK_THRESHOLD:}
+  # 2026-09-28 — label stamped on every admin alert e-mail ([PROD]/[DEV] subject
+  # prefix + "Environment:" body line) after a DEV load-test alert was read as
+  # a PROD outage. Defaults to the active profile; both composes still pass it
+  # explicitly because DEV boots with the prod profile (IM_PROFILE defaults to prod).
+  env-name: ${INTERVIEWME_ENV_NAME:${spring.profiles.active:dev}}
   # PM feedback 2026-05-06 #6 — Cloudflare Turnstile bot gate on /api/auth/register.
   # Default is disabled so dev profile, smoke tests, and integration tests don't
   # need a real Turnstile token. Prod profile (application-prod.yml) flips it on
@@ -231,6 +263,13 @@ ai:
   audit:
     enabled: ${AI_AUDIT_ENABLED:true}
     ragas-enabled: ${AI_AUDIT_RAGAS_ENABLED:true}
+  # Spec 050/058 — RAGAS judge. cross-family: answers from openai (claude-proxy) are graded by
+  # codex and codex answers by openai, so no model grades itself.
+  eval:
+    judge-provider: ${AI_EVAL_JUDGE_PROVIDER:}
+    judge-model: ${AI_EVAL_JUDGE_MODEL:}
+    cross-family: ${AI_EVAL_CROSS_FAMILY:true}
+    sampling-rate: ${AI_EVAL_SAMPLING_RATE:1.0}
   # Spec 043 — per-model list prices (USD per 1,000,000 tokens) for cost
   # ESTIMATION only. Prod runs through a Max-subscription proxy (real marginal
   # cost ~0); these let us reason about cost-at-scale and compare strategies.
@@ -348,6 +387,8 @@ spring.mail:
 
 ladybugdb:
   path: ${LADYBUGDB_PATH:./data/graph.lbug}
+  # native buffer pool cap (MB) — default in lbug is ~80% of HOST RAM, which OOM-kills a 4 GB container
+  buffer-pool-mb: ${LADYBUGDB_BUFFER_POOL_MB:256}
 
 # Wave 31 — per-country sanity ceilings for monthly salary suggestions.
 # Defends /suggest-salary against LLM hallucinations. Currency-agnostic;

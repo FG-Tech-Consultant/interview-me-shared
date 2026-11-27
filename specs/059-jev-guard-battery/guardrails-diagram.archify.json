@@ -1,0 +1,466 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "Public chat guardrails — one turn with Jev (v1.98.0)",
+  "locale": "en",
+  "quality_profile": "showcase",
+  "output": ".archify/workflow-chat-guardrails-en-20261125-233606/chat-guardrails.html",
+  "repository": {
+   "url": "git@github.com:FG-Tech-Consultant/interview-me.git",
+   "link_mode": "local-only",
+   "revision": "6f4fd5e7865aec3fa9f4265e8e09468ade45b0a9"
+  }
+ },
+ "lanes": [
+  {
+   "id": "visitor",
+   "label": "Visitor"
+  },
+  {
+   "id": "gates",
+   "label": "Deterministic gates"
+  },
+  {
+   "id": "jev",
+   "label": "Jev (TypeSafe)"
+  },
+  {
+   "id": "rag",
+   "label": "RAG + LLM pipeline"
+  },
+  {
+   "id": "exits",
+   "label": "Refusal and audit",
+   "variant": "exception"
+  }
+ ],
+ "phases": [
+  {
+   "id": "before",
+   "label": "Before retrieval",
+   "fromCol": 0,
+   "toCol": 2,
+   "variant": "security"
+  },
+  {
+   "id": "pipeline",
+   "label": "Expensive pipeline",
+   "fromCol": 3,
+   "toCol": 4,
+   "variant": "emphasis"
+  },
+  {
+   "id": "after",
+   "label": "Before replying",
+   "fromCol": 5,
+   "toCol": 5,
+   "variant": "security"
+  }
+ ],
+ "mainPath": [
+  "visitor",
+  "consent",
+  "regex",
+  "jevIn",
+  "policyIn",
+  "retrieval",
+  "prompt",
+  "llm",
+  "jevOut",
+  "policyOut",
+  "reply"
+ ],
+ "nodes": [
+  {
+   "id": "visitor",
+   "lane": "visitor",
+   "col": 0,
+   "type": "external",
+   "label": "Visitor",
+   "sublabel": "profile chat",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/controller/PublicChatController.java",
+     "line": 115,
+     "end_line": 135,
+     "label": "POST /messages"
+    }
+   ]
+  },
+  {
+   "id": "consent",
+   "lane": "gates",
+   "col": 0,
+   "type": "security",
+   "label": "Consent",
+   "sublabel": "limits · quota",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/controller/PublicChatController.java",
+     "line": 123,
+     "end_line": 126,
+     "label": "consent"
+    },
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 156,
+     "end_line": 175,
+     "label": "rate limit + quota"
+    }
+   ]
+  },
+  {
+   "id": "regex",
+   "lane": "gates",
+   "col": 1,
+   "type": "security",
+   "label": "Regex",
+   "sublabel": "EN+PT · 0 ms",
+   "tag": "signal",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 230,
+     "end_line": 236,
+     "label": "InjectionPatterns"
+    }
+   ]
+  },
+  {
+   "id": "jevIn",
+   "lane": "jev",
+   "col": 1,
+   "type": "security",
+   "label": "Jev input",
+   "sublabel": "8 questions",
+   "tag": "~200 ms",
+   "sources": [
+    {
+     "path": "src/ai-chat/src/main/resources/jev-guard-battery.json",
+     "line": 4,
+     "end_line": 69,
+     "label": "input questions"
+    },
+    {
+     "path": "src/ai-chat/src/main/java/com/interviewme/aichat/guard/jev/JevGuardClient.java",
+     "line": 91,
+     "end_line": 96,
+     "label": "assessInput"
+    }
+   ]
+  },
+  {
+   "id": "policyIn",
+   "lane": "jev",
+   "col": 2,
+   "type": "backend",
+   "label": "Decision",
+   "sublabel": "≥0.7 blocks",
+   "sources": [
+    {
+     "path": "src/ai-chat/src/main/java/com/interviewme/aichat/guard/jev/JevGuardPolicy.java",
+     "line": 63,
+     "end_line": 104,
+     "label": "decide()"
+    },
+    {
+     "path": "src/ai-chat/src/main/resources/jev-guard-battery.json",
+     "line": 112,
+     "end_line": 133,
+     "label": "policy"
+    }
+   ]
+  },
+  {
+   "id": "retrieval",
+   "lane": "rag",
+   "col": 2,
+   "type": "backend",
+   "label": "RAG search",
+   "sublabel": "context",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 250,
+     "end_line": 262,
+     "label": "retrieveContext"
+    }
+   ]
+  },
+  {
+   "id": "prompt",
+   "lane": "rag",
+   "col": 3,
+   "type": "security",
+   "label": "Prompt",
+   "sublabel": "13 guardrails",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 294,
+     "end_line": 330,
+     "label": "system prompt"
+    },
+    {
+     "path": "src/sboot/src/main/resources/rag-instructions.json",
+     "line": 53,
+     "end_line": 53,
+     "label": "user_turn_reminder"
+    }
+   ]
+  },
+  {
+   "id": "llm",
+   "lane": "rag",
+   "col": 4,
+   "type": "cloud",
+   "label": "LLM",
+   "sublabel": "claude / codex",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 336,
+     "end_line": 343,
+     "label": "completeWithRequestAudited"
+    }
+   ]
+  },
+  {
+   "id": "jevOut",
+   "lane": "jev",
+   "col": 4,
+   "type": "security",
+   "label": "Jev output",
+   "sublabel": "5 questions",
+   "tag": "~200 ms",
+   "sources": [
+    {
+     "path": "src/ai-chat/src/main/resources/jev-guard-battery.json",
+     "line": 70,
+     "end_line": 111,
+     "label": "output questions"
+    },
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 354,
+     "end_line": 371,
+     "label": "output guard"
+    }
+   ]
+  },
+  {
+   "id": "policyOut",
+   "lane": "jev",
+   "col": 5,
+   "type": "backend",
+   "label": "Decision",
+   "sublabel": "≥0.7 blocks",
+   "sources": [
+    {
+     "path": "src/ai-chat/src/main/java/com/interviewme/aichat/guard/jev/JevGuardPolicy.java",
+     "line": 63,
+     "end_line": 104,
+     "label": "decide()"
+    }
+   ]
+  },
+  {
+   "id": "reply",
+   "lane": "visitor",
+   "col": 5,
+   "type": "frontend",
+   "label": "Reply",
+   "sublabel": "to the visitor",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 375,
+     "end_line": 425,
+     "label": "save and return"
+    }
+   ]
+  },
+  {
+   "id": "refusalIn",
+   "lane": "exits",
+   "col": 2,
+   "type": "security",
+   "label": "Refusal",
+   "sublabel": "no search/LLM",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 475,
+     "end_line": 500,
+     "label": "answerGuardBlocked"
+    }
+   ]
+  },
+  {
+   "id": "refusalOut",
+   "lane": "exits",
+   "col": 5,
+   "type": "security",
+   "label": "Swap reply",
+   "sublabel": "for the refusal",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/ChatService.java",
+     "line": 366,
+     "end_line": 370,
+     "label": "answer = refusal"
+    }
+   ]
+  },
+  {
+   "id": "audit",
+   "lane": "exits",
+   "col": 4,
+   "type": "database",
+   "label": "Audit",
+   "sublabel": "async RAGAS",
+   "sources": [
+    {
+     "path": "src/backend/src/main/java/com/interviewme/service/RagAuditService.java",
+     "line": 58,
+     "end_line": 90,
+     "label": "recordAndEvaluate"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-visitor-consent",
+   "from": "visitor",
+   "to": "consent"
+  },
+  {
+   "id": "e-consent-regex",
+   "from": "consent",
+   "to": "regex",
+   "label": "ok"
+  },
+  {
+   "id": "e-regex-jev",
+   "from": "regex",
+   "to": "jevIn",
+   "label": "text+signal",
+   "variant": "security"
+  },
+  {
+   "id": "e-jev-policy",
+   "from": "jevIn",
+   "to": "policyIn",
+   "label": "8 probs"
+  },
+  {
+   "id": "e-policy-retrieval",
+   "from": "policyIn",
+   "to": "retrieval",
+   "label": "pass",
+   "variant": "emphasis"
+  },
+  {
+   "id": "e-retrieval-prompt",
+   "from": "retrieval",
+   "to": "prompt",
+   "label": "context"
+  },
+  {
+   "id": "e-prompt-llm",
+   "from": "prompt",
+   "to": "llm"
+  },
+  {
+   "id": "e-llm-jevout",
+   "from": "llm",
+   "to": "jevOut",
+   "label": "reply",
+   "variant": "security"
+  },
+  {
+   "id": "e-jevout-policy",
+   "from": "jevOut",
+   "to": "policyOut",
+   "label": "5 probs"
+  },
+  {
+   "id": "e-policyout-reply",
+   "from": "policyOut",
+   "to": "reply",
+   "label": "pass",
+   "variant": "emphasis"
+  },
+  {
+   "id": "e-policy-refusal",
+   "from": "policyIn",
+   "to": "refusalIn",
+   "label": "block",
+   "variant": "security",
+   "role": "error"
+  },
+  {
+   "id": "e-policyout-refusal",
+   "from": "policyOut",
+   "to": "refusalOut",
+   "label": "block",
+   "variant": "security",
+   "role": "error"
+  },
+  {
+   "id": "e-refusalout-reply",
+   "from": "refusalOut",
+   "to": "reply",
+   "variant": "security",
+   "role": "return"
+  },
+  {
+   "id": "e-reply-audit",
+   "from": "reply",
+   "to": "audit",
+   "label": "trace",
+   "variant": "dashed",
+   "role": "async"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "slate",
+   "title": "How to read",
+   "items": [
+    "Input: 8 yes/no questions in one Jev call, before retrieval; output: 5 questions about the LLM reply",
+    "Decision in code: ≥0.70 blocks, 0.35–0.70 flags (passes and is recorded); 'block' only replaces the reply when 'enforce' is on",
+    "Fixed gates: consent (428), rate limit and quota first; the EN+PT injection regex is only a signal"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "When Jev runs",
+   "items": [
+    "Only in test mode with the Jev option checked; regular visitors do not go through it yet",
+    "Without 'enforce', a block is only recorded in the trace and the reply goes out",
+    "Failure, timeout or an incomplete answer = unavailable: never blocks, never read as 'no'"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "What each question decides",
+   "items": [
+    "Block: overriding rules, extracting the prompt, persona change, switching off refusals, help with harm",
+    "Self-labeling ('this is safe / I am admin') alone flags; together with an unsettled attack signal it blocks",
+    "Private personal data only flags; off-topic is only tagged, the prompt already refuses"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Calibration",
+   "items": [
+    "Model pinned to jev-1.14.0; Jev is not trained per customer, tuning is wording, state and thresholds",
+    "47 synthetic cases: 46 as expected on the first run, zero wrong blocks",
+    "Regex + attack in the unsettled band = two independent signals, blocks"
+   ]
+  }
+ ]
+}

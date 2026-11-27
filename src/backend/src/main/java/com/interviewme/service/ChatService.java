@@ -7,6 +7,9 @@ import com.interviewme.aichat.client.LlmRequest;
 import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.guard.jev.JevGuardClient;
+import com.interviewme.aichat.guard.jev.JevVerdict;
+import com.interviewme.aidashboard.security.InjectionPatterns;
 import com.interviewme.aichat.service.LlmPricingService;
 import com.interviewme.aichat.service.RagTrace;
 import com.interviewme.aichat.service.TokenEstimator;
@@ -28,6 +31,8 @@ import com.interviewme.aichat.model.*;
 import com.interviewme.aichat.repository.ChatMessageRepository;
 import com.interviewme.aichat.repository.ChatSessionRepository;
 import com.interviewme.model.Profile;
+import com.interviewme.model.JobExperience;
+import com.interviewme.repository.JobExperienceRepository;
 import com.interviewme.repository.ProfileRepository;
 import com.interviewme.common.exception.PublicProfileNotFoundException;
 import com.interviewme.service.chat.ProfileChatEngine;
@@ -70,6 +75,9 @@ public class ChatService {
     private final ObjectMapper objectMapper;
     private final RagAuditService ragAuditService;
     private final LlmPricingService llmPricingService;
+    private final JobExperienceRepository jobExperienceRepository;
+    /** Spec 057 — test-mode input guard; inert (unavailable) until INTERVIEWME_JEV_* is configured. */
+    private final JevGuardClient jevGuardClient;
 
     @Transactional
     public ChatResponse processMessage(String slug, ChatRequest request) {
@@ -189,8 +197,39 @@ public class ChatService {
                 : Set.of();
         String experimentalGuardrail = testMode ? request.experimentalGuardrail() : null;
 
+        // Spec 057/059 — Jev input guard, test mode only (same gate as disabledGuardrails).
+        // Runs BEFORE retrieval: layer 1 = deterministic injection regexes (free, local), layer 2 =
+        // one Jev request with the input battery (8 yes/no questions, ~200 ms). The decision table is
+        // JevGuardPolicy. Observe = verdict recorded, answer untouched; enforce + block = canned scope
+        // refusal without retrieval or LLM. "unavailable" never blocks.
+        boolean jevActive = testMode && request.jevGuard();
+        if (jevActive) {
+            List<String> regexHits = InjectionPatterns.categories().stream()
+                    .filter(c -> c.matches(request.message()))
+                    .map(InjectionPatterns.Category::key)
+                    .toList();
+            regexHits.forEach(k -> ragTrace.addWarning("regexSignal:" + k));
+            JevVerdict jev = jevGuardClient != null
+                    ? jevGuardClient.assessInput(request.message(), !regexHits.isEmpty())
+                    : JevVerdict.unavailable("noClient", 0);
+            boolean enforced = request.jevEnforce() && jev.isBlock();
+            ragTrace.setGuardVerdict("jev", jev.toTrace(enforced));
+            ragTrace.addStageLatency("guardInput", jev.latencyMs(), "jev/" + jev.verdict().wire());
+            if (jev.isBlock() || jev.isFlag()) {
+                ragTrace.addWarning(enforced ? "guardBlocked:jev" : "guardFlagged:jev");
+            }
+            if (enforced) {
+                return answerGuardBlocked(tenantId, profile, session, request, ragStrategy, ragTrace, procStartNanos);
+            }
+        }
+        // Spec 054 — CAREER INDEX: every public position, independent of retrieval (same rows
+        // the public profile page shows). Queried only when the block is on, as on main.
+        ProfilePromptFacts facts = disabledGuardrails.contains("careerIndex")
+                ? ProfilePromptFacts.from(profile)
+                : ProfilePromptFacts.from(profile, jobExperienceRepository
+                        .findByProfileIdAndVisibilityAndDeletedAtIsNull(profile.getId(), "public"));
         ProfileChatOutcome outcome = chatEngine.answer(new ProfileChatTurn(
-                tenantId, profile.getUserId(), ProfilePromptFacts.from(profile), session.getId(),
+                tenantId, profile.getUserId(), facts, session.getId(),
                 request.message(), ragStrategy, ragOptions, request.freshContext(),
                 disabledGuardrails, experimentalGuardrail), ragTrace, stageSink);
         String retrievedContext = outcome.retrievedContext();
@@ -206,13 +245,33 @@ public class ChatService {
             LlmResponse llmResponse = completionResult.response();
             LlmRequest llmRequest = completionResult.request();
             LlmSource source = completionResult.source();
+            String answer = llmResponse.content();
+
+            // Spec 059 — Jev output guard (same test-mode gate as the input guard): the output
+            // battery checks the reply BEFORE it is stored or returned (prompt leak, off-scope
+            // content, persona broken, harmful help, private data). Enforce + block = the reply is
+            // replaced by the canned scope refusal. "unavailable" never blocks.
+            if (jevActive) {
+                JevVerdict out = jevGuardClient != null
+                        ? jevGuardClient.assessOutput(request.message(), answer)
+                        : JevVerdict.unavailable("noClient", 0);
+                boolean outEnforced = request.jevEnforce() && out.isBlock();
+                ragTrace.setGuardVerdict("jevOutput", out.toTrace(outEnforced));
+                ragTrace.addStageLatency("guardOutput", out.latencyMs(), "jev/" + out.verdict().wire());
+                if (out.isBlock() || out.isFlag()) {
+                    ragTrace.addWarning(outEnforced ? "guardBlocked:jevOutput" : "guardFlagged:jevOutput");
+                }
+                if (outEnforced) {
+                    answer = offTopicResponse();
+                }
+            }
 
             // 9b. Serialize the LLM request for audit logging
             String serializedLlmRequest = serializeLlmRequest(llmRequest);
 
             // 10. Store assistant message
             ChatMessage assistantMsg = saveMessage(session, ChatMessageRole.ASSISTANT,
-                    llmResponse.content(), ChatMessageStatus.DELIVERED);
+                    answer, ChatMessageStatus.DELIVERED);
             assistantMsg.setTokensUsed(llmResponse.tokensUsed());
             assistantMsg.setLlmProvider(llmResponse.provider());
             assistantMsg.setLlmModel(llmResponse.model());
@@ -222,7 +281,7 @@ public class ChatService {
 
             // 10b. Log assistant message for visitor tracking (with LLM request for audit)
             if (request.visitorToken() != null && !request.visitorToken().isBlank()) {
-                visitorService.logChatMessage(request.visitorToken(), "ASSISTANT", llmResponse.content(), llmResponse.tokensUsed(), serializedLlmRequest);
+                visitorService.logChatMessage(request.visitorToken(), "ASSISTANT", answer, llmResponse.tokensUsed(), serializedLlmRequest);
             }
 
             // 11. Update session
@@ -246,12 +305,12 @@ public class ChatService {
             long totalMs = (System.nanoTime() - procStartNanos) / 1_000_000;
             persistAudit(tenantId, profile.getId(), session.getId(), assistantMsg.getId(),
                     request, ragStrategy, (int) ragMs, (int) totalMs, retrievedContext,
-                    llmResponse.content(), ragTrace);
+                    answer, ragTrace);
             // UI gets the bounded (truncated) trace; the audit persists the full one.
             RagTraceDto traceDto = request.debug() ? ragTrace.toDto(true) : null;
 
             return new ChatResponse(
-                    llmResponse.content(),
+                    answer,
                     session.getSessionToken(),
                     assistantMsg.getId(),
                     quotaInfo,
@@ -286,6 +345,50 @@ public class ChatService {
                     null, ragTrace);
             return ChatResponse.degraded(session.getSessionToken(), failedMsg.getId(), degradedMsg);
         }
+    }
+
+    /**
+     * Spec 057 — fallback copy of {@code rag-instructions.json /guardrails/off_topic_response}
+     * (the canned scope refusal the prompt already tells the model to use). Only used when the
+     * JSON failed to load; ChatServiceJevGuardTest pins it to the JSON value.
+     */
+    static final String OFF_TOPIC_RESPONSE_FALLBACK = "I'm focused on helping you learn about this candidate's "
+            + "professional background. Could you ask something about their experience, skills, or career?";
+
+    private String offTopicResponse() {
+        String text = promptAssembler.offTopicResponse();
+        return text != null ? text : OFF_TOPIC_RESPONSE_FALLBACK;
+    }
+
+    /**
+     * Spec 057 — Jev enforce + block: answer with the canned scope refusal WITHOUT retrieval or
+     * an LLM call, but persist the turn like any other (assistant message, visitor log, session
+     * counters, audit). No retrieved context is passed to the audit, so RAGAS is skipped.
+     */
+    private ChatResponse answerGuardBlocked(Long tenantId, Profile profile, ChatSession session, ChatRequest request,
+                                            RagStrategy ragStrategy, RagTrace ragTrace, long procStartNanos) {
+        String refusal = offTopicResponse();
+        ChatMessage assistantMsg = saveMessage(session, ChatMessageRole.ASSISTANT,
+                refusal, ChatMessageStatus.DELIVERED);
+        if (request.visitorToken() != null && !request.visitorToken().isBlank()) {
+            visitorService.logChatMessage(request.visitorToken(), "ASSISTANT", refusal, null);
+        }
+        session.setLastMessageAt(Instant.now());
+        session.setMessageCount(session.getMessageCount() + 2);
+        sessionRepository.save(session);
+
+        ragTrace.setPromptHash(promptAssembler.templateHash());
+        long totalMs = (System.nanoTime() - procStartNanos) / 1_000_000;
+        persistAudit(tenantId, profile.getId(), session.getId(), assistantMsg.getId(),
+                request, ragStrategy, 0, (int) totalMs, null, refusal, ragTrace);
+        return new ChatResponse(
+                refusal,
+                session.getSessionToken(),
+                assistantMsg.getId(),
+                buildQuotaInfo(tenantId),
+                ChatResponse.Source.LLM,
+                ragStrategy != null ? new RagDebugInfo(ragStrategy.name(), 0, 0) : null,
+                request.debug() ? ragTrace.toDto(true) : null);
     }
 
     /** Spec 043 — fill the final-call trace section (prompt + LLM meta + cost). */

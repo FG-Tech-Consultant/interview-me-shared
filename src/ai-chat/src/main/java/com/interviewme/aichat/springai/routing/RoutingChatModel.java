@@ -4,6 +4,7 @@ import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.event.LlmProviderFailureEvent;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
+import com.interviewme.aichat.resilience.LlmResponseGuard;
 import com.interviewme.aichat.springai.model.ChatModelRegistry;
 import com.interviewme.aichat.springai.model.ProviderInfo;
 import com.interviewme.aichat.springai.model.ProviderKind;
@@ -46,6 +47,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Spring AI's retry is off on every model ({@code NoRetry}); this class is the only
  * place that decides "try another provider". The served provider and model are stamped on
  * the response metadata ({@link LlmAdvisorContext#META_PROVIDER} etc.) for the usage advisor.
+ * Every real provider answer passes {@code LlmResponseGuard} first (main v1.93.1): an error
+ * relayed as 2xx content counts as a provider failure ({@code ERROR_IN_BODY}).
  *
  * <p>Instances for different targets share one gate and one round-robin counter.
  */
@@ -310,6 +313,11 @@ public class RoutingChatModel implements ChatModel {
         if (response == null || response.getResult() == null) {
             throw new IllegalStateException("LLM provider returned no generation");
         }
+        // main v1.93.1 — a 2xx can still carry an error ("API Error: ..."): throw so the
+        // routed path fails over and the single-attempt paths degrade, as main's router does.
+        // Synthetic (chaos) responses never reach this point: FakeLlmAdvisor short-circuits.
+        LlmResponseGuard.check(response.getResult().getOutput() != null
+                ? response.getResult().getOutput().getText() : null);
         return stamp(response, attempt.provider(), model, attempt.normaliseUsage());
     }
 

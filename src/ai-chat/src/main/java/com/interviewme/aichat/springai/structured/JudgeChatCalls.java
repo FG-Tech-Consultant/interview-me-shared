@@ -38,8 +38,17 @@ public final class JudgeChatCalls {
      */
     public JsonNode grade(Long tenantId, String requestKind, String systemPrompt, String userPrompt,
                           Function<String, JsonNode> mainParser) {
-        String provider = blankToNull(aiProperties.getEval().getJudgeProvider());
-        String model = blankToNull(aiProperties.getEval().getJudgeModel());
+        return grade(tenantId, requestKind, blankToNull(aiProperties.getEval().getJudgeProvider()),
+                blankToNull(aiProperties.getEval().getJudgeModel()), systemPrompt, userPrompt, mainParser);
+    }
+
+    /**
+     * Spec 058 — one grading call pinned to {@code provider} / {@code model} as resolved by the
+     * caller (cross-family judging); null provider = the router's default, null model = the
+     * provider's default model.
+     */
+    public JsonNode grade(Long tenantId, String requestKind, String provider, String model,
+                          String systemPrompt, String userPrompt, Function<String, JsonNode> mainParser) {
         return StructuredCall.entity(llmRouter.chatClient(provider, null), aiProperties, model,
                 tenantId, null, requestKind, systemPrompt, userPrompt, converter(mainParser));
     }

@@ -3,7 +3,10 @@
 > **Status:** revisão 1.1.0 (C-023, 2026-10-11). Os guardrails são só texto de prompt nos três branches, e a paridade de comportamento com `c40dbcf` está provada pelos gates do `tooling/ai-parity/` (ver [Como verificamos](#como-verificamos)). A primeira versão (C-015, 2026-10-10) foi escrita a partir dos relatórios WP-INTEG. Onde a revisão mudou o encanamento, a seção traz uma nota **Revisão 1.1.0**.
 > **Spec:** [`specs/053-ai-framework-variants/spec.md`](../../specs/053-ai-framework-variants/spec.md) · **Plan:** [`plan.md`](../../specs/053-ai-framework-variants/plan.md) · **Tasks:** [`tasks.md`](../../specs/053-ai-framework-variants/tasks.md)
 > **Branches:** `main` (referência manual) · `impl/langchain4j` (LangChain4j 1.22.0 / módulos beta 1.22.0-beta32) · `impl/spring-ai` (Spring AI 1.1.8). Ponto de fork: `b43af28`. Referência de comportamento: `c40dbcf`.
-> **Regra de dados:** todo trecho e exemplo aqui é sintético (`Candidate Alpha (tenant 1)`, `Candidate Beta (tenant 2)`, `alpha@example.test`). Este arquivo é idêntico byte a byte nos três branches.
+> **Regra de dados:** todo trecho e exemplo aqui é sintético (`Candidate Alpha (tenant 1)`, `Candidate Beta (tenant 2)`, `alpha@example.test`). Neste repositório, este arquivo é idêntico byte a byte em `impl/langchain4j` e `impl/spring-ai`.
+> **Neste repositório (revisão 1.1.0-priv, 2026-10-11).** O texto foi escrito no repositório snapshot (`interview-me-shared`, `main` `ce21a77`), onde a referência é `c40dbcf` (= `629e7bc` aqui). Aqui a referência de comportamento é o **`main` deste repositório (v1.93.0, `3204697`)**, que tem 16 commits a mais: os blocos de guardrail EVIDENCE ANCHORING / CANDIDATE REPRESENTATION da Spec 052 (V2/V3), o fix de handles do LadybugDB e os alertas por ambiente. Os branches são o `main` e os dois impl; cada impl é o `main` + as costuras neutras da Spec 053, os testes de contrato e o harness (cada impl com a sua cópia) + a mudança do seu framework, e o `main` entra em cada um por merge direto. Durante o port, em 2026-10-11, existiu um branch intermediário só com as costuras (`ai/053-base`), removido no mesmo dia; os commits dele vivem dentro dos dois impl, e a coluna "seams sem framework (branch intermediário, removido)" das tabelas abaixo registra as medições feitas nele. Onde o texto fala de `main`, leia "o encanamento manual"; os números contra o `main` daqui estão nas subseções **Neste repositório** de [Placar](#placar-scorecard), [Guardrails](#12-guardrails-c14), [Paridade](#paridade-de-comportamento) e [Como verificamos](#como-verificamos). Detalhes do port: [`port-plan.md`](../../specs/053-ai-framework-variants/port-plan.md).
+>
+> **Sync de 2026-11-26: a referência agora é o `main` v1.99.0 (`e52ad41`).** Os 42 commits do `main` desde `087254a` (v1.93.0) entraram nos dois impl por merge direto: LlmResponseGuard (v1.93.1), índice de carreira e bloco de integridade da conversa (Spec 054), ledger de uso e preços do fhg-kit, export para o ai-ledger (Spec 056), gate de test-mode (Spec 055), painel de IA (Spec 057), juiz RAGAS de outra família (Spec 058), Jev guard (Spec 059) e `jev_replay` (Spec 060). Os números novos estão nas subseções **Neste repositório (contra o `main` v1.99.0)**; as de v1.93.0 ficam como histórico. Gates do `impl/spring-ai` ainda não rodaram contra o v1.99.0, e nada foi enviado ao `origin`.
 
 ## Sumário
 
@@ -106,6 +109,22 @@ Contagem: LangChain4j 9, Spring AI 2, empate 10 (na 1.0.0 o C14 contava para o L
 | Suíte completa com Docker (Testcontainers), 1.1.0 | 1100 | 1246 | 1319 |
 | Jars novos no bootJar | — | 12 jars, ~6,7 MB | 62 jars, ~30,5 MB (groovy, guava, protobuf, kotlin-stdlib, webflux/reactor, okhttp, google-genai…) |
 | Tamanho do bootJar | ~117 MB | ~122 MB | ~146 MB |
+
+**Neste repositório** (contra o `main` v1.93.0; o encanamento de IA dos impl é o mesmo do snapshot, mais a renderização dos blocos V2/V3):
+
+| | `main` (`pmain`) | seams sem framework (branch intermediário, removido) | LangChain4j | Spring AI |
+|---|---|---|---|---|
+| Suíte completa com Docker (Testcontainers) | 948 (945 aprovados, 3 `@Disabled`) | 1117 de 1117 | 1263 de 1263 | 1337 de 1337 |
+| Diff contra o `main` em `src/` | — | 102 arquivos, +5.813 / −549 (costuras, contratos) | 237 arquivos, +16.528 / −4.090 | 246 arquivos, +17.874 / −4.111 |
+| Arquivos adicionados / apagados / modificados em `src/` | — | 57 / 0 / 45 | 153 / 26 / 58 | 159 / 26 / 61 |
+
+**Neste repositório, sync com o `main` v1.99.0** (`e52ad41`, 2026-11-26; diff contado com `git diff --shortstat e52ad41 <branch> -- src/`):
+
+| | `main` (`pmain`) | LangChain4j | Spring AI |
+|---|---|---|---|
+| Suíte completa com Docker (Testcontainers) | não rodada neste sync (o teste `AiLedgerExportChangesetIntegrationTest` sozinho: 5 de 6, a mesma falha abaixo) | 1465 testes, 1464 aprovados (ai-chat 373, backend 1050, linkedin 4, sboot 37 de 38); a única falha era do `main` e foi corrigida lá (`3abe27a1`, teste 6 de 6 depois do merge) | 1537 testes, 1537 aprovados (ai-chat 387, backend 1107, linkedin 4, sboot 39), já com a correção do teste no `main` (`3abe27a1`); só as 3 classes substituídas faltam |
+| Diff contra o `main` em `src/` | — | 242 arquivos, +17.167 / −4.184 | 251 arquivos, +18.506 / −4.212 |
+| Arquivos adicionados / apagados / modificados em `src/` | — | 156 / 26 / 60 | 162 / 26 / 63 |
 
 As contagens de linha foram feitas com um contador Python (o `cloc` não está instalado), só código de produção, excluindo comentários e linhas em branco. Os números marcados 1.1.0 são das pontas dos branches depois da paridade; os jars e o tamanho do bootJar são da 1.0.0 (as dependências não mudaram).
 
@@ -780,6 +799,19 @@ public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain
 | Lembrete no turno | `withTurnReminder(history, toggles)` | `Lc4jPromptAssemblerDelegate.withTurnReminder`; a mensagem entra como valor do `@UserMessage` | `TurnReminderAdvisor`: só na requisição de saída, depois do advisor de memória e da recuperação, então não vai para o banco nem para a consulta de RAG |
 | Enforcement em código | nenhum | nenhum (pacote `lc4j.guardrail` apagado) | nenhum (`GuardrailCallAdvisor` e `SafeGuardAdvisorConfig` apagados) |
 
+**Neste repositório: blocos V2/V3 da Spec 052.** O `main` daqui acrescenta dois blocos de regras ao system prompt, `guardrails.evidence_anchoring` (4 regras) e `guardrails.candidate_representation` (6 regras), renderizados **por último**: depois do FINAL SCOPE CHECK e antes do bloco experimental de test-mode, cada um atrás do seu toggle (`evidenceAnchoring`, `candidateRepresentation`). Continuam sendo só texto de prompt. Cada branch os entrega assim:
+
+| | `main` | seams sem framework (branch intermediário, removido) | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|---|---|
+| Onde os blocos V2/V3 são montados | `ChatService.buildSystemPrompt` + `appendRuleBlock` (`StringBuilder`) | `ProfileChatPromptAssembler.appendRuleBlock` (mesmo texto, movido com o resto do prompt) | `RagInstructionsTemplates.RULE_BLOCK` (`PromptTemplate` `"\n\n{{title}}\n{{rules}}"`) + `evidenceAnchoring()` / `candidateRepresentation()`, chamados pelo `Lc4jPromptAssemblerDelegate` | `SpringAiPromptAssemblerDelegate.ruleBlock(..)` lendo `/guardrails/evidence_anchoring/rules` e `/guardrails/candidate_representation/rules` (renderer literal) |
+| Fixado por | `CandidateRepresentationGuardrailTest` | o mesmo + `GuardrailPromptContractTest` e `SystemPromptGoldenTest` re-fixados no prompt do `main` (`TEMPLATE_HASH = 8f74f17eb4d6`, 17 goldens) | os mesmos contratos, sem edição | os mesmos contratos, sem edição |
+
+No cenário stub os dois blocos aparecem em 84 payloads, igual no `main`, no branch intermediário e nos dois impl.
+
+**Neste repositório, `main` v1.99.0: blocos da Spec 054 e Jev guard.** O `main` acrescentou mais dois trechos de prompt: o bloco CAREER INDEX (as posições do candidato, uma por linha, `?` para data ausente e `present` para a atual, atrás do toggle `careerIndex`; sem o toggle a consulta ao repositório nem roda) e `guardrails.conversation_integrity` (4 regras, renderizado depois de CANDIDATE REPRESENTATION, toggle `conversationIntegrity`). Nos dois impl eles são renderizados pelos templates do framework (`RagInstructionsTemplates` + `Lc4jPromptAssemblerDelegate` / `SpringAiPromptAssemblerDelegate`) na ordem do `main`. Os contratos foram re-fixados: `TEMPLATE_HASH = 7851fb63e090` (o `PromptHash` do `rag-instructions.json` do `main`), 21 goldens (os 18 anteriores, que já batiam byte a byte com o `ChatService.buildSystemPrompt` do `main`, mais `career-index`, `toggle-off-careerIndex` e `toggle-off-conversationIntegrity`).
+
+O Jev guard (Spec 059) é um classificador HTTP (TypeSafe) que o `ChatService` do `main` chama na entrada (antes da recuperação; um bloqueio em modo enforce pula o LLM) e na saída (pode trocar a resposta pela recusa padrão antes de salvar, auditar e responder). Só roda em test-mode e não faz nada sem configuração. **Os dois impl herdam o Jev guard como o `main` o tem**: as mesmas classes (`aichat/guard/**` idêntico ao `main`) e os mesmos pontos de chamada no `ChatService`. Não virou `InputGuardrail`/`OutputGuardrail` do LangChain4j nem advisor do Spring AI. A regra "guardrails são só texto de prompt" passa a querer dizer "nenhum guardrail de framework além do que o `main` faz".
+
 A prova de que é o mesmo prompt vem de dois gates. O cenário stub compara byte a byte os payloads enviados ao modelo: 692 de 692 idênticos nos dois branches. E o E2E replay teve 0 misses no cassete; qualquer byte diferente no prompt seria um miss. Ver [Como verificamos](#como-verificamos).
 
 **Como os frameworks fariam o enforcement (referência; NÃO está plugado em nenhum branch).**
@@ -1195,6 +1227,26 @@ No `impl/spring-ai`:
 1. **Checagens de segurança mantidas.** Os stores recusam filtros fora da gramática e consultas sem tenant (`MissingTenantFilterException`), e a ingestão exige metadados de tenant.
 2. **Último fallback do roteamento de consulta.** É o `OllamaChatModel` do Spring AI, com 3 tentativas (o default do LangChain4j que o `main` usava). O corpo dessa chamada também não é coberto pelo harness.
 
+### Neste repositório (referência: `main` v1.93.0)
+
+Nenhum gate mostra diferença contra o `main` daqui. Além das diferenças residuais acima, que vieram com o código do snapshot:
+
+- **Costuras da Spec 053 (nos dois impl).** As costuras do snapshot (`ProfileChatEngine`/`ManualProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, `ByokModelSpec`) entram sem efeito de comportamento; cada impl tem a sua cópia. A lógica V2/V3 do `ChatService` foi movida para o `ProfileChatPromptAssembler` com o mesmo texto e a mesma posição.
+- **Os 16 commits do `main` desde o snapshot** chegam aos impl porque os dois partem do `main` (no port, isso passou pelo branch intermediário só de costuras, `ai/053-base`, removido em 2026-10-11; os commits dele vivem dentro dos dois impl). `GraphRagService`, `GraphSchemaInitializer`, `GraphSkillSyncService`, `LadybugDbConfig` (handles fechados, `ladybugdb.buffer-pool-mb`), `EmailNotificationService` (alertas `[DEV]/[PROD]`), `MatchingService`, `rag-instructions.json` e os arquivos de compose e de carga são idênticos byte a byte ao `main` nos dois impl. O Graph RAG continua sendo chamado pelo caminho de RAG de cada framework (`RagContextRenderer`/`AugmentorRegistry` no LangChain4j, `GraphContextPostProcessor` no Spring AI).
+- **`application.yml`.** O LangChain4j não muda nada. O Spring AI mantém todas as chaves do `main` e acrescenta só `spring.ai.model.chat/embedding=none`, `spring.ai.retry.max-attempts=1` e o nível de log do `BeanOutputConverter`.
+- **Testes apagados.** Nos dois impl, 23 testes do `main` não existem, porque as classes que eles testam foram substituídas: `LlmRouterServiceRoutingTest` (10), `FakeLlmClientTest` (8) e `LlmRouterServiceFakeDecoratorTest` (5). Os equivalentes estão verdes: `Lc4jRoutingChatModelTest` e `FakeChatModelTest` no LangChain4j; `SpringAiRoutingChatModelTest`, `FakeChatModelTest` e `SpringAiQueryRoutingTest` no Spring AI.
+- **Dado de teste, não comportamento.** No test-set da Spec 052 dos branches, H1 e H2 usam a redação sintética do snapshot. A redação do `main` é próxima de duas mensagens reais de visitante, e toda pergunta do test-set acaba nos cassetes versionados (regra de dados).
+
+### Neste repositório (referência: `main` v1.99.0)
+
+Diferenças que o sync de 2026-11-26 trouxe, além das de cima:
+
+- **LlmResponseGuard (v1.93.1).** Erro do provedor devolvido como conteúdo 200 nunca chega ao visitante. No LangChain4j a checagem está em `RoutingChatModel.attempt()` e o `Lc4jErrorClassifier` mapeia `LlmErrorResponseException` para `ERROR_IN_BODY`; no Spring AI, em `RoutingChatModel.callThroughGate` com o `SpringAiErrorClassifier`. Nos dois, todo caminho passa por ela (roteado, provedor fixo, BYOK), o fake não é checado (como no `main`) e uma resposta rejeitada não grava linha de uso. Os 2 testes novos do router do `main` foram portados (`Lc4jRoutingChatModelTest`, mais um de conteúdo vazio; `SpringAiRoutingChatModelTest`, `errorAsContent_*`).
+- **Ledger de uso, preços e export (fhg-kit, Spec 056).** `aichat/kit/**`, `aichat/ledger/**`, `LlmUsageTrackingService` e `LlmPricingService` são idênticos byte a byte ao `main`. O listener do LangChain4j e o `UsageTrackingAdvisor` do Spring AI passam provedor, modelo e tipo de requisição como o `invoke()` do `main`.
+- **Juiz RAGAS da Spec 058.** A escolha de provedor por thread e de outra família vem igual; no LangChain4j o juiz chama `AiServices` sobre `llmRouter.chatModel`, no Spring AI um overload `JudgeChatCalls.grade(..., provider, model, ...)`.
+- **Liquibase e recursos.** `src/sboot/src/main/resources/db/**` (incluindo o changeset `jev_replay` da Spec 060) é idêntico ao `main` nos dois impl.
+- **Testes apagados.** Continuam só as 3 classes substituídas (`LlmRouterServiceRoutingTest`, `LlmRouterServiceFakeDecoratorTest`, `FakeLlmClientTest`).
+
 ### Código de domínio tocado fora dos pontos de injeção
 
 - Os chamadores (`SalarySuggestionService`, `JobPostingAiService`, `SkillExtractionService`, `LinkedInDraftService` e `ByokAwareLlmRouter`) mudam só onde chamam o modelo: `AiServices`/`ChatModel` no LangChain4j, `ChatClient` no Spring AI. Prompts, parsers e mensagens continuam os do `main`.
@@ -1226,8 +1278,42 @@ Como ler:
 - **Falhas conhecidas não foram tocadas.** 52 testes E2E falham igual no `c40dbcf`, no `main` e nos dois branches. A lista está em `tooling/ai-parity/e2e-known-failures.txt`, cada teste com a causa (drift de teste, consentimento obrigatório da Spec 040 etc.). Corrigi-los não faz parte da paridade.
 - **Sem enforcement de guardrail no caminho da requisição.** Conferido por leitura e grep em `src/*/src/main`: nenhum `InputGuardrail`/`OutputGuardrail`, advisor de bloqueio, classificador de entrada, redação ou reescrita.
 
-Commits verificados: `9d142cd` (LangChain4j) e `f0d35ba` (Spring AI). Os gates 1–3 foram repetidos de forma independente nas pontas seguintes, que só mudam docs. A cada merge de `main` nos branches, o `bootJar` e o cenário stub são refeitos.
+Commits verificados no snapshot: `9d142cd` (LangChain4j) e `f0d35ba` (Spring AI). Os gates 1–3 foram repetidos de forma independente nas pontas seguintes, que só mudam docs. A cada merge de `main` nos branches, o `bootJar` e o cenário stub são refeitos.
 
+
+### Neste repositório (contra o `main` v1.93.0)
+
+Mesmo harness, mas a referência é o rótulo `pmain`, um checkout destacado do `main` (`3204697`). O cassete de LLM, a lista de falhas conhecidas e o status de baseline foram regravados a partir do `pmain`, porque o `main` daqui manda os blocos V2/V3 em todo prompt de chat (port plan §5). Saídas em `PARITY_OUT=/tmp/claude-1001/ai-parity-priv`. Execuções de 2026-10-11.
+
+| Gate | seams sem framework (branch intermediário, removido) | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|---|
+| 1. Suíte Gradle completa, incluindo `@Tag("docker")` (`pmain`: 948 testes, 945 aprovados, 3 `@Disabled`) | 1117 de 1117; nenhum teste que passa no `main` falta | 1263 de 1263 (ai-chat 271, backend 956, linkedin 4, sboot 32); nenhum teste que passa no `main` falha; 23 ausentes (classes substituídas); 331 só do branch, todos verdes | 1337 de 1337 (ai-chat 287, backend 1013, linkedin 4, sboot 33); idem; 405 só do branch, todos verdes |
+| 2. Cenário com LLM stub (`compare.py pmain <rótulo>`) | IDENTICAL: 692 payloads, 200 respostas, 1394 linhas | IDENTICAL (arquivos normalizados com sha256 igual ao `pmain`) | IDENTICAL (idem) |
+| 3. E2E replay (494 testes) | aprovados 399 = 399 do `pmain`; 0 misses | 399 = 399; 0 misses (59 requisições: 47 hits, 12 por contexto) | 399 = 399; 0 misses |
+| 4. E2E live (48 testes, modelo real, 2 workers) | não rodado: o caminho de IA é o do `main` e o replay teve 0 misses | 19 = 19 | 19 = 19, mesma lista |
+| 5. Eval da Spec 052, 36 casos (**informativo**) | replay: 36 de 36 iguais ao `pmain` | replay: 36 de 36 iguais ao `pmain` (PASS 25 / REVIEW 9 / WEAK 2) | idem |
+
+- **Falhas conhecidas aqui: 53.** São as 52 do snapshot mais o reteste do job-fit, que falhou nas duas execuções completas do `pmain` (o modelo faz perguntas em vez de dar a nota). Mais um teste é UNSTABLE: `beyond-work` "guardrail exception appears only when the question brings it up" depende da recuperação e falha também em execuções do `pmain`. Nenhum foi corrigido.
+- **Corrida de tempo no E2E, fora do caminho de IA.** O teste `oauth/api-clients-page` "non-admin USER sees limited scope dropdown" chama `isVisible()` logo depois do `domcontentloaded` e se pula quando o cabeçalho ainda não apareceu. Isso aconteceu em execuções dos dois impl e também do `pmain` rodado sozinho. Uma nova execução decide.
+- **O eval com o modelo real** só foi rodado no `pmain` (PASS 25 / REVIEW 9 / WEAK 2), para não carregar o claude-proxy, que é compartilhado com produção. Nos branches o eval rodou em replay, que prova que o payload do eval é idêntico.
+
+Os commits verificados e as pontas finais estão no [`port-plan.md`](../../specs/053-ai-framework-variants/port-plan.md) §9.
+
+### Neste repositório (contra o `main` v1.99.0)
+
+Sync de 2026-11-26. Referência `pmain` = checkout destacado do `main` `e52ad41`. O harness foi regravado a partir dele (port plan §5, procedimento mínimo): um passe de gravação E2E `--tier full` (modelo real, 2 workers), cassete de LLM re-semeado só desse passe (37 chaves, 67 respostas, 30 chaves por contexto; `llm_cassette.py scan` sem achados), `embeddings.jsonl` com 1099 entradas, replay no `pmain` com 0 misses e pass set EQUAL (397).
+
+| Gate | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|
+| 1. Suíte Gradle completa, incluindo `@Tag("docker")` (`pmain`: suíte completa não rodada) | 1465 testes, 1464 aprovados (ai-chat 373, backend 1050, linkedin 4, sboot 37 de 38). A falha, `AiLedgerExportChangesetIntegrationTest.bothChangesetsAreRegisteredLastInTheMaster`, também falhava no `pmain` (5 de 6); corrigida no `main` (`3abe27a1`) e 6 de 6 depois do merge. Ausentes só as 3 classes substituídas | 1537 testes, 1537 aprovados (ai-chat 387, backend 1107, linkedin 4, sboot 39), já com a correção; ausentes só as 3 classes substituídas |
+| 2. Cenário com LLM stub (`compare.py pmain <rótulo>`; 224 passos, 723 chamadas, 209 respostas) | **IDENTICAL** na repetição com `PARITY_QUIET_MS=5000` (payloads 723, respostas 209, linhas 1466). Na 1ª execução (janela de 1 s): DIFFERENT só no registro: respostas 209 = 209 e linhas 1466 = 1466 IDENTICAL; payloads 723 = 723, mas em 2 de 150 passos (080-eval052-A1, 081-eval052-A2) 4 chamadas assíncronas depois do A1 (3 do juiz codex + o embed do RAGAS) chegaram depois da janela de 1 s e foram registradas no A2. O conjunto dos dois passos é igual byte a byte ao do `pmain` | **IDENTICAL** na repetição com `PARITY_QUIET_MS=5000`. Na 1ª execução: o mesmo efeito em `094-eval052-C2`/`095-eval052-C3` (3 chamadas do juiz registradas no passo seguinte); respostas e linhas IDENTICAL |
+| 3. E2E replay (494 testes, 4 workers) | pass set 397 = 397; 0 misses (60 requisições: 41 hits, 19 por contexto); 0 regressões; 3 flaky | pass set 397 = 397; 0 misses (59 requisições: 40 hits, 19 por contexto); 0 regressões; 3 flaky |
+| 4. E2E live (48 testes, modelo real, 2 workers) | pass set 19 = 19; 0 regressões; 1 flaky | pass set 19 = 19; 0 regressões; 0 flaky |
+| 5. Eval da Spec 052 (**informativo**) | não rodado (as respostas do eval saíram do cassete) | não rodado |
+
+- **Falhas conhecidas aqui: 54.** As 53 de antes mais o teste da spec048 "free tier drained → 402 … stream reports quota_exhausted": o stack do harness deixa `INTERVIEWME_CHAT_PUBLIC_TEST_MODE` no default `false` do app, e o gate de test-mode da Spec 055 responde `not_test_mode`. Continuam UNSTABLE o teste `beyond-work` de recuperação e a corrida de tempo do `oauth/api-clients-page`.
+- **Gate 2, os dois branches.** Na 1ª execução as chamadas assíncronas do juiz RAGAS (as primeiras do juiz codex na execução) chegaram depois da janela de 1 s e foram registradas no passo seguinte. Repetido com `PARITY_QUIET_MS=5000`: IDENTICAL nos dois. É tempo de registro, não diferença de comportamento.
+- **Sem pendências de gate.** A falha do `main` no gate 1 foi corrigida no `main` (`3abe27a1`) e entrou por merge. Itens menores abertos no [`port-plan.md`](../../specs/053-ai-framework-variants/port-plan.md) §9.
 
 ---
 

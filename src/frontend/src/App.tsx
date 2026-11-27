@@ -41,6 +41,7 @@ import PublicHiringManagerPage from './pages/PublicHiringManagerPage';
 import AiPromptsPage from './pages/admin/AiPromptsPage';
 import IndexingPage from './pages/admin/IndexingPage';
 import TelemetryPage from './pages/admin/TelemetryPage';
+import AiDashboardPage from './pages/admin/AiDashboardPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ApiClientsPage } from './pages/ApiClientsPage';
 import ConsentPage from './pages/oauth2/ConsentPage';
@@ -196,6 +197,8 @@ function App() {
               <Route path="/admin/indexing" element={<RequireAdmin><IndexingPage /></RequireAdmin>} />
               {/* Spec 049 — LLM telemetry & cost analytics (platform ADMIN only). */}
               <Route path="/admin/telemetry" element={<RequireAdmin><TelemetryPage /></RequireAdmin>} />
+              {/* Spec 057 — AI dashboard: costs, quality, security (platform ADMIN only). */}
+              <Route path="/admin/ai-dashboard" element={<RequireAdmin><AiDashboardPage /></RequireAdmin>} />
             </Route>
 
             <Route

@@ -11,6 +11,7 @@ import com.interviewme.aichat.resilience.LlmResilienceMode;
 import com.interviewme.consent.ConsentAuditService;
 import com.interviewme.consent.PolicyService;
 import com.interviewme.consent.PolicyType;
+import com.interviewme.security.ChatOperatorGate;
 import com.interviewme.service.ChatService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,6 +43,8 @@ public class PublicChatController {
     private final ConsentAuditService consentAuditService;
     private final PolicyService policyService;
     private final com.interviewme.service.VisitorContactService visitorContactService;
+    /** Spec 055 Phase 0 — test-mode fields only for the slug owner. */
+    private final ChatOperatorGate operatorGate;
 
     /** Spec 044 — virtual-thread executor holds the SSE connection while the
      *  (test-mode) streaming pipeline runs. Field-injected + qualified to avoid
@@ -125,7 +128,7 @@ public class PublicChatController {
         log.info("Chat message received slug={} messageLength={}", slug,
                 request.message() != null ? request.message().length() : 0);
 
-        ChatResponse response = chatService.processMessage(slug, request);
+        ChatResponse response = chatService.processMessage(slug, operatorGate.apply(slug, request));
         return ResponseEntity.ok(response);
     }
 
@@ -167,14 +170,14 @@ public class PublicChatController {
      * then a terminal {@code message} event carrying the same fields as the
      * blocking {@link ChatResponse}, or an {@code error} event on failure.
      *
-     * <p>Gated to test mode (requires {@code debug} or an explicit {@code ragStrategy})
-     * so it never becomes an unauthenticated firehose; the visitor path stays on
+     * <p>Gated to test mode (requires {@code debug} or an explicit {@code ragStrategy}, and since
+     * Spec 055 a JWT of the slug owner) so it never becomes an unauthenticated firehose; the visitor path stays on
      * the blocking endpoint above, byte-for-byte unchanged.
      */
     @PostMapping(value = "/{slug}/messages/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamMessage(
             @PathVariable String slug,
-            @Valid @RequestBody ChatRequest request,
+            @Valid @RequestBody ChatRequest submitted,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
 
@@ -186,7 +189,11 @@ public class PublicChatController {
         httpResponse.setHeader("X-Accel-Buffering", "no");
         httpResponse.setHeader("Cache-Control", "no-cache, no-transform");
 
-        // Firehose guard — streaming is a test-mode-only surface.
+        // Spec 055 Phase 0 — evaluated on this thread (SecurityContext is thread-bound);
+        // non-operators lose their test fields and therefore fall into not_test_mode.
+        ChatRequest request = operatorGate.apply(slug, submitted);
+
+        // Firehose guard — streaming is a test-mode-only surface (operator only).
         boolean testMode = request.debug()
                 || (request.ragStrategy() != null && !request.ragStrategy().isBlank());
         if (!testMode) {

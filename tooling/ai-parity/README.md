@@ -13,6 +13,60 @@ everything that crosses the model boundary.
 
 The reference ("baseline") is commit `c40dbcf` — the code before spec 053.
 
+> **In this repository the reference is `main`, label `pmain`** (a detached checkout of
+> `main` @ `3204697`, v1.93.0, with the Spec 052 V2/V3 guardrail blocks), not `c40dbcf`.
+> Everything committed next to this README was re-recorded from `pmain` on 2026-10-11
+> (`PARITY_OUT=/tmp/claude-1001/ai-parity-priv`):
+>
+> * `cassettes/llm.jsonl` — 72 keys / 97 answers / 67 context keys, seeded only from
+>   `pmain` forward runs: E2E full run 2 (35 keys), the spec-052 eval (36, H1/H2 in their
+>   synthetic wording), and one variant of `beyond-work.spec` ("What is his main technology
+>   stack?" with the BEYOND_WORK chunk retrieved, recorded with one model call after replay
+>   #1 missed it). The snapshot repo's answers were dropped: its requests (no V2/V3 blocks)
+>   no longer occur. `llm_cassette.py scan`: 0 findings.
+> * `cassettes/embeddings.jsonl` — the snapshot's vectors plus the texts `pmain` added.
+> * `e2e-known-failures.txt` — 53 tests failing in both `pmain` forward runs: the
+>   snapshot's 52 (same causes) + the job-fit retest test (model answers without a score).
+> * `e2e-baseline-status.txt` — `pmain` forward run 2: 400 passed, 53 failed, 41 skipped
+>   (run 1 identical); `beyond-work.spec` "guardrail exception appears only when the
+>   question brings it up" is UNSTABLE (retrieval-dependent; `pmain` itself fails it under
+>   replay with 4 workers).
+>
+> Measured on `pmain` and on the seams-only intermediate branch of the port (`ai/053-base`,
+> removed on 2026-10-11; its commits live on inside both impl branches):
+>
+> | Gate | pmain | seams-only (intermediate, removed) |
+> |---|---|---|
+> | Gradle, full incl. docker | 948 tests, 945 passed, 3 skipped (`@Disabled`) | 1117 tests, 1117 passed; every pmain pass passes |
+> | Stub scenario | `pmain` vs `pmain-rerun` IDENTICAL (692 payloads / 200 responses / 1394 rows) | `pmain` vs `base` IDENTICAL |
+> | E2E `--tier full` (forward, 2 workers) | 2 runs: 400 passed / 53 failed / 41 skipped, 22–24 min each | — |
+> | E2E `--tier replay` (4 workers) | 0 LLM misses, 0 ollama calls, pass set EQUAL (399 + unstable), ~12 min | 0 LLM misses, 0 ollama calls, pass set EQUAL (399) |
+> | E2E `--tier live` (real model, 2 workers) | 48 tests: pass set EQUAL (19), 20 known failures, beyond-work unstable test failed, ~9 min | — (not run there) |
+> | Eval, `PARITY_EVAL_LLM=replay` (informational) | 36/36 cassette hits, PASS 25 / REVIEW 9 / WEAK 2 | identical answers and verdicts |
+>
+> **Re-recorded 2026-11-26 from `main` @ `e52ad41f` (v1.99.0)** after main's spec 054 prompt
+> change (CAREER INDEX + CONVERSATION INTEGRITY, `promptTemplateHash` `7851fb63e090`), with the
+> owner's minimum procedure: one stub scenario run (224 steps, 723 model calls, 209 responses,
+> unexpected=0), ONE E2E `--tier full` recording pass (workers 2, two re-runs: 395 passed /
+> 3 flaky / 55 failed / 41 skipped, 67 model calls), cassette re-seed, scan, one replay on `pmain`.
+> No second scenario/E2E pass, no full Gradle suite of `pmain`, no eval. Current files:
+>
+> * `cassettes/llm.jsonl` — 37 keys / 67 answers / 30 context keys, seeded only from that E2E
+>   pass (the old prompt's E2E and eval answers are dropped: their requests no longer occur).
+>   **The eval part is gone**: `PARITY_EVAL_LLM=replay ./eval.sh` misses until an eval is
+>   recorded from `pmain` again. `llm_cassette.py scan`: 0 findings.
+> * `cassettes/embeddings.jsonl` — 1099 entries (scenario +243 texts, replay +18 model-written).
+> * `e2e-known-failures.txt` — 54: the 53 above + the spec048 quota/stream test (spec 055
+>   test-mode gate; the stack leaves `INTERVIEWME_CHAT_PUBLIC_TEST_MODE` at the app default `false`).
+> * `e2e-baseline-status.txt` — that recording pass; 2 UNSTABLE (beyond-work retrieval test,
+>   oauth api-clients timing race).
+> * Replay on `pmain` (workers 4): LLM requests 58, hits 41, context hits 17, **0 misses**,
+>   0 upstream calls; 0 regressions; pass set EQUAL (397); ~24 min.
+>
+> Commands are the ones below with `pmain` in place of `baseline` (e.g.
+> `./compare.py pmain <label>`). The tables further down are the snapshot repo's
+> measurements on `c40dbcf`; the method is the same.
+
 ## How it works
 
 ```

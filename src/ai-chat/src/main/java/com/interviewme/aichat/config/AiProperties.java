@@ -212,6 +212,13 @@ public class AiProperties {
         private String judgeModel;
 
         /**
+         * Spec 058 — grade each answer with the other model family than the one that wrote
+         * it (openai/claude-proxy answers judged by codex, codex answers by openai). Wins over
+         * {@link #judgeProvider} for answers from those two providers.
+         */
+        private boolean crossFamily = false;
+
+        /**
          * Fraction of answered messages scored online, 0.0–1.0. Real metrics are
          * multi-call, so grading every message roughly triples chat LLM spend; sample
          * instead. Offline golden-dataset runs ignore this and score every case.

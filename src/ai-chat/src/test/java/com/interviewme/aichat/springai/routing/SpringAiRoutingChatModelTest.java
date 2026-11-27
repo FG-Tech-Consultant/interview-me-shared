@@ -171,6 +171,32 @@ class SpringAiRoutingChatModelTest {
     }
 
     @Test
+    void errorAsContent_isTreatedAsFailure_failsOverAndNeverReachesCaller() {
+        // main v1.93.1 — claude-proxy relays a failed CLI run as HTTP 200 content.
+        when(primary.call(any(Prompt.class))).thenReturn(
+                ok("API Error: Sonnet 5.5's safeguards flagged this message. Request ID: req_x"));
+        when(secondary.call(any(Prompt.class))).thenReturn(ok("ok"));
+
+        LlmCompletionResult result = router().completeWithRequest(1L, "sys", q("q"));
+
+        assertThat(result.response().content()).isEqualTo("ok");
+        ArgumentCaptor<LlmProviderFailureEvent> captor = ArgumentCaptor.forClass(LlmProviderFailureEvent.class);
+        verify(events, times(1)).publishEvent(captor.capture());
+        assertThat(captor.getValue().category()).isEqualTo(LlmErrorCategory.ERROR_IN_BODY);
+    }
+
+    @Test
+    void errorAsContent_withoutFailover_throwsFriendlyError() {
+        aiProperties.getRouting().setFailoverEnabled(false);
+        when(primary.call(any(Prompt.class))).thenReturn(ok("API Error: 500 internal"));
+
+        assertThatThrownBy(() -> router().completeWithRequest(1L, "sys", q("q")))
+                .isInstanceOf(LlmUnavailableException.class)
+                .hasMessage("AI service temporarily unavailable");
+        verify(usageTrackingService, never()).track(any(), any(), any(), any(), any(), any(), any(), anyLong());
+    }
+
+    @Test
     void reverseDirection_secondaryFirstWhenConfigured_failsBackToPrimary() {
         aiProperties.getRouting().setProviders(List.of("secondary", "primary"));
         when(secondary.call(any(Prompt.class))).thenThrow(new TransientAiException("502 - down"));

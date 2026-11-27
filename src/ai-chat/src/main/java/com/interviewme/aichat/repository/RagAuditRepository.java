@@ -75,8 +75,10 @@ public interface RagAuditRepository extends JpaRepository<RagAuditRecord, Long> 
     interface PromptStatsRow {
         String getPromptHash();
         long getMsgCount();
-        OffsetDateTime getFirstSeen();
-        OffsetDateTime getLastSeen();
+        // Native query over timestamptz: Hibernate 6.6 yields Instant, and Spring Data
+        // cannot project Instant -> OffsetDateTime (500 on /rag-audit/stats). Convert in the service.
+        java.time.Instant getFirstSeen();
+        java.time.Instant getLastSeen();
         Double getAvgLatencyMs();
         Double getAvgTotalTokens();
         Double getAvgTotalCost();

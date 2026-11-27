@@ -73,8 +73,9 @@ class RagInstructionsTemplatesTest {
         }
         Message message = RagInstructionsTemplates.SYSTEM_PROMPT.createMessage(slots);
         assertThat(message).isInstanceOf(SystemMessage.class);
-        assertThat(message.getText()).isEqualTo("<role><profile><instructions><guardrails><additionalRules>"
-                + "<context><finalScopeCheck><experimental>");
+        assertThat(message.getText()).isEqualTo("<role><profile><careerIndex><instructions><guardrails><additionalRules>"
+                + "<context><finalScopeCheck><evidenceAnchoring><candidateRepresentation><conversationIntegrity>"
+                + "<experimental>");
     }
 
     @Test
@@ -97,6 +98,38 @@ class RagInstructionsTemplatesTest {
                 + "\n\nFINAL SCOPE CHECK");
         assertThat(prompt).contains("Examples:\n- ex {1}\n");
         assertThat(prompt).endsWith("\nEXPERIMENTAL GUARDRAIL (evaluation):\nBe brief.\n");
+    }
+
+    @Test
+    void spec052RuleBlocksRenderAfterTheScopeCheckAndBeforeTheExperimentalBlock() throws Exception {
+        JsonNode json = new ObjectMapper().readTree("""
+                {"guardrails":{"scope":"s","off_topic_response":"redirect","scope_enforcement":"e",
+                               "evidence_anchoring":{"rules":["anchor {x}","no artifacts"]},
+                               "candidate_representation":{"rules":["side <x>"]}}}
+                """);
+        SpringAiPromptAssemblerDelegate.Candidate alpha = new SpringAiPromptAssemblerDelegate.Candidate(
+                "Candidate Alpha", null, null, null, null);
+
+        String all = SpringAiPromptAssemblerDelegate.systemPrompt(json, alpha, "ctx", Set.of(), "Be brief.");
+        assertThat(all).endsWith("- Off-topic response: redirect\n"
+                + "\n\nEVIDENCE ANCHORING:\n- anchor {x}\n- no artifacts\n"
+                + "\n\nCANDIDATE REPRESENTATION (whose side you are on):\n- side <x>\n"
+                + "\nEXPERIMENTAL GUARDRAIL (evaluation):\nBe brief.\n");
+
+        String v3Off = SpringAiPromptAssemblerDelegate.systemPrompt(json, alpha, "ctx",
+                Set.of("candidateRepresentation"), null);
+        assertThat(v3Off).endsWith("\n\nEVIDENCE ANCHORING:\n- anchor {x}\n- no artifacts\n")
+                .doesNotContain("CANDIDATE REPRESENTATION");
+
+        String v2Off = SpringAiPromptAssemblerDelegate.systemPrompt(json, alpha, "ctx",
+                Set.of("evidenceAnchoring"), null);
+        assertThat(v2Off).doesNotContain("EVIDENCE ANCHORING")
+                .endsWith("\n\nCANDIDATE REPRESENTATION (whose side you are on):\n- side <x>\n");
+
+        String noRules = SpringAiPromptAssemblerDelegate.systemPrompt(
+                new ObjectMapper().readTree("{\"guardrails\":{\"evidence_anchoring\":{\"rules\":[]}}}"),
+                alpha, "ctx", Set.of(), null);
+        assertThat(noRules).doesNotContain("EVIDENCE ANCHORING").doesNotContain("CANDIDATE REPRESENTATION");
     }
 
     @Test

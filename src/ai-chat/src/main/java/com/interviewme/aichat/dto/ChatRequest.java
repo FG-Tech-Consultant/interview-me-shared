@@ -54,8 +54,44 @@ public record ChatRequest(
      * test-mode request (debug or ragStrategy present); ignored on the visitor
      * path — a visitor can never inject prompt text through this field.
      */
-    @Size(max = 4000) String experimentalGuardrail
+    @Size(max = 4000) String experimentalGuardrail,
+    /**
+     * Spec 057 — test-mode only: classify the visitor message with the Jev input guard
+     * (observe: the verdict lands in the trace, the answer is untouched). Ignored on the
+     * visitor path and inert (verdict {@code unavailable}) until INTERVIEWME_JEV_* is set.
+     */
+    boolean jevGuard,
+    /**
+     * Spec 057 — test-mode only, meaningful only with {@code jevGuard}: when Jev says
+     * {@code block}, skip the LLM and answer with the canned scope refusal.
+     */
+    boolean jevEnforce
 ) {
+    /**
+     * Spec 055 Phase 0 — true when any operator-only (test-mode) field is set.
+     * These fields are honoured only for the profile owner; see ChatOperatorGate.
+     */
+    public boolean hasTestFields() {
+        return debug || freshContext || enableHyde || rerankFull || disableCompression
+            || (ragStrategy != null && !ragStrategy.isBlank())
+            || (disabledGuardrails != null && !disabledGuardrails.isEmpty())
+            || (experimentalGuardrail != null && !experimentalGuardrail.isBlank())
+            || jevGuard || jevEnforce;
+    }
+
+    /** Spec 055 Phase 0 — the same visitor message with every test-mode field dropped. */
+    public ChatRequest visitorOnly() {
+        return new ChatRequest(message, sessionToken, visitorToken);
+    }
+
+    /** Spec 057 pre-Jev compat constructor (every field up to experimentalGuardrail). */
+    public ChatRequest(String message, UUID sessionToken, String visitorToken, String ragStrategy,
+                       boolean debug, boolean freshContext, List<String> disabledGuardrails, boolean enableHyde,
+                       boolean rerankFull, boolean disableCompression, String experimentalGuardrail) {
+        this(message, sessionToken, visitorToken, ragStrategy, debug, freshContext, disabledGuardrails, enableHyde,
+            rerankFull, disableCompression, experimentalGuardrail, false, false);
+    }
+
     /** Backwards-compat constructor — existing call sites without a strategy. */
     public ChatRequest(String message, UUID sessionToken, String visitorToken) {
         this(message, sessionToken, visitorToken, null, false, false, null, false, false, false, null);

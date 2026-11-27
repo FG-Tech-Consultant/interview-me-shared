@@ -1,5 +1,6 @@
 package com.interviewme.aichat.springai.routing;
 
+import com.interviewme.aichat.exception.LlmErrorResponseException;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
@@ -20,6 +21,8 @@ import java.util.regex.Pattern;
  *
  * <p>Rules, first match on the cause chain wins:
  * <ul>
+ *   <li>{@link LlmErrorResponseException} (a 2xx whose body is a provider error, see
+ *       {@code LlmResponseGuard}) → ERROR_IN_BODY, as on {@code main};</li>
  *   <li>{@code NonTransientAiException} / {@code TransientAiException} with a status prefix:
  *       401/403 → AUTH, 429 → RATE_LIMIT_QUOTA, other 4xx → CLIENT, 5xx → SERVER;</li>
  *   <li>{@code TransientAiException} without a status → SERVER;</li>
@@ -41,6 +44,9 @@ public final class SpringAiErrorClassifier {
         Throwable current = error;
         int depth = 0;
         while (current != null && depth++ < 32) {
+            if (current instanceof LlmErrorResponseException) {
+                return LlmErrorCategory.ERROR_IN_BODY;
+            }
             if (current instanceof NonTransientAiException || current instanceof TransientAiException) {
                 Integer status = statusOf(current.getMessage());
                 if (status != null) {

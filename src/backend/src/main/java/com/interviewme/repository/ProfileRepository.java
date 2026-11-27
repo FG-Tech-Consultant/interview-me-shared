@@ -37,6 +37,14 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
     @Query(value = "SELECT EXISTS(SELECT 1 FROM profile WHERE slug = :slug AND deleted_at IS NULL)", nativeQuery = true)
     boolean existsBySlugGlobally(@Param("slug") String slug);
 
+    /**
+     * Spec 055 — tenant that owns a live slug, bypassing the Hibernate tenant
+     * filter (a logged-in caller has TenantContext set, which would hide other
+     * tenants' profiles and make "not found" indistinguishable from "not yours").
+     */
+    @Query(value = "SELECT tenant_id FROM profile WHERE slug = :slug AND deleted_at IS NULL", nativeQuery = true)
+    Optional<Long> findTenantIdBySlugGlobally(@Param("slug") String slug);
+
     @Modifying
     @Query(value = "UPDATE profile SET view_count = view_count + 1 WHERE id = :profileId", nativeQuery = true)
     void incrementViewCount(@Param("profileId") Long profileId);

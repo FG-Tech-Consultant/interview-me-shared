@@ -22,6 +22,10 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import com.interviewme.aichat.eval.JudgeClient;
+import com.interviewme.aichat.service.LlmRouterService;
+import java.util.concurrent.atomic.AtomicReference;
+
 import static org.mockito.Mockito.*;
 
 /** Spec 043 — audit persistence builds the row, scores it, and never throws. */
@@ -31,13 +35,15 @@ class RagAuditServiceTest {
     private RagasEvaluationService ragas;
     private AiProperties props;
     private RagAuditService service;
+    private JudgeClient judgeClient;
 
     @BeforeEach
     void setUp() {
         repository = mock(RagAuditRepository.class);
         ragas = mock(RagasEvaluationService.class);
         props = new AiProperties(); // audit.enabled + ragasEnabled default true
-        service = new RagAuditService(repository, ragas, props);
+        judgeClient = new JudgeClient(mock(LlmRouterService.class), props);
+        service = new RagAuditService(repository, ragas, props, judgeClient);
     }
 
     private RagAuditService.AuditContext ctx(String answer) {
@@ -150,5 +156,26 @@ class RagAuditServiceTest {
         service.recordAndEvaluate(ctx("answer"), trace());
         verify(repository, times(1)).save(any());
         verifyNoInteractions(ragas);
+    }
+
+    @Test
+    void crossFamilyJudgeGradesClaudeAnswersWithCodex() {
+        props.getEval().setCrossFamily(true);
+        RagAuditRecord saved = new RagAuditRecord();
+        saved.setId(77L);
+        when(repository.save(any())).thenReturn(saved);
+        when(repository.findById(77L)).thenReturn(java.util.Optional.of(saved));
+        AtomicReference<String> judgeSeen = new AtomicReference<>();
+        when(ragas.evaluate(any(), any(), any(), any())).thenAnswer(inv -> {
+            judgeSeen.set(judgeClient.judgeModel());
+            return new com.interviewme.aichat.eval.RagasScores(0.9, 0.8, null, null, 2, 2,
+                judgeClient.judgeModel(), java.util.List.of());
+        });
+
+        service.recordAndEvaluate(ctx("answer"), trace()); // trace generator = openai
+
+        org.assertj.core.api.Assertions.assertThat(judgeSeen.get()).isEqualTo("provider:codex");
+        org.assertj.core.api.Assertions.assertThat(saved.getJudgeModel()).isEqualTo("provider:codex");
+        org.assertj.core.api.Assertions.assertThat(judgeClient.judgeModel()).isNull(); // override cleared
     }
 }

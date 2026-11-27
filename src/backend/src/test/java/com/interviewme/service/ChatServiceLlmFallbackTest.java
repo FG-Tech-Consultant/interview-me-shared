@@ -17,6 +17,7 @@ import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.model.Profile;
+import com.interviewme.repository.JobExperienceRepository;
 import com.interviewme.repository.ProfileRepository;
 import com.interviewme.service.chat.ProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatOutcome;
@@ -55,6 +56,7 @@ class ChatServiceLlmFallbackTest {
     @Mock private ProfileRepository profileRepository;
     @Mock private ProfileChatEngine chatEngine;
     @Mock private ProfileChatPromptAssembler promptAssembler;
+    @Mock private JobExperienceRepository jobExperienceRepository;
     @Mock private FreeTierService freeTierService;
     @Mock private CoinWalletService coinWalletService;
     @Mock private BillingProperties billingProperties;

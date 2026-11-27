@@ -3,6 +3,8 @@ package com.interviewme.aichat.springai.prompt;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -21,8 +23,12 @@ import static com.interviewme.aichat.springai.prompt.RagInstructionsTemplates.*;
  * <p>Same rules as main's {@code buildSystemPrompt}: the JSON instructions (or the fallback
  * rules when they are not loaded), the Spec 045 test-mode toggles (a block is on unless its
  * key is in {@code disabled}), the Spec 051 beyond-work rule only when the CONTEXT carries a
- * {@code --- BEYOND_WORK ---} block, and the experimental guardrail appended last. The output
- * is byte-identical to main's (pinned by {@code SystemPromptGoldenTest}).
+ * {@code --- BEYOND_WORK ---} block, the Spec 052 EVIDENCE ANCHORING / CANDIDATE REPRESENTATION
+ * rule blocks after the FINAL SCOPE CHECK (toggles {@code evidenceAnchoring} /
+ * {@code candidateRepresentation}), the Spec 054 CAREER INDEX after the CANDIDATE PROFILE
+ * (toggle {@code careerIndex}) and CONVERSATION INTEGRITY block after CANDIDATE REPRESENTATION
+ * (toggle {@code conversationIntegrity}), and the experimental guardrail appended last. The
+ * output is byte-identical to main's (pinned by {@code SystemPromptGoldenTest}).
  *
  * <p>Stateless and thread-safe.
  */
@@ -30,10 +36,24 @@ public final class SpringAiPromptAssemblerDelegate {
 
     /** The candidate fields the prompt renders (a framework-neutral copy of {@code ProfilePromptFacts}). */
     public record Candidate(String fullName, String headline, String summary, String location,
-                            List<String> languages) {
+                            List<String> languages, List<Position> careerIndex) {
         public Candidate {
             languages = languages == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(languages));
+            careerIndex = careerIndex == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(careerIndex));
         }
+
+        /** Without a career index (no public positions). */
+        public Candidate(String fullName, String headline, String summary, String location, List<String> languages) {
+            this(fullName, headline, summary, location, languages, List.of());
+        }
+    }
+
+    /**
+     * Spec 054 — one public position of the CAREER INDEX, in the caller's order (most recent
+     * first). A null {@code end} or {@code current = true} renders as {@code present}; a null
+     * date as {@code ?}.
+     */
+    public record Position(String company, String role, LocalDate start, LocalDate end, boolean current) {
     }
 
     /** Label {@code RagService} writes ahead of a retrieved BEYOND_WORK block. */
@@ -59,6 +79,8 @@ public final class SpringAiPromptAssemblerDelegate {
         Map<String, Object> slots = new HashMap<>();
         slots.put("role", isOn.test("role") && instructions != null ? role(instructions) : "");
         slots.put("profile", profile(candidate));
+        // Spec 054 — every public position, independent of retrieval (JSON or fallback rules).
+        slots.put("careerIndex", isOn.test("careerIndex") ? careerIndex(candidate.careerIndex()) : "");
         if (instructions != null) {
             slots.put("instructions", isOn.test("instructions") ? instructions(instructions) : "");
             slots.put("guardrails", guardrails(instructions, retrievedContext, isOn));
@@ -70,6 +92,15 @@ public final class SpringAiPromptAssemblerDelegate {
         slots.put("context", render(CONTEXT, "context", retrievedContext));
         slots.put("finalScopeCheck", instructions != null && isOn.test("scope") && isOn.test("offTopic")
                 ? finalScopeCheck(instructions) : "");
+        // Spec 052 (v1.92.0) — V2 + V3, rendered after the FINAL SCOPE CHECK and before the
+        // experimental guardrail: the position the eval validated.
+        slots.put("evidenceAnchoring", instructions != null && isOn.test("evidenceAnchoring")
+                ? ruleBlock(EVIDENCE_ANCHORING_TITLE, instructions.at("/guardrails/evidence_anchoring/rules")) : "");
+        slots.put("candidateRepresentation", instructions != null && isOn.test("candidateRepresentation")
+                ? ruleBlock(CANDIDATE_REPRESENTATION_TITLE, instructions.at("/guardrails/candidate_representation/rules")) : "");
+        // Spec 054 — CONVERSATION INTEGRITY, after CANDIDATE REPRESENTATION.
+        slots.put("conversationIntegrity", instructions != null && isOn.test("conversationIntegrity")
+                ? ruleBlock(CONVERSATION_INTEGRITY_TITLE, instructions.at("/guardrails/conversation_integrity/rules")) : "");
         slots.put("experimental", experimental != null && !experimental.isBlank()
                 ? render(EXPERIMENTAL, "text", experimental.strip()) : "");
         return SYSTEM_PROMPT.render(slots);
@@ -91,6 +122,30 @@ public final class SpringAiPromptAssemblerDelegate {
         if (c.location() != null && !c.location().isBlank()) block.append(render(PROFILE_LOCATION, "text", c.location()));
         if (!c.languages().isEmpty()) block.append(render(PROFILE_LANGUAGES, "text", String.join(", ", c.languages())));
         return block.append(BLANK_LINE).toString();
+    }
+
+    /**
+     * Spec 054 — the CAREER INDEX block: header, one {@code - Company — Role (yyyy-MM – yyyy-MM|present)}
+     * line per position, a blank line; {@code ""} when there are no positions.
+     */
+    public static String careerIndex(List<Position> positions) {
+        if (positions == null || positions.isEmpty()) {
+            return "";
+        }
+        StringBuilder block = new StringBuilder(CAREER_INDEX_HEADER);
+        for (Position p : positions) {
+            Map<String, Object> v = new HashMap<>();
+            v.put("company", String.valueOf(p.company()));
+            v.put("role", String.valueOf(p.role()));
+            v.put("start", yearMonth(p.start()));
+            v.put("end", p.current() || p.end() == null ? "present" : yearMonth(p.end()));
+            block.append(CAREER_INDEX_LINE.render(v));
+        }
+        return block.append(BLANK_LINE).toString();
+    }
+
+    private static String yearMonth(LocalDate date) {
+        return date == null ? "?" : YearMonth.from(date).toString();
     }
 
     private static String instructions(JsonNode json) {
@@ -151,6 +206,16 @@ public final class SpringAiPromptAssemblerDelegate {
             block.append(FINAL_SCOPE_EXAMPLES_HEADER);
             examples.forEach(e -> block.append(render(FINAL_SCOPE_EXAMPLE, "text", e.asText())));
         }
+        return block.toString();
+    }
+
+    /** Spec 052 — {@code TITLE:} followed by one {@code - rule} line each; empty when there are no rules. */
+    private static String ruleBlock(String title, JsonNode rules) {
+        if (rules == null || !rules.isArray() || rules.isEmpty()) {
+            return "";
+        }
+        StringBuilder block = new StringBuilder(render(RULE_BLOCK_HEADER, "title", title));
+        rules.forEach(r -> block.append(render(RULE_BLOCK_LINE, "text", r.asText())));
         return block.toString();
     }
 

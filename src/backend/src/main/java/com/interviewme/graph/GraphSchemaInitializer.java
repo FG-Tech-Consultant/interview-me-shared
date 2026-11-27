@@ -1,6 +1,7 @@
 package com.interviewme.graph;
 
 import com.ladybugdb.Connection;
+import com.ladybugdb.QueryResult;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +20,7 @@ public class GraphSchemaInitializer {
     public void initSchema() {
         log.info("Initializing LadybugDB graph schema...");
         try {
-            graphConnection.query("""
+            execute("""
                     CREATE NODE TABLE IF NOT EXISTS Skill(
                         id STRING PRIMARY KEY,
                         name STRING,
@@ -30,32 +31,32 @@ public class GraphSchemaInitializer {
                     )
                     """);
 
-            graphConnection.query("""
+            execute("""
                     CREATE NODE TABLE IF NOT EXISTS Domain(
                         id STRING PRIMARY KEY,
                         name STRING
                     )
                     """);
 
-            graphConnection.query("""
+            execute("""
                     CREATE NODE TABLE IF NOT EXISTS Tag(
                         name STRING PRIMARY KEY
                     )
                     """);
 
-            graphConnection.query("""
+            execute("""
                     CREATE NODE TABLE IF NOT EXISTS Tenant(
                         id STRING PRIMARY KEY
                     )
                     """);
 
-            graphConnection.query("""
+            execute("""
                     CREATE REL TABLE IF NOT EXISTS BELONGS_TO(
                         FROM Skill TO Domain
                     )
                     """);
 
-            graphConnection.query("""
+            execute("""
                     CREATE REL TABLE IF NOT EXISTS SIMILAR_TO(
                         FROM Skill TO Skill,
                         weight DOUBLE
@@ -65,6 +66,13 @@ public class GraphSchemaInitializer {
             log.info("LadybugDB graph schema initialized successfully.");
         } catch (Exception e) {
             log.warn("LadybugDB schema initialization failed: {}", e.getMessage());
+        }
+    }
+
+    /** DDL results are native handles too — release them (see GraphRagService). */
+    private void execute(String cypher) {
+        try (QueryResult ignored = graphConnection.query(cypher)) {
+            // nothing to read
         }
     }
 }

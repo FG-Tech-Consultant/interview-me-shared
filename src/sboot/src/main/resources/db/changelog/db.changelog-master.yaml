@@ -187,3 +187,9 @@ databaseChangeLog:
       file: db/changelog/20260819033119-add-ragas-metric-columns.xml
   - include:
       file: db/changelog/20260820014100-add-profile-beyond-work.xml
+  - include:
+      file: db/changelog/20261109190905-create-ai-ledger-cursor.xml
+  - include:
+      file: db/changelog/20261109190915-add-index-llm-usage-event-created-id.xml
+  - include:
+      file: db/changelog/20261125230000-create-jev-replay.xml

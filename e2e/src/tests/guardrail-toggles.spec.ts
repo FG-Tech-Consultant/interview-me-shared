@@ -54,12 +54,14 @@ test.describe('Spec 045 — Guardrail toggles (DEV)', () => {
   });
 
   async function open(page: any) {
-    await page.addInitScript(([s, vt]: [string, string]) => {
+    // Spec 055 — test mode is honoured only for the profile owner's JWT.
+    await page.addInitScript(([s, vt, tk]: [string, string, string]) => {
       try {
         sessionStorage.setItem(`visitor_token_${s}`, vt);
         sessionStorage.setItem(`chat_consent_${s}`, '1');
+        localStorage.setItem('token', tk);
       } catch { /* ignore */ }
-    }, [slug, visitorToken]);
+    }, [slug, visitorToken, token]);
     await page.goto(`p/${slug}?test_mode=true`);
     await page.getByRole('button', { name: 'Start Chat' }).click();
     await expect(page.getByTestId('rag-strategy-select')).toBeVisible({ timeout: 10_000 });

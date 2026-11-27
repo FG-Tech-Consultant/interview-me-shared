@@ -72,6 +72,11 @@ dependencies {
     testRuntimeOnly("com.h2database:h2")
     // Spec 053 S-012 — the branch validator test compiles against ChatClient.
     testImplementation("org.springframework.ai:spring-ai-client-chat")
+    // Spec 056 — Liquibase changeset + keyset source against a real Postgres (same versions as :backend).
+    testImplementation("org.testcontainers:testcontainers:1.21.0")
+    testImplementation("org.testcontainers:postgresql:1.21.0")
+    testImplementation("org.testcontainers:junit-jupiter:1.21.0")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 

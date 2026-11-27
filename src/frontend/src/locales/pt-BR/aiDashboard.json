@@ -1,0 +1,14 @@
+{
+  "title": "Painel de IA",
+  "subtitle": "Custo, qualidade das respostas e segurança do chatbot do perfil — com a origem de cada número.",
+  "period": "Período",
+  "days": "{{count}} dias",
+  "tabs": {
+    "costs": "Custos",
+    "quality": "Qualidade",
+    "security": "Segurança"
+  },
+  "help": {
+    "aria": "Sobre: {{title}}"
+  }
+}

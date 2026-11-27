@@ -17,6 +17,10 @@ import errorsEn from './locales/en/errors.json';
 import settingsEn from './locales/en/settings.json';
 import visitorsEn from './locales/en/visitors.json';
 import adminEn from './locales/en/admin.json';
+import aiDashboardEn from './locales/en/aiDashboard.json';
+import aiDashboardCostsEn from './locales/en/aiDashboardCosts.json';
+import aiDashboardQualityEn from './locales/en/aiDashboardQuality.json';
+import aiDashboardSecurityEn from './locales/en/aiDashboardSecurity.json';
 import aboutEn from './locales/en/about.json';
 import landingEn from './locales/en/landing.json';
 import publicJobEn from './locales/en/public-job.json';
@@ -49,6 +53,10 @@ import errorsPtBR from './locales/pt-BR/errors.json';
 import settingsPtBR from './locales/pt-BR/settings.json';
 import visitorsPtBR from './locales/pt-BR/visitors.json';
 import adminPtBR from './locales/pt-BR/admin.json';
+import aiDashboardPtBR from './locales/pt-BR/aiDashboard.json';
+import aiDashboardCostsPtBR from './locales/pt-BR/aiDashboardCosts.json';
+import aiDashboardQualityPtBR from './locales/pt-BR/aiDashboardQuality.json';
+import aiDashboardSecurityPtBR from './locales/pt-BR/aiDashboardSecurity.json';
 import aboutPtBR from './locales/pt-BR/about.json';
 import landingPtBR from './locales/pt-BR/landing.json';
 import publicJobPtBR from './locales/pt-BR/public-job.json';
@@ -68,6 +76,10 @@ import legalPtBR from './locales/pt-BR/legal.json';
 
 const resources = {
   en: {
+    aiDashboard: aiDashboardEn,
+    aiDashboardCosts: aiDashboardCostsEn,
+    aiDashboardQuality: aiDashboardQualityEn,
+    aiDashboardSecurity: aiDashboardSecurityEn,
     common: commonEn,
     auth: authEn,
     profile: profileEn,
@@ -101,6 +113,10 @@ const resources = {
     legal: legalEn,
   },
   'pt-BR': {
+    aiDashboard: aiDashboardPtBR,
+    aiDashboardCosts: aiDashboardCostsPtBR,
+    aiDashboardQuality: aiDashboardQualityPtBR,
+    aiDashboardSecurity: aiDashboardSecurityPtBR,
     common: commonPtBR,
     auth: authPtBR,
     profile: profilePtBR,
@@ -143,6 +159,10 @@ i18n
     fallbackLng: 'en',
     supportedLngs: ['en', 'pt-BR'],
     ns: [
+      'aiDashboard',
+      'aiDashboardCosts',
+      'aiDashboardQuality',
+      'aiDashboardSecurity',
       'common',
       'auth',
       'profile',
@@ -181,7 +201,9 @@ i18n
       caches: ['localStorage'],
     },
     interpolation: {
-      escapeValue: true,
+      // React already escapes rendered strings; escaping here too showed "/" as "&#x2F;"
+      // (Spec 057 dashboard dates and "Spec 039/040"). No t() output reaches dangerouslySetInnerHTML.
+      escapeValue: false,
     },
     react: {
       useSuspense: false,

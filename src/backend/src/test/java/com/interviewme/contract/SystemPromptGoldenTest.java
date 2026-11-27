@@ -22,9 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Spec 053 REQ-006 — byte-level golden snapshots of the profile-chat system prompt, built
  * from the real {@code rag-instructions.json} and synthetic candidate data.
  *
- * <p>Pins the block order (ROLE → CANDIDATE PROFILE → INSTRUCTIONS → GUARDRAILS →
- * ADDITIONAL RULES → CONTEXT → FINAL SCOPE CHECK → experimental block), every Spec 045
- * toggle key, the Spec 051 beyond-work rule, the fallback rules, and that retrieved
+ * <p>Pins the block order (ROLE → CANDIDATE PROFILE → CAREER INDEX → INSTRUCTIONS →
+ * GUARDRAILS → ADDITIONAL RULES → CONTEXT → FINAL SCOPE CHECK → EVIDENCE ANCHORING →
+ * CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY → experimental block), every Spec 045
+ * toggle key, the Spec 054 career index (present only with public positions), the Spec 051 beyond-work rule, the fallback rules, and that retrieved
  * context is copied verbatim even when it contains template syntax ({@code { } {{x}} <x>}).
  * Also pins the sandwich reminder (last user turn only, outgoing copy only) and the
  * template hash.
@@ -51,10 +52,23 @@ class SystemPromptGoldenTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"role", "instructions", "scope", "blockedTopics", "personalData", "offTopic",
-            "identity", "antiInjection", "contextOnly", "noMarkdown"})
+            "identity", "antiInjection", "contextOnly", "noMarkdown", "evidenceAnchoring", "candidateRepresentation",
+            "conversationIntegrity"})
     void eachToggleOff(String key) {
         assertGolden("toggle-off-" + key,
                 assembler.systemPrompt(ContractInstructions.ALPHA, CONTEXT, Set.of(key), null));
+    }
+
+    @Test
+    void careerIndexListsEveryPublicPosition() {
+        assertGolden("career-index",
+                assembler.systemPrompt(ContractInstructions.ALPHA_WITH_CAREER, CONTEXT, Set.of(), null));
+    }
+
+    @Test
+    void careerIndexToggleOff_withPositions() {
+        assertGolden("toggle-off-careerIndex",
+                assembler.systemPrompt(ContractInstructions.ALPHA_WITH_CAREER, CONTEXT, Set.of("careerIndex"), null));
     }
 
     @Test

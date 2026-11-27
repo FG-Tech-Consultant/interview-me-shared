@@ -13,6 +13,7 @@ import com.interviewme.repository.UserSkillRepository;
 import com.ladybugdb.Connection;
 import com.ladybugdb.FlatTuple;
 import com.ladybugdb.QueryResult;
+import com.ladybugdb.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -147,14 +148,16 @@ public class MatchingService {
         Set<Long> adjacent = new LinkedHashSet<>();
 
         for (Skill skill : requestedSkills) {
-            try {
-                QueryResult result = graphConnection.query(
+            // QueryResult/FlatTuple/Value are native handles — close them (see GraphRagService)
+            try (QueryResult result = graphConnection.query(
                         "MATCH (s:Skill {id: '%s'})-[:SIMILAR_TO]-(adj:Skill) WHERE adj.isActive = true RETURN adj.id AS adjId"
-                                .formatted(skill.getId().toString()));
+                                .formatted(skill.getId().toString()))) {
 
                 while (result.hasNext()) {
-                    FlatTuple row = result.getNext();
-                    String adjIdStr = row.getValue(0).getValue().toString();
+                    String adjIdStr;
+                    try (FlatTuple row = result.getNext(); Value v = row.getValue(0)) {
+                        adjIdStr = v.getValue().toString();
+                    }
                     try {
                         adjacent.add(Long.parseLong(adjIdStr));
                     } catch (NumberFormatException e) {

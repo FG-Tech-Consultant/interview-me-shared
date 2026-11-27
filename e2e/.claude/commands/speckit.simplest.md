@@ -3,7 +3,7 @@ description: Quick implementation for simple tasks - minimal overhead
 handoffs:
   - label: Full Workflow
     agent: speckit.specify
-    prompt: For complex features, use /speckit.specify
+    prompt: For complex features, use /speckit-specify
 ---
 
 ## User Input
@@ -16,14 +16,16 @@ $ARGUMENTS
 
 Fast-track for simple tasks: bug fixes, small enhancements, config changes, minor refactoring.
 
-**If task seems complex** → recommend full workflow (`/speckit.specify`).
+**If task seems complex** → recommend full workflow (`/speckit-specify`).
 
 ## Execution
 
 1. **Create feature directory**:
    ```bash
-   .specify/scripts/bash/create-new-feature.sh --json "$ARGUMENTS" --skip-branch "Task description"
+   .specify/scripts/bash/create-new-feature.sh --json "$ARGUMENTS" "Task description"
    ```
+
+   Then persist the feature directory (the directory containing SPEC_FILE, relative to the repo root, e.g. `specs/012-my-task`) to `.specify/feature.json` as `{"feature_directory": "specs/012-my-task"}` — Spec Kit >= 1.0 uses this file (not the git branch) to locate the feature for `/speckit-plan`, `/speckit-tasks` and `/speckit-implement`.
 
 2. **Write minimal spec.md**: Overview, requirements, success criteria. Skip everything else.
 

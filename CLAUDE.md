@@ -4,7 +4,7 @@ This workspace contains two related projects for the **Interview Me** platform (
 
 > **AI agents — start here:** the harness routing hub is [`docs/ai/README.md`](docs/ai/README.md). It maps your task to the right doc + a real [golden-example file](docs/ai/golden-examples.md), and [`docs/ai/verified-commands.md`](docs/ai/verified-commands.md) has the verified build/test/lint commands. This `CLAUDE.md` remains the canonical home for the deploy workflow + hard rules below.
 
-> **This branch: `impl/spring-ai`** — the Spring AI implementation of the AI plumbing (forked from `main` at C-014; merge `main` in, never rebase). See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
+> **This branch: `impl/spring-ai`** — the Spring AI implementation of the AI plumbing: PRIVATE `main` + the behaviour-neutral spec-053 seams, contract tests and parity harness (this branch's own copy, kept identical to `impl/langchain4j`'s) + the Spring AI change; port of the snapshot repo's `impl/spring-ai` plus PRIVATE `main`'s newer AI-path behaviour (Spec 052 V2/V3 blocks). Merge `main` in, never rebase. See [Branch model & replication](#branch-model--replication) before changing anything under AI plumbing, shared seams or contract tests.
 
 ## Projects
 
@@ -45,7 +45,7 @@ Agents that operate on the vault: `portfolio-director`, `celebdev-captain`, `arc
   - PROD vhost: `/home/unando/.openclaw/nginx/conf.d/apps.conf`
   - DEV vhost: `/home/unando/.openclaw/nginx/conf.d/dev-apps.conf`
   - Restart: `cd /home/unando/.openclaw/nginx && docker compose restart`
-- **DNS** (Cloudflare, Proxied): `apps.fhgomes.com` + `dev-apps.fhgomes.com` → `69.62.91.201`
+- **DNS** (Cloudflare, Proxied): `apps.fhgomes.com` + `dev-apps.fhgomes.com` → `69.62.91.201` (the **edge VPS**, where nginx runs). The app containers live on the **app VPS** (Contabo, tailnet `100.70.60.89`); nginx reaches them over Tailscale at `100.70.60.89:8080` (PROD) / `:8081` (DEV). There is no nginx on the app VPS — don't look for `opc-nginx-gateway` there.
 - **SSL:** Cloudflare Origin wildcard cert (`*.fhgomes.com`), Full (Strict)
 - Frontend served under subpath `/interviewme-app/` (Vite `base` + React Router `basename`)
 
@@ -60,13 +60,28 @@ Agents that operate on the vault: `portfolio-director`, `celebdev-captain`, `arc
 ```bash
 cd src
 # 1. Bump version in gradle.properties AND frontend/package.json
-# 2. Build
-bash buildImage.sh
-# 3. Deploy prod
-docker compose up -d
-# 4. Deploy dev
-cd others/docker && docker compose up -d
+# 2. Build (jar + image; falls back to `sudo docker` on the app VPS and tags :latest)
+bash buildImage.sh X.Y.Z
+# 3. Deploy DEV first
+cd others/docker && sed -i 's/^IM_APP_VERSION=.*/IM_APP_VERSION=X.Y.Z/' .env && sudo docker compose up -d interview-me-app
+#    verify: curl -s 127.0.0.1:8081/actuator/info ; if the prompt changed, boot log shows a new promptTemplateHash
+# 4. Deploy PROD only after DEV is green — project name is NOT in .env, pass it explicitly
+cd ../.. && sed -i 's/^IM_APP_VERSION=.*/IM_APP_VERSION=X.Y.Z/' .env && sudo docker compose -p interview-me-prj up -d app
+#    verify: curl -s 127.0.0.1:8080/actuator/info  (nothing else against PROD — Rule 4)
 ```
+Rollback = set the previous `IM_APP_VERSION` and `up -d` again; old images stay local.
+
+**PROD runs `interview-me:1.99.0` since 2026-11-26** (Spec 060: Security tab "Jev guard: with vs without" + replay button,
+`jev_replay` table, report `specs/060-jev-replay-ab/report.md`; Spec 059: Jev guard = 8 input + 5 output yes/no questions,
+decision table in `JevGuardPolicy`, wording only in `ai-chat/src/main/resources/jev-guard-battery.json`, model pinned
+`jev-1.14.0`, still test-mode only; Spec 058 RAGAS judging ON; rollback tag `1.98.0`, backup `~/backups/interviewme/2026-11-26-pre-1.99.0/`).
+**codex-proxy runs one `codex exec` at a time** (2026-11-25: concurrent runs deadlock in codex-cli 0.163;
+`/usr/local/bin/codex-proxy.js`, `CODEX_MAX_CONCURRENT`, backup `.bak-2026-11-25`).
+**Test mode is public on DEV and PROD** (`INTERVIEWME_CHAT_PUBLIC_TEST_MODE=true`, the compose default; Fernando,
+2026-11-21, for live demos): anyone can send `debug`, `disabledGuardrails`, `experimentalGuardrail`. Set it to `false` in the
+env file and recreate the app to restore the Spec 055 owner-only gate.
+**Editing the PROD/DEV env file:** the no-env-dump hook denies `sed -i` on it (and any shell command that names it).
+Change `IM_APP_VERSION` with the Edit tool, then confirm with `denv --file <file> IM_APP_VERSION`.
 
 ### LLM Provider
 
@@ -77,6 +92,12 @@ Uses **claude-proxy** (OpenAI-compatible bridge) — wraps the Claude CLI sessio
 - If chat returns "Not logged in": `sudo -u unando claude login`
 - Proxy services: `claude-proxy.service` (3456) + `claude-proxy-bridge.service` (3457)
 - See OpenClaw docs for full proxy documentation
+- **Quirks that bite (verified 2026-09-25, details in `docs/ai/guardrail-eval-playbook.md`):**
+  - the proxy flattens `system` + history into one `claude --print` prompt — your system prompt has user-turn authority; put critical rules **last**
+  - `max_tokens` / `temperature` are ignored
+  - model ids are translated by `MODEL_MAP` in the **fork** `/var/opt/workspaces/claude-max-api-proxy/dist/adapter/openai-to-cli.js` (git repo, no TS sources — edit `dist/`, commit, `sudo systemctl restart claude-proxy`; the npm copy in `/usr/lib/node_modules` is only the rollback target and has the old map). The map sends an id to a CLI **family alias** (`sonnet`/`haiku`/`opus`/`fable`), and the alias is always the newest model of that family: with CLI 2.1.322 (2026-11-12) `claude-sonnet-5` and `claude-sonnet-4` both run **Sonnet 5.5**. A CLI update therefore changes the model under every app at once. An id outside the map goes to its own family if the name says so, otherwise to the default `sonnet` (was `opus` → PROD ran Opus for weeks while asking for `claude-sonnet-5`). **Add new ids to the map — and to the ai-ledger price table — before pointing the app at them.**
+  - the response `model` label is cosmetic; `llm_usage_event.model` echoes the *requested* name. Proof = ask the model to identify itself.
+  - load: `journalctl -u claude-proxy | grep '\[req\]'`, `curl :3456/stats`, `~/security-evidence/proxy-watch.sh '1 hour ago'`. One CLI subprocess per request, no queue.
 
 ### Database
 
@@ -283,8 +304,9 @@ After completing any code change, ALWAYS execute the full workflow automatically
 
 1. **Bump version** (PATCH for fixes/small changes, MINOR for features, MAJOR for breaking)
    - Update BOTH `src/gradle.properties` and `src/frontend/package.json`
-2. **Build Docker image:** `cd src && bash buildImage.sh X.Y.Z` (explicit tag)
-3. **Tag latest:** `docker tag interview-me:X.Y.Z interview-me:latest`
+2. **Build Docker image:** `cd src && bash buildImage.sh X.Y.Z` (explicit tag; the script sudo-falls-back on the app VPS)
+3. **Tag latest:** done by `buildImage.sh` since 2026-09-25 (`docker tag interview-me:X.Y.Z interview-me:latest` if building by hand)
+   - **If `rag-instructions.json` / `buildSystemPrompt` changed:** run the Spec 052 harness on DEV first (`docs/ai/guardrail-eval-playbook.md` §5) — no prompt change ships on intuition.
 4. **Deploy DEV ONLY:** `cd src/others/docker && docker compose up -d`
 5. **Wait DEV health UP**: `curl -sf https://dev-apps.fhgomes.com/interviewme-app/actuator/info` returns `version=X.Y.Z`
 6. **Run smoke against DEV**: `cd e2e && TEST_ENV=dev npx playwright test smoke.spec.ts <feature-tests>` — must pass
@@ -406,104 +428,62 @@ Single-paste boot order for any new Claude/Codex session:
 
 ## Branch model & replication
 
-This repository keeps **three long-lived branches** of the same product. They are functionally identical; only the AI plumbing differs. Full rules: [`specs/053-ai-framework-variants/spec.md`](specs/053-ai-framework-variants/spec.md) (§ The 3-Branch Model, § Concern Matrix). The side-by-side analysis lives in [`docs/ai-frameworks/COMPARISON.md`](docs/ai-frameworks/COMPARISON.md).
+Spec 053 (AI framework variants) lives in this repository on **branches beside `main`**; `main` itself is not touched by it and stays the production line. Full rules: [`specs/053-ai-framework-variants/spec.md`](specs/053-ai-framework-variants/spec.md) (§ The 3-Branch Model, § Concern Matrix); the port of the work into this repository: [`specs/053-ai-framework-variants/port-plan.md`](specs/053-ai-framework-variants/port-plan.md); side-by-side analysis: [`docs/ai-frameworks/COMPARISON.md`](docs/ai-frameworks/COMPARISON.md).
 
 | Branch | Role | AI plumbing |
 |---|---|---|
-| `main` | **Manual reference implementation** and source of truth for product features | Hand-rolled HTTP clients, `LlmRouterService`, native-SQL RAG |
-| `impl/langchain4j` | Framework variant A | LangChain4j (BOM `1.22.0`, beta modules `1.22.0-beta32`), no LangChain4j Spring Boot starters |
-| `impl/spring-ai` | Framework variant B | Spring AI (BOM `1.1.8`, the newest line compatible with Boot 3.5), auto-config disabled |
+| `main` | **Production line** and source of truth for product behaviour (V2/V3 guardrail blocks, LadybugDB fix, …) | hand-rolled HTTP clients, `LlmRouterService`, native-SQL RAG |
+| `impl/langchain4j` | Framework variant A: `main` + the spec-053 seams, contract tests and harness + the LangChain4j change | LangChain4j (no LangChain4j Spring Boot starters) |
+| `impl/spring-ai` | Framework variant B: `main` + the spec-053 seams, contract tests and harness + the Spring AI change | Spring AI (auto-config disabled) |
 
-On all three branches the guardrails are **prompt text only** (the `rag-instructions.json` blocks plus the per-turn reminder) and the model applies them; there is no code-level enforcement. Behavior reference: `c40dbcf`.
+The spec-053 part is behaviour-neutral: the seams (`ProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, BYOK seam), contract tests pinned to `main`'s prompt, `@Tag("docker")`, and the `tooling/ai-parity` harness with cassettes recorded from `main`. **Each impl branch carries its own copy** of it; there is no branch between `main` and the impl branches. (A seams-only intermediate branch, `ai/053-base`, existed during the port on 2026-10-11 and was removed the same day; its commits live on inside both impl branches.)
 
-The line *"This branch: …"* near the top of this file is the only branch-specific text; this section is byte-identical in `CLAUDE.md` and `AGENTS.md` on all three branches.
+Guardrails are **prompt text only** on every branch (`rag-instructions.json` assembled by `ProfileChatPromptAssembler`); no framework input/output guardrail, advisor, classifier, redaction or rewrite in the request path **beyond what `main` itself does**. `main`'s Jev guard (Spec 059: a TypeSafe HTTP classifier called by `ChatService` on input and output, test-mode only, inert unless configured) is inherited unchanged, same classes and same `ChatService` call points; it is never turned into a framework `InputGuardrail`/`OutputGuardrail`/advisor.
+
+The impl branches are synced to **`main` `e52ad41` (v1.99.0)** as of 2026-11-26 (state and open items: port plan §9).
+
+This repository is ahead of the snapshot repo the framework branches were first written in (`interview-me-shared`, snapshot `c40dbcf` = commit `629e7bc` here). Work is ported **from** the snapshot repo **into** this one (3-way, base = the snapshot); **nothing flows back**: the snapshot repo stays behind and never receives content from here.
 
 ### Parity rule (summary)
 
-The three branches MUST produce, for the same inputs and a deterministic fake model:
+Both impl branches MUST behave exactly like `main`, for the same inputs:
 
-1. the **same behavior** — HTTP responses, persisted rows (`chat_message`, `llm_usage_event`, `rag_audit`, billing ledgers), events, degraded/fallback paths;
-2. the **same public surface** — REST endpoints, DTOs, status codes, error mappings (`@LlmResilience`, 503 + `Retry-After`), `ai.*` config keys, env vars;
-3. the **same DB schema** — the Liquibase changelog set is byte-identical;
-4. the **same contract tests** — `*/src/test/java/com/interviewme/contract/**` passes on every branch without edits.
+1. the **same behaviour**: prompts and parameters sent to the model, embedding inputs, HTTP responses, persisted rows (`chat_message`, `llm_usage_event`, `rag_audit`, billing ledgers), degraded/fallback paths;
+2. the **same public surface**: REST endpoints, DTOs, status codes, error mappings (`@LlmResilience`, 503 + `Retry-After`), `ai.*` config keys, env vars;
+3. the **same DB schema**: the Liquibase changelog set is byte-identical to `main`'s;
+4. the **same contract tests**: `*/src/test/java/com/interviewme/contract/**` passes on every branch without edits (only `contract/support/**` may differ).
 
-Also: domain code (billing, audit persistence, consent/forget-me, BYOK storage, pricing, GraphRAG queries) stays untouched outside caller injection points; **no one-branch features** (unless marked showcase-only and unreachable from public callers, e.g. token streaming) and **no one-branch fixes** (pre-existing quirks are kept everywhere or fixed everywhere).
+No one-branch features (except showcase-only, unreachable from public callers) and no one-branch fixes: a pre-existing quirk is kept everywhere or fixed on `main` first.
 
 ### Replicating a change
 
-- **A change to a feature on any branch MUST be mirrored on the other two** — in the same PR batch or a tracked follow-up — **before any of them is tagged.**
-- **Framework-agnostic changes** (domain logic, DTOs, migrations, frontend, prompts in `rag-instructions.json`, bug fixes that are not plumbing) are made on **`main` first**, then merged down. A non-plumbing fix discovered on an impl branch also goes to `main` first.
-- **Syncing `main` into an impl branch** — merge, never rebase (the branches are long-lived and shared):
+- Product changes (domain logic, DTOs, migrations, frontend, prompts in `rag-instructions.json`) land on **`main` first**, then `main` is **merged** directly into each impl branch (merge, never rebase); `main`'s behaviour wins. When a merged change touches `ChatService.buildSystemPrompt`-era code, re-apply it in `ProfileChatPromptAssembler` and in that branch's framework template rendering, and re-pin the contract goldens on that branch.
+- Conflicts in AI plumbing on an impl branch: re-implement the change idiomatically for that framework; do not paste `main`'s hand-rolled code into the framework packages.
+- Framework-specific changes (`aichat.lc4j.*`, `aichat.springai.*`, a dependency bump that alters behaviour) are mirrored on the sibling impl branch in the same session.
+- Changes to the spec-053 part (contract tests, seams, harness) are made identically on both impl branches in the same session. Shared files stay byte-identical between the two: `*/src/test/java/com/interviewme/contract/**` (except `contract/support/**`) and `tooling/ai-parity/**`.
 
-  ```bash
-  git checkout impl/langchain4j && git merge main   # then the same for impl/spring-ai
-  # conflicts in AI plumbing: re-implement the change idiomatically for that framework,
-  # do not paste main's hand-rolled code into the framework packages
-  cd src
-  ./gradlew :sboot:bootJar -x test
-  ./gradlew test -PexcludeDocker
-  # then the gates below, on every branch
-  ```
+### Gates (a change is done only when it passes on both impl branches)
 
-- **Framework-specific changes** (a change inside `aichat.lc4j.*` or `aichat.springai.*`, a dependency bump that alters behavior) MUST be mirrored on the sibling impl branch — and on `main` with a manual equivalent when the behavior changes — **in the same session**.
-- **Contract tests are edited only on `main`** and reach the impl branches by merge. Only `contract/support/**` (the per-branch fixture builders) may differ between branches.
-- `ChatService.java`, the shared ports (`ProfileChatEngine`, `ProfileChatPromptAssembler`, `HistoryWindow`, `RetrievedDocument`, and any shared parser listed under "Shared on all three branches" in the plan) and `LlmRouterService`'s public API are shared seams: change them on `main` only.
-
-### Where each concern lives
-
-| Concern | `main` | `impl/langchain4j` | `impl/spring-ai` |
-|---|---|---|---|
-| Model access, proxy (C1, C2) | `aichat.client` (`LlmClient` impls, `LlmClientRegistry`) | `aichat.lc4j.model` | `aichat.springai.model` |
-| BYOK (C3) | `aichat.byok`, `backend .. byok.service.ByokAwareLlmRouter` | `aichat.lc4j.byok` | `aichat.springai.byok` |
-| Routing, failover, gate, health (C4, C21) | `aichat.service.LlmRouterService`, `aichat.resilience`, `sboot .. config.LlmHealthIndicator` / `LlmResilienceContractValidator` | `aichat.lc4j.routing` | `aichat.springai.routing` |
-| Embeddings, ingestion (C5, C6) | `aichat.service.EmbeddingService`, `ChunkingService` | `aichat.lc4j.embedding`, `.ingestion` | `aichat.springai.embedding`, `.ingestion` |
-| Retrieval + tenant isolation, BM25 + RRF (C7, C8) | `aichat.service.HybridRetrievalService`, `aichat.repository` | `aichat.lc4j.retrieval` | `aichat.springai.retrieval` |
-| Query transformation and routing (C9, C10) | `MultiQueryExpander`, `HyDEService`, `aichat.config.QueryRoutingConfig` | `aichat.lc4j.query`, `.query.routing` | `aichat.springai.query`, `.query.routing` |
-| Rerank, compression (C11) | `ReRankingService`, `ContextualCompressionService` | `aichat.lc4j.rerank` | `aichat.springai.rerank` |
-| RAG orchestration + trace (C12) | `aichat.service.RagService`, `RagTrace` | `aichat.lc4j.rag` | `aichat.springai.rag` |
-| System prompts (C13) | `backend .. service.chat.ProfileChatPromptAssembler` + `sboot` `rag-instructions.json` | `aichat.lc4j.prompt` | `aichat.springai.prompt` |
-| Guardrails (C14), prompt text only | `rag-instructions.json` blocks via `ProfileChatPromptAssembler` + `withTurnReminder` | `aichat.lc4j.prompt.RagInstructionsTemplates` + `lc4j.chat.Lc4jPromptAssemblerDelegate` | `aichat.springai.prompt` + `aichat.springai.guardrail.TurnReminderAdvisor` |
-| Chat memory (C15) | `aichat.history.HistoryWindow` | `aichat.lc4j.memory` | `aichat.springai.memory` |
-| Streaming showcase (C16) | none (stage events only) | `aichat.lc4j.streaming` | `aichat.springai.streaming` |
-| Usage / telemetry (C17) | `LlmUsageTrackingService`, `aichat.client.OpenAiUsage`, `aichat.telemetry` | `aichat.lc4j.routing` listener, `.telemetry` | `aichat.springai.telemetry` |
-| Structured output, legacy port (C18, C20) | fence-strip / regex parsing in the `backend` callers, `sboot .. config.LlmClientAdapter` | `aichat.lc4j.structured` | `aichat.springai.structured` |
-| Fake model / chaos harness (C19) | `aichat.testharness` | `aichat.lc4j.fake` | `aichat.springai.fake` |
-| Profile chat engine | `backend .. service.chat.ManualProfileChatEngine` | `com.interviewme.lc4j.chat.Lc4jProfileChatEngine` | `com.interviewme.springai.chat.SpringAiProfileChatEngine` |
-
-`aichat.*` is `src/ai-chat/src/main/java/com/interviewme/aichat/`. The authoritative mapping is the Concern Matrix in the spec; the per-branch file lists and LOC are in `COMPARISON.md`.
-
-### Gates (a change is done only when it passes on all three branches)
-
-Behavior reference: all three branches behave **exactly** like `c40dbcf` (spec 053 owner review 1.1.0), and each impl branch behaves exactly like `main`. A change lands on `main` first, is merged into both impl branches, and then passes these gates on each branch. The harness is [`tooling/ai-parity/`](tooling/ai-parity/README.md); its README has the commands, tiers, cassettes and known failures.
+Behaviour reference: `main` of this repository. Each impl branch behaves **exactly** like it. A product change lands on `main` first, is merged directly into both impl branches, and then these gates pass on each branch. The harness is [`tooling/ai-parity/`](tooling/ai-parity/README.md) (commands, tiers, cassettes, known failures). The reference label is `pmain` (a detached checkout of `main`, e.g. `.claude/worktrees/priv-main-ref`); outputs under `$PARITY_OUT` (`/tmp/claude-1001/ai-parity-priv`).
 
 | # | Gate | Command (from `tooling/ai-parity/`) | Pass condition |
 |---|---|---|---|
 | 1 | Full Gradle suite **including** `@Tag("docker")` Testcontainers tests | `PARITY_LABEL=<label> ./gradle-docker.sh <checkout>` | Every test that passes on `main` passes on the branch; branch-only tests are green. A `main` test may be absent only if the branch deletes the class it tests and ports every case. |
-| 2 | Payload / response / persistence parity (stub LLM) | `./run-scenario.sh <checkout> <label>` then `./compare.py main <label>` (on `main`: `./compare.py baseline <label>`) | `RESULT: IDENTICAL`: LLM and embedding payloads, API responses and DB rows |
-| 3 | E2E, replay tier (recorded LLM) | `./e2e.sh <label> <checkout> --tier replay` | Pass set equal to `main`'s; 0 LLM cassette misses (a miss = prompt drift) |
-| 4 | E2E, live tier (real LLM, at most 2 workers) | `./e2e.sh <label> <checkout> --tier live` | Pass set equal to `main`'s; a flip is re-run up to 2 times before it counts |
-| 5 | Spec 052 guardrail eval | `./eval.sh <label> <checkout>` | **Informational only, never a gate.** Report verdict agreement with `main`; verdicts vary between runs on byte-identical payloads |
+| 2 | Payload / response / persistence parity (stub LLM) | `./run-scenario.sh <checkout> <label>` then `./compare.py pmain <label>` | `RESULT: IDENTICAL`: LLM and embedding payloads, API responses and DB rows |
+| 3 | E2E, replay tier (recorded LLM) | `./e2e.sh <label> <checkout> --tier replay` | Pass set equal to `pmain`'s; 0 LLM cassette misses (a miss = prompt drift) |
+| 4 | E2E, live tier (real LLM, at most 2 workers) | `./e2e.sh <label> <checkout> --tier live` | Pass set equal to `pmain`'s; a flip is re-run up to 2 times before it counts |
+| 5 | Spec 052 guardrail eval | `./eval.sh <label> <checkout>` | **Informational only, never a gate.** Report verdict agreement with `pmain`; verdicts vary between runs on byte-identical payloads |
 
-- **Known failures are not part of a change.** E2E tests in `tooling/ai-parity/e2e-known-failures.txt` fail on `c40dbcf` too; leave them alone unless the change is about them. Same for eval verdicts that flip between runs of `main` itself.
-- **A deliberate behavior change** is made on `main`, re-recorded there (gates 2–4 against `baseline` show the expected difference, and nothing else), and the impl branches must then match the new `main`.
-- **Guardrails stay prompt text only** on every branch: the `rag-instructions.json` blocks plus the turn reminder. No `InputGuardrail`/`OutputGuardrail`, no blocking or rewriting advisor, no input classifier, no PII redaction, no output rewrite in the request path.
-- **Frameworks stay idiomatic.** A parity fix bends the framework at its extension points (transport decorator / `RestClient` interceptor, custom `EmbeddingModel`, `QueryTransformer`/`QueryExpander`); it never reintroduces a hand-rolled HTTP client in place of the framework model.
+- **Known failures are not part of a change.** E2E tests in `tooling/ai-parity/e2e-known-failures.txt` fail on `main` too; leave them alone unless the change is about them. Same for eval verdicts that flip between runs of `main` itself.
+- **A deliberate behaviour change** (e.g. new `rag-instructions.json` rules) is made on `main`; after merging it into the impl branches, re-record the harness once from `pmain` (port plan §5: cassette, known failures, baseline status), commit the same files on both impl branches, and re-pin the contract goldens on each; the impl branches must then match the new `main`.
+- **Guardrails stay prompt text only** on every branch: the `rag-instructions.json` blocks plus the turn reminder. No framework-level guardrail beyond `main`'s own: no `InputGuardrail`/`OutputGuardrail`, no blocking or rewriting advisor, no PII redaction. The one classifier/output replacement in the request path is `main`'s test-mode Jev guard, carried exactly as on `main`.
+- **Frameworks stay idiomatic.** A parity fix bends the framework at its extension points (transport decorator / `RestClient` interceptor, custom `EmbeddingModel`, `QueryTransformer`/`QueryExpander`, `PromptTemplate`); it never reintroduces a hand-rolled HTTP client in place of the framework model.
 
-Quick inner loop while coding (not a gate; Docker not needed):
-
-```bash
-cd src
-flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew :sboot:bootJar -x test --no-daemon --max-workers=2
-flock /tmp/claude-1001/gradle-<branch>.lock ./gradlew test -PexcludeDocker --no-daemon --max-workers=2 \
-  -x :frontend:npmInstall -x :frontend:npmBuild
-#   <branch> = main | impl-langchain4j | impl-spring-ai
-```
-
-Never build under `sudo`. On the shared host, one full suite and one parity stack run at a time (the harness takes the locks).
+Host rules: never build under `sudo`; every Gradle call is `flock`ed with `--no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx1g`; one full suite (`flock /tmp/claude-1001/heavy-suite.lock`) and one parity stack per host; never touch the DEV/PROD containers or their `.env`.
 
 ### Data rule
 
-Outsiders read this repository. Every fixture, snippet, doc line and commit message on every branch is **synthetic** (`Candidate Alpha (tenant 1)`, `Candidate Beta (tenant 2)`, `alpha@example.test`). Nothing is copied from `rag_audit`, `chat_message`, `visitor` or eval exports. See the data exposure section below.
+Harness inputs and committed cassettes hold only synthetic data, the owner's public profile fixture and the committed spec-052 test-set questions, plus model answers about them. Raw visitor data, `specs/052` results/transcripts and DB exports never go into these branches (see the data exposure section below).
 
 ## 🚨 Data exposure review before widening access (MANDATORY)
 

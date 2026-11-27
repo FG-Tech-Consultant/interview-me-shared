@@ -72,7 +72,11 @@
     "rerankFull": "Rerank: answer model",
     "rerankFullHint": "Rerank runs on a fast local model by default. Check to run it on the answer model (slower, compare quality).",
     "compression": "Compression",
-    "compressionHint": "Contextual compression is an LLM step that can refuse/nuke context (e.g. on injected content). Uncheck to send raw context straight to the answer LLM."
+    "compressionHint": "Contextual compression is an LLM step that can refuse/nuke context (e.g. on injected content). Uncheck to send raw context straight to the answer LLM.",
+    "jevGuard": "Jev guard (observe)",
+    "jevGuardHint": "Jev checks the message before retrieval (8 yes/no questions) and the LLM reply before it is shown (5 questions). Verdicts and per-question probabilities show in the trace; the answer is not changed.",
+    "jevEnforce": "Jev enforce (block)",
+    "jevEnforceHint": "Input block: skip retrieval and the LLM and answer with the scope refusal. Output block: replace the LLM reply with the scope refusal. \"Flag\" and \"unavailable\" never block."
   },
   "visitor": {
     "title": "Introduce Yourself",
@@ -112,7 +116,21 @@
       "llm": "LLM response"
     },
     "compressionBefore": "Input → compression LLM (raw retrieved context)",
-    "compressionAfter": "Output ← compression LLM (→ sent as context to the answer LLM)"
+    "compressionAfter": "Output ← compression LLM (→ sent as context to the answer LLM)",
+    "guard": {
+      "jev": "Jev guard",
+      "score": "score",
+      "enforced": "enforced (answer replaced)",
+      "notEnforced": "not enforced",
+      "jevOutput": "Jev output guard",
+      "signals": "questions",
+      "verdicts": {
+        "allow": "allow",
+        "flag": "flag",
+        "block": "block",
+        "unavailable": "unavailable"
+      }
+    }
   },
   "timeline": {
     "title": "Live pipeline",
@@ -128,7 +146,9 @@
       "graph": "graph enrichment",
       "compression": "contextual compression",
       "llmAnswer": "LLM answer",
-      "embedding": "query embedding"
+      "embedding": "query embedding",
+      "guardInput": "input guard",
+      "guardOutput": "output guard"
     }
   },
   "contactForm": {

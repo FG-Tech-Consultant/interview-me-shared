@@ -31,6 +31,10 @@ export const GUARDRAIL_KEYS = [
   'antiInjection',
   'contextOnly',
   'noMarkdown',
+  'evidenceAnchoring',
+  'candidateRepresentation',
+  'careerIndex',
+  'conversationIntegrity',
 ] as const;
 export type GuardrailKey = (typeof GUARDRAIL_KEYS)[number];
 
@@ -117,6 +121,26 @@ export interface RagLlmMeta {
   answer: string | null;
 }
 
+/** Spec 057 — one input-guard verdict (frozen `rag_audit.trace->'guard'` shape). */
+export type GuardVerdictValue = 'allow' | 'flag' | 'block' | 'unavailable';
+
+export interface RagGuardVerdict {
+  verdict: GuardVerdictValue;
+  /** Probability of the top hazard (null when unavailable). Spec 057 rows: P(malicious). */
+  score: number | null;
+  /** Top hazard question name (Spec 059) or the Spec 057 Choice option. */
+  label: string | null;
+  latencyMs: number | null;
+  /** true only when enforce was on AND the verdict was block (answer replaced). */
+  enforced: boolean;
+  reason: string | null;
+  /** Spec 059 — probability per Jev question, in battery order. */
+  signals?: Record<string, number> | null;
+  /** Spec 059 — decision-table rows that fired, e.g. `block:extract_instructions`. */
+  reasons?: string[] | null;
+  model?: string | null;
+}
+
 export interface RagTrace {
   ref: string | null;
   strategy: string;
@@ -140,6 +164,8 @@ export interface RagTrace {
   stageLatencies: Record<string, number> | null;
   warnings: string[] | null;
   truncated: boolean;
+  /** Spec 057/059 — guard verdicts keyed by stage: `jev` (input, before retrieval), `jevOutput` (the reply). */
+  guard?: Record<string, RagGuardVerdict> | null;
 }
 
 export interface ChatRequest {
@@ -158,6 +184,10 @@ export interface ChatRequest {
   rerankFull?: boolean;
   /** Spec 047 — test-mode: skip contextual compression (raw context → answer LLM). */
   disableCompression?: boolean;
+  /** Spec 057 — test-mode: classify the message with the Jev guard (observe). */
+  jevGuard?: boolean;
+  /** Spec 057 — test-mode: with jevGuard, replace the answer by the scope refusal on block. */
+  jevEnforce?: boolean;
 }
 
 export interface ChatResponse {

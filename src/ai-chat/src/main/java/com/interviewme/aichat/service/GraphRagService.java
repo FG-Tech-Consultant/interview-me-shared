@@ -3,6 +3,7 @@ package com.interviewme.aichat.service;
 import com.ladybugdb.Connection;
 import com.ladybugdb.FlatTuple;
 import com.ladybugdb.QueryResult;
+import com.ladybugdb.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +14,12 @@ import java.util.stream.Collectors;
  * Graph RAG: enriches retrieval results with graph context from LadybugDB.
  * Traverses skill relationships (SIMILAR_TO, BELONGS_TO) to add related
  * context that pure text retrieval would miss.
+ *
+ * <p>{@link QueryResult}, {@link FlatTuple} and {@link Value} are thin handles over
+ * native memory owned by the LadybugDB buffer pool — they are NOT reclaimed by the
+ * JVM GC. Every one of them must be closed (try-with-resources). Leaving them open
+ * leaked ~7 MB per chat turn (≈40 results per turn) and OOM-killed PROD at ~60
+ * sessions on 2026-09-25; the growth is invisible to heap metrics and to NMT.
  */
 @Service
 @Slf4j
@@ -89,13 +96,11 @@ public class GraphRagService {
         String combined = query + " " + String.join(" ", texts);
         String lowerCombined = combined.toLowerCase();
 
-        try {
-            QueryResult result = graphConnection.query("MATCH (s:Skill) WHERE s.isActive = true RETURN s.name AS name");
+        try (QueryResult result = graphConnection.query("MATCH (s:Skill) WHERE s.isActive = true RETURN s.name AS name")) {
             while (result.hasNext()) {
-                FlatTuple row = result.getNext();
-                String skillName = row.getValue(0).getValue();
-                if (lowerCombined.contains(skillName.toString().toLowerCase())) {
-                    mentioned.add(skillName.toString());
+                String skillName = columnAsString(result, 0);
+                if (skillName != null && lowerCombined.contains(skillName.toLowerCase())) {
+                    mentioned.add(skillName);
                 }
             }
         } catch (Exception e) {
@@ -107,21 +112,23 @@ public class GraphRagService {
 
     private List<RelatedSkill> findRelatedSkills(String skillName) {
         List<RelatedSkill> related = new ArrayList<>();
-        try {
-            String escaped = skillName.replace("'", "\\'");
-            QueryResult result = graphConnection.query(
-                    ("MATCH (s:Skill {name: '%s'})-[r:SIMILAR_TO*1..%d]-(related:Skill) " +
-                     "WHERE related.isActive = true AND related.name <> '%s' " +
-                     "RETURN DISTINCT related.name AS name, min(r.weight) AS weight " +
-                     "ORDER BY weight DESC LIMIT %d")
-                            .formatted(escaped, MAX_GRAPH_HOPS, escaped, MAX_RELATED_SKILLS));
+        String escaped = skillName.replace("'", "\\'");
+        try (QueryResult result = graphConnection.query(
+                ("MATCH (s:Skill {name: '%s'})-[r:SIMILAR_TO*1..%d]-(related:Skill) " +
+                 "WHERE related.isActive = true AND related.name <> '%s' " +
+                 "RETURN DISTINCT related.name AS name, min(r.weight) AS weight " +
+                 "ORDER BY weight DESC LIMIT %d")
+                        .formatted(escaped, MAX_GRAPH_HOPS, escaped, MAX_RELATED_SKILLS))) {
 
             while (result.hasNext()) {
-                FlatTuple row = result.getNext();
-                related.add(new RelatedSkill(
-                    row.getValue(0).getValue().toString(),
-                    ((Number) row.getValue(1).getValue()).doubleValue()
-                ));
+                try (FlatTuple row = result.getNext();
+                     Value name = row.getValue(0);
+                     Value weight = row.getValue(1)) {
+                    related.add(new RelatedSkill(
+                        name.getValue().toString(),
+                        ((Number) weight.getValue()).doubleValue()
+                    ));
+                }
             }
         } catch (Exception e) {
             log.debug("Failed to find related skills for '{}': {}", skillName, e.getMessage());
@@ -130,18 +137,25 @@ public class GraphRagService {
     }
 
     private String findDomain(String skillName) {
-        try {
-            String escaped = skillName.replace("'", "\\'");
-            QueryResult result = graphConnection.query(
-                    "MATCH (s:Skill {name: '%s'})-[:BELONGS_TO]->(d:Domain) RETURN d.name AS domain"
-                            .formatted(escaped));
+        String escaped = skillName.replace("'", "\\'");
+        try (QueryResult result = graphConnection.query(
+                "MATCH (s:Skill {name: '%s'})-[:BELONGS_TO]->(d:Domain) RETURN d.name AS domain"
+                        .formatted(escaped))) {
             if (result.hasNext()) {
-                return result.getNext().getValue(0).getValue().toString();
+                return columnAsString(result, 0);
             }
         } catch (Exception e) {
             log.debug("Failed to find domain for '{}': {}", skillName, e.getMessage());
         }
         return null;
+    }
+
+    /** Reads column {@code idx} of the next row as a String, releasing the native row and value. */
+    private static String columnAsString(QueryResult result, int idx) {
+        try (FlatTuple row = result.getNext(); Value value = row.getValue(idx)) {
+            Object v = value.getValue();
+            return v == null ? null : v.toString();
+        }
     }
 
     public record RelatedSkill(String name, double weight) {}

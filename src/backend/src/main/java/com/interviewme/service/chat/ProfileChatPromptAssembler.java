@@ -132,7 +132,7 @@ public class ProfileChatPromptAssembler {
         // (test mode) is the delegate's last block, appended AFTER everything else.
         return SpringAiPromptAssemblerDelegate.systemPrompt(ragInstructions,
                 new SpringAiPromptAssemblerDelegate.Candidate(facts.fullName(), facts.headline(),
-                        facts.summary(), facts.location(), facts.languages()),
+                        facts.summary(), facts.location(), facts.languages(), positions(facts.careerIndex())),
                 retrievedContext, disabledGuardrails, experimentalGuardrail);
     }
 
@@ -182,5 +182,31 @@ public class ProfileChatPromptAssembler {
         }
         String reminder = ragInstructions.at("/guardrails/user_turn_reminder").asText();
         return reminder == null || reminder.isBlank() ? null : reminder;
+    }
+
+    /**
+     * Spec 054 — appends the CAREER INDEX block for {@code positions} (nothing when empty or
+     * null), rendered by the same Spring AI templates as {@link #systemPrompt}.
+     */
+    public static void appendCareerIndex(StringBuilder sb, List<ProfilePromptFacts.CareerPosition> positions) {
+        sb.append(SpringAiPromptAssemblerDelegate.careerIndex(positions(positions)));
+    }
+
+    private static List<SpringAiPromptAssemblerDelegate.Position> positions(
+            List<ProfilePromptFacts.CareerPosition> positions) {
+        if (positions == null) return List.of();
+        return positions.stream()
+                .map(p -> new SpringAiPromptAssemblerDelegate.Position(p.company(), p.role(), p.start(), p.end(),
+                        p.current()))
+                .toList();
+    }
+
+    /** Spec 052 — renders a guardrail block as {@code TITLE:} followed by one {@code - rule} line each. */
+    public static void appendRuleBlock(StringBuilder sb, String title, JsonNode rules) {
+        if (rules == null || !rules.isArray() || rules.isEmpty()) {
+            return;
+        }
+        sb.append("\n\n").append(title).append("\n");
+        rules.forEach(r -> sb.append("- ").append(r.asText()).append("\n"));
     }
 }

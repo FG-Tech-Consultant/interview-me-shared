@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.dto.ChatRequest;
 import com.interviewme.aichat.dto.ChatResponse;
+import com.interviewme.aichat.guard.jev.JevGuardClient;
 import com.interviewme.aichat.model.ChatSession;
 import com.interviewme.aichat.model.ChatSessionStatus;
 import com.interviewme.aichat.repository.ChatSessionRepository;
@@ -15,6 +16,7 @@ import com.interviewme.billing.model.FeatureType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.model.Profile;
+import com.interviewme.repository.JobExperienceRepository;
 import com.interviewme.repository.ProfileRepository;
 import com.interviewme.service.ChatService;
 import com.interviewme.service.RagAuditService;
@@ -102,7 +104,7 @@ public final class ContractChat {
         this.service = new ChatService(sessionRepo, messages.repository(), profiles, engine, assembler,
                 freeTier, wallet, new BillingProperties(), ai, mock(ApplicationEventPublisher.class),
                 mock(VisitorService.class), new ObjectMapper(), mock(RagAuditService.class),
-                new LlmPricingService(ai));
+                new LlmPricingService(ai), mock(JobExperienceRepository.class), mock(JevGuardClient.class));
     }
 
     /** Switches billing to "free tier available" (no coin spent, nothing to refund). */

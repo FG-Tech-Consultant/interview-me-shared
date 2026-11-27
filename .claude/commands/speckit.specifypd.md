@@ -18,7 +18,7 @@ This command provides an **end-to-end spec-driven workflow** that takes a featur
 2. **Technical Plan** — Design how to build it (architecture, data model, contracts)
 3. **Task Breakdown** — Create actionable implementation tasks
 
-After completion, use `/speckit.implement` to execute the generated tasks.
+After completion, use `/speckit-implement` to execute the generated tasks.
 
 **Use this for**:
 - Simple to medium features with clear requirements
@@ -52,8 +52,9 @@ Run the feature creation script:
 .specify/scripts/bash/create-new-feature.sh --json "$ARGUMENTS" --number N+1 --short-name "your-short-name"
 ```
 
+Then persist the feature directory (the directory containing SPEC_FILE, relative to the repo root, e.g. `specs/012-my-task`) to `.specify/feature.json` as `{"feature_directory": "specs/012-my-task"}` — Spec Kit >= 1.0 uses this file (not the git branch) to locate the feature for `/speckit-plan`, `/speckit-tasks` and `/speckit-implement`.
+
 This creates:
-- Branch: `[NNN]-[short-name]`
 - Directory: `specs/[NNN]-[short-name]/`
 
 ### 1.2 Write Specification
@@ -354,7 +355,7 @@ After completion, report:
 
 ### Next Steps
 1. Review generated artifacts
-2. Run `/speckit.implement` to execute tasks
+2. Run `/speckit-implement` to execute tasks
 3. Handle git operations (commits, push) yourself
 ```
 
@@ -383,7 +384,7 @@ If you encounter any of these situations, **STOP** and inform the user:
 
 ## Important Notes
 
-- **No implementation**: This command only creates artifacts. Use `/speckit.implement` to execute.
+- **No implementation**: This command only creates artifacts. Use `/speckit-implement` to execute.
 - **No git operations**: User handles all branching, commits, and pushes.
 - **Constitution first**: Always check constitutional compliance if `constitution.md` exists.
 - **Quality over speed**: Don't skip validation to move faster.

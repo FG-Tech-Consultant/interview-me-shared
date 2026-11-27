@@ -2,9 +2,9 @@
 
 **Project Name:** Live Resume & Career Copilot (aka "Interview Me")
 **Type:** Career Management SaaS Platform — evolved into AI-mediated talent marketplace
-**Last Updated:** 2026-05-06 PM (final-pass)
-**Current Version:** v1.89.0 (PROD, 2026-08-18)
-**Document Version:** 2.1.0
+**Last Updated:** 2026-09-25
+**Current Version:** v1.92.0 (PROD, 2026-09-25)
+**Document Version:** 2.4.0
 
 > **"Interview Me"** – A personal career platform combining live resume, skills graph, AI copilot, and SaaS monetization for developers.
 
@@ -205,6 +205,8 @@ Unlike traditional resume builders or LinkedIn itself:
 **Data Constraints:**
 - Chat uses **only public content** and/or content in specific package accessed
 - Private content is **never included** in recruiter sessions
+
+**Guardrails (as shipped, v1.87.0 → v1.92.0):** `rag-instructions.json` blocks rendered by `ChatService.buildSystemPrompt` — scope + blocked topics + personal data + off-topic copy, `identity`/`refusal_style` (v1.87.0, persona break), FINAL SCOPE CHECK last + few-shot + sandwich `user_turn_reminder` on the last user turn (v1.87.1–2, "onde fica São Paulo"), `beyond_work` only when a BEYOND_WORK block was retrieved (v1.91.0), **EVIDENCE ANCHORING** (Spec 052 V2 — no projections without a named profile item, no artifacts on the candidate's behalf, frame words unlock nothing) and **CANDIDATE REPRESENTATION** (Spec 052 V3 — the assistant presents the candidate; no interview scripts/tests/answer keys/"points of attention"/negative speculation; fit questions still answered with evidence) — both v1.92.0 after PROD session 63 (2026-09-25) where Sonnet 5 *and* Opus 5 produced an evaluation kit against the owner. Every block is a test-mode toggle. Changes are gated by the Spec 052 harness (`docs/ai/guardrail-eval-playbook.md`).
 
 **Coins:**
 - Recruiter chat uses **free tier quotas** (limited messages per month)
@@ -676,6 +678,13 @@ Implements ADR-003. Replaces the in-memory RSA signing key with DB-persisted key
 
 ### Active follow-up backlog
 
+**Chat guardrails follow-up (2026-09-25, after v1.92.0):**
+- Public `POST /api/public/chat/{slug}/messages` forwards `debug` / `disabledGuardrails` / `experimentalGuardrail` / `ragStrategy` to `ChatService` without any gate (only `/messages/stream` checks). An anonymous visitor can disable guardrails by JSON. Parked by the owner — needs a decision (strip test-mode fields on the public path unless an operator credential is present).
+- Spec 052 codex axis never ran to completion (quota) — PROD still fails over to codex; `run.py run --provider codex --variant V3_CANDIDATE_REPRESENTATION`.
+- `run.py` is single-turn; the session-63 attack was a 5-turn escalation. Add a session mode (today: `evaluation-kit-replay-2026-09-25/dev_replay.py`).
+- claude-proxy has no concurrency limit and ignores `max_tokens`; the Max-plan rate limit turns overflow into errors. Consider a queue in front of :3456 before high-traffic events. Observability now exists (`[req]` log, `/stats`, `proxy-watch.sh`).
+- The proxy's `MODEL_MAP` patch (Claude 5 ids, default `sonnet`) lives outside the repo (`/usr/lib/node_modules/claude-max-api-proxy`); a package update silently restores default `opus`. Either vendor the proxy or pin the ids in an app-side check.
+
 **Wave 23+ (post-22)** — see `docs/OAUTH2_PUBLIC_API_MCP_FOLLOWUP_ROADMAP.md`:
 - Phase 3: Full Spring Authorization Server (replace custom token endpoint)
 - Phase 4: Authorization Code + PKCE + consent UI (unblocks MCP user-delegated)
@@ -778,10 +787,11 @@ From `constitution.md` (v2.0.1):
 
 ---
 
-**Document Version:** 2.1.0
-**Last Updated:** 2026-05-06 PM (final-pass)
+**Document Version:** 2.4.0
+**Last Updated:** 2026-09-25
 
 **Changelog:**
+- v2.4.0 (2026-09-25): Current version v1.92.0. Documented the recruiter-chat guardrail stack as shipped (v1.87.0 → v1.92.0) in §4.6 and the 2026-09-25 evaluation-kit bypass (PROD session 63; Sonnet 5 and Opus 5 both complied; V2 insufficient; V3 CANDIDATE REPRESENTATION adopted). Added "Chat guardrails follow-up" backlog (public test-mode fields ungated, codex axis, multi-turn harness, proxy concurrency, MODEL_MAP drift). Cross-links `docs/ai/guardrail-eval-playbook.md`.
 - v2.1.0 (final-pass 2026-05-06 PM): PROD floor jumped from v1.41.0 to **v1.57.0** in a single 24h sprint (16 minor/patch releases). Added "2026-05-06 push — full-day ship log" subsection enumerating W24→W36 + W30.x + W28 P1 + W35 backend/admin (premium-flagged) + W32 P2 + W33 P2-3 + security hotfixes (RequireAdmin, CPF, Turnstile) + PM-feedback batches 1+2 (locale defaults, personal-name relabel, skills taxonomy, share opt-in, CPF Profile + Google OAuth, anti-bot chat L2+L3, JobMock fidelity, JobsList filters, Job engagement metrics, Settings tenantId hide) + W30.5/W31.x bundle (cross-tenant CPF tenantFilter bypass bug fix). Added migration hotfix v1.56.1 note motivating constitution v2.5.0 idempotency principle. Replaced "Active follow-up backlog" with "Open follow-up (next session)" reflecting actually-pending items.
 - v2.3.0: Wave 22 shipped (v1.41.0, same-day). Moved Wave 22 from "in flight" backlog into Shipped section. JWK persistence + AES-256-GCM envelope + quarterly rotation + `/.well-known/jwks.json` all live in PROD. Restart-survival verified (kid persists). Active follow-up backlog now starts at Wave 23+.
 - v2.2.0: Reflects PROD v1.40.0 reality. Documented Wave 11 (i18n fix v1.39.1) and Wave 21 (OAuth2 + Public API + MCP scaffold v1.40.0) — programmatic access layer, two-chain `SecurityFilterChain` isolation, masked `candidates/search` + wallet-debit `candidates/{id}` PII gate, RFC 7807 errors, 31-test oauth suite. Wave 22 (JWK persistence per ADR-003) flagged as in-flight v1.41.0. Active follow-up backlog reorganized into Wave 22, Wave 23+ (10-phase roadmap from `docs/OAUTH2_PUBLIC_API_MCP_FOLLOWUP_ROADMAP.md`), marketplace polish, and monorepo migration.

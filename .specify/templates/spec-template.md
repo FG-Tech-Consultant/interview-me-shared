@@ -1,279 +1,131 @@
-# Feature Specification: [FEATURE_NAME]
+# Feature Specification: [FEATURE NAME]
 
-**Feature ID:** [FEATURE_ID]
-**Status:** Draft | In Progress | Completed
-**Created:** [DATE]
-**Last Updated:** [DATE]
-**Version:** 1.0.0
+**Feature Branch**: `[###-feature-name]`
 
----
+**Created**: [DATE]
 
-## Overview
+**Status**: Draft
 
-### Problem Statement
+**Input**: User description: "$ARGUMENTS"
 
-[What user problem does this feature solve? What pain point are we addressing?]
+## User Scenarios & Testing *(mandatory)*
 
-### Feature Summary
+<!--
+  IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
+  Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
+  you should still have a viable MVP (Minimum Viable Product) that delivers value.
 
-[2-3 sentence summary of what this feature does and its primary value proposition]
+  Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
+  Think of each story as a standalone slice of functionality that can be:
+  - Developed independently
+  - Tested independently
+  - Deployed independently
+  - Demonstrated to users independently
+-->
 
-### Target Users
+### User Story 1 - [Brief Title] (Priority: P1)
 
-[Who will use this feature? Define user personas or roles]
+[Describe this user journey in plain language]
 
----
+**Why this priority**: [Explain the value and why it has this priority level]
 
-## Constitution Compliance
+**Independent Test**: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
 
-[Reference the applicable constitutional principles from `.specify/memory/constitution.md`. This section ensures the feature aligns with project governance and architectural standards.]
+**Acceptance Scenarios**:
 
-**Applicable Principles:**
-- **Principle 1: Simplicity First** - [How this feature maintains simplicity or N/A]
-- **Principle 2: Containerization as First-Class Citizen** - [Docker compatibility or N/A]
-- **Principle 3: Modern Java Standards** - [Java 21 features utilized or N/A]
-- **Principle 4: Data Sovereignty and Persistence** - [Embedded database usage or N/A]
-- **Principle 5: Browser Automation Reliability** - [Selenium robustness measures or N/A]
-- **Principle 6: Observability and Debugging** - [Logging/monitoring or N/A]
-- **Principle 7: Security and Credential Management** - [Security measures or N/A]
-- **Principle 8: Reference Implementation Compatibility** - [TravianBotSharp reference or N/A]
-- **Principle 9: Full-Stack Modularity and Separation of Concerns** - [Component decomposition or N/A]
-- **Principle 10: Database Schema Evolution** - [Liquibase migrations or N/A]
-- **Principle 11: Action Queue and Task Scheduling Patterns** - [Action queue usage or N/A]
-- **Principle 12: Piggybacking Pattern for Efficient Data Synchronization** - [Opportunistic state updates during page visits or N/A]
-- **Principle 13: Event-Driven Architecture and Multi-Threading** - [Event-driven patterns, multi-threaded GET actions or N/A]
-
-**Note:** Mark N/A for principles that do not apply to this feature. Provide brief explanation for applicable principles.
+1. **Given** [initial state], **When** [action], **Then** [expected outcome]
+2. **Given** [initial state], **When** [action], **Then** [expected outcome]
 
 ---
 
-## User Scenarios
+### User Story 2 - [Brief Title] (Priority: P2)
 
-### Primary Use Cases
+[Describe this user journey in plain language]
 
-#### Scenario 1: [Scenario Name]
+**Why this priority**: [Explain the value and why it has this priority level]
 
-**Actor:** [User type/role]
-**Goal:** [What the user wants to achieve]
-**Preconditions:** [What must be true before this scenario]
+**Independent Test**: [Describe how this can be tested independently]
 
-**Steps:**
-1. [User action]
-2. [System response]
-3. [User action]
-4. [Expected outcome]
+**Acceptance Scenarios**:
 
-**Success Criteria:**
-- [Measurable outcome 1]
-- [Measurable outcome 2]
+1. **Given** [initial state], **When** [action], **Then** [expected outcome]
 
-#### Scenario 2: [Additional scenarios as needed]
+---
 
-[Repeat structure above]
+### User Story 3 - [Brief Title] (Priority: P3)
+
+[Describe this user journey in plain language]
+
+**Why this priority**: [Explain the value and why it has this priority level]
+
+**Independent Test**: [Describe how this can be tested independently]
+
+**Acceptance Scenarios**:
+
+1. **Given** [initial state], **When** [action], **Then** [expected outcome]
+
+---
+
+[Add more user stories as needed, each with an assigned priority]
 
 ### Edge Cases
 
-[What unusual or boundary conditions need to be handled?]
+<!--
+  ACTION REQUIRED: The content in this section represents placeholders.
+  Fill them out with the right edge cases.
+-->
 
-- [Edge case 1]
-- [Edge case 2]
+- What happens when [boundary condition]?
+- How does system handle [error scenario]?
 
----
+## Requirements *(mandatory)*
 
-## Functional Requirements
+<!--
+  ACTION REQUIRED: The content in this section represents placeholders.
+  Fill them out with the right functional requirements.
+-->
 
-[MANDATORY SECTION - Technology-agnostic description of what the system must do]
+### Functional Requirements
 
-### Core Capabilities
+- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
+- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
+- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
+- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
+- **FR-005**: System MUST [behavior, e.g., "log all security events"]
 
-**REQ-001:** [Requirement statement]
-- **Description:** [Detailed explanation]
-- **Acceptance Criteria:**
-  - [Testable criterion 1]
-  - [Testable criterion 2]
+*Example of marking unclear requirements:*
 
-**REQ-002:** [Next requirement]
-- **Description:** [Detailed explanation]
-- **Acceptance Criteria:**
-  - [Testable criterion 1]
-  - [Testable criterion 2]
+- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
+- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
-[Continue numbering sequentially]
+### Key Entities *(include if feature involves data)*
 
-### User Interface Requirements
+- **[Entity 1]**: [What it represents, key attributes without implementation]
+- **[Entity 2]**: [What it represents, relationships to other entities]
 
-[OPTIONAL - Include only if UI is involved]
+## Success Criteria *(mandatory)*
 
-**REQ-UI-001:** [UI requirement]
-- **Description:** [What the user sees/interacts with]
-- **Acceptance Criteria:**
-  - [Testable UI behavior]
+<!--
+  ACTION REQUIRED: Define measurable success criteria.
+  These must be technology-agnostic and measurable.
+-->
 
-### Data Requirements
+### Measurable Outcomes
 
-[OPTIONAL - Include only if data storage/manipulation is involved]
-
-**REQ-DATA-001:** [Data requirement]
-- **Description:** [What data needs to be captured/stored/processed]
-- **Acceptance Criteria:**
-  - [Data validation rules]
-  - [Persistence requirements]
-
----
-
-## Success Criteria
-
-[MANDATORY SECTION - Measurable, technology-agnostic outcomes]
-
-The feature will be considered successful when:
-
-1. **[Measurable Outcome 1]:** [Specific metric or observation]
-   - Measurement: [How this will be verified]
-
-2. **[Measurable Outcome 2]:** [Specific metric or observation]
-   - Measurement: [How this will be verified]
-
-3. **[Measurable Outcome 3]:** [Specific metric or observation]
-   - Measurement: [How this will be verified]
-
-[Each criterion must be verifiable without implementation details]
-
----
-
-## Key Entities
-
-[OPTIONAL - Include only if the feature involves data models]
-
-### [Entity Name 1]
-
-**Attributes:**
-- [Attribute 1]: [Description, validation rules]
-- [Attribute 2]: [Description, validation rules]
-
-**Relationships:**
-- [Relationship to other entities]
-
-### [Entity Name 2]
-
-[Repeat structure above]
-
----
-
-## Dependencies
-
-[OPTIONAL - Include if this feature depends on other systems/features]
-
-### Internal Dependencies
-
-- [Other features or components this depends on]
-
-### External Dependencies
-
-- [Third-party services, APIs, or systems required]
-
----
+- **SC-001**: [Measurable metric, e.g., "Users can complete account creation in under 2 minutes"]
+- **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
+- **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
+- **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
 
 ## Assumptions
 
-[MANDATORY SECTION - Document any assumptions made during specification]
+<!--
+  ACTION REQUIRED: The content in this section represents placeholders.
+  Fill them out with the right assumptions based on reasonable defaults
+  chosen when the feature description did not specify certain details.
+-->
 
-1. [Assumption 1]
-2. [Assumption 2]
-3. [Assumption 3]
-
----
-
-## Out of Scope
-
-[MANDATORY SECTION - Explicitly state what this feature will NOT do]
-
-The following are explicitly excluded from this feature:
-
-1. [Out of scope item 1]
-2. [Out of scope item 2]
-3. [Out of scope item 3]
-
----
-
-## Security & Privacy Considerations
-
-[OPTIONAL - Include if feature handles sensitive data or authentication]
-
-### Security Requirements
-
-- [Security consideration 1]
-- [Security consideration 2]
-
-### Privacy Requirements
-
-- [Privacy consideration 1]
-- [Privacy consideration 2]
-
----
-
-## Performance Expectations
-
-[OPTIONAL - Include if performance is a key concern]
-
-- **Response Time:** [Expected response time for user actions]
-- **Throughput:** [Expected volume/concurrency]
-- **Resource Usage:** [Memory, storage, bandwidth expectations]
-
----
-
-## Error Handling
-
-[OPTIONAL - Include if error scenarios are complex or critical]
-
-### Error Scenarios
-
-**ERROR-001:** [Error condition]
-- **User Experience:** [What the user sees/experiences]
-- **Recovery Path:** [How the user can recover]
-
-**ERROR-002:** [Next error condition]
-[Repeat structure above]
-
----
-
-## Testing Scope
-
-[MANDATORY SECTION - High-level testing expectations]
-
-### Test Categories
-
-**Functional Testing:**
-- [Test category 1: what needs to be tested]
-- [Test category 2: what needs to be tested]
-
-**User Acceptance Testing:**
-- [UAT scenario 1]
-- [UAT scenario 2]
-
-**Edge Case Testing:**
-- [Edge case test 1]
-- [Edge case test 2]
-
----
-
-## Clarifications Needed
-
-[OPTIONAL - Use sparingly, maximum 3 items]
-
-[NEEDS CLARIFICATION: Specific question about scope/behavior]
-
-[NEEDS CLARIFICATION: Specific question about user experience]
-
----
-
-## Notes
-
-[Any additional context, research findings, or decision rationale]
-
----
-
-## Revision History
-
-| Version | Date | Changes | Author |
-|---------|------|---------|--------|
-| 1.0.0   | [DATE] | Initial specification | [AUTHOR] |
+- [Assumption about target users, e.g., "Users have stable internet connectivity"]
+- [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
+- [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
+- [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]

@@ -9,6 +9,8 @@ import com.interviewme.aichat.springai.structured.JudgeChatCalls;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.function.Supplier;
+
 /**
  * Spec 050 — the grading LLM, isolated behind one call.
  *
@@ -29,7 +31,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>Spec 053 S-061 — on {@code impl/spring-ai} the call goes through {@link JudgeChatCalls}
  * ({@code ChatClient...call().entity(..)}); {@link #parseJson} is main's parser and stays the
- * fallback for replies that are not a bare JSON container.
+ * fallback for replies that are not a bare JSON container. Spec 058's per-thread provider
+ * override ({@link #withProvider}) picks the provider/model handed to that call, as on main.
  */
 @Component
 @Slf4j
@@ -44,10 +47,53 @@ public class JudgeClient {
         this.chatCalls = new JudgeChatCalls(llmRouter, aiProperties);
     }
 
+    /**
+     * Spec 058 — per-thread judge provider, set by {@link #withProvider}. Lets one caller
+     * grade an answer with the OTHER model family than the one that wrote it (cross-family
+     * judging) without threading a parameter through every RAGAS metric.
+     */
+    private static final ThreadLocal<String> PROVIDER_OVERRIDE = new ThreadLocal<>();
+
     /** Model the judge is pinned to, or null when it follows the router's default. */
     public String judgeModel() {
-        String model = aiProperties.getEval().getJudgeModel();
-        return (model == null || model.isBlank()) ? null : model;
+        String override = PROVIDER_OVERRIDE.get();
+        String configuredProvider = blankToNull(aiProperties.getEval().getJudgeProvider());
+        String model = blankToNull(aiProperties.getEval().getJudgeModel());
+        if (override != null && !override.equals(configuredProvider)) {
+            // The pinned model belongs to the configured provider; record the provider we used.
+            return "provider:" + override;
+        }
+        return model != null ? model : (override != null ? "provider:" + override : null);
+    }
+
+    /**
+     * Spec 058 — the judge provider for an answer written by {@code generatorProvider}:
+     * the other family when {@code ai.eval.cross-family} is on (openai = claude-proxy,
+     * codex = codex-proxy), otherwise null (use the pinned / default judge).
+     */
+    public String crossFamilyJudge(String generatorProvider) {
+        if (!aiProperties.getEval().isCrossFamily() || generatorProvider == null) {
+            return null;
+        }
+        return switch (generatorProvider) {
+            case "openai" -> "codex";
+            case "codex" -> "openai";
+            default -> null;
+        };
+    }
+
+    /** Runs {@code body} with the judge pinned to {@code provider} (null = no override). */
+    public <T> T withProvider(String provider, Supplier<T> body) {
+        if (provider == null) {
+            return body.get();
+        }
+        String previous = PROVIDER_OVERRIDE.get();
+        PROVIDER_OVERRIDE.set(provider);
+        try {
+            return body.get();
+        } finally {
+            if (previous == null) PROVIDER_OVERRIDE.remove(); else PROVIDER_OVERRIDE.set(previous);
+        }
     }
 
     /**
@@ -58,12 +104,26 @@ public class JudgeClient {
      */
     public JsonNode askJson(Long tenantId, String systemPrompt, String userPrompt) {
         try {
-            return chatCalls.grade(tenantId, RagasEvaluationService.REQUEST_KIND, systemPrompt, userPrompt,
-                this::parseJson);
+            return chatCalls.grade(tenantId, RagasEvaluationService.REQUEST_KIND,
+                judgeProviderForCall(), judgeModelForCall(), systemPrompt, userPrompt, this::parseJson);
         } catch (Exception e) {
             log.warn("RAGAS judge call failed tenantId={}: {}", tenantId, e.toString());
             return null;
         }
+    }
+
+    private String judgeProviderForCall() {
+        String override = PROVIDER_OVERRIDE.get();
+        return override != null ? override : blankToNull(aiProperties.getEval().getJudgeProvider());
+    }
+
+    private String judgeModelForCall() {
+        String override = PROVIDER_OVERRIDE.get();
+        String configuredProvider = blankToNull(aiProperties.getEval().getJudgeProvider());
+        if (override != null && !override.equals(configuredProvider)) {
+            return null; // the override provider's own default model
+        }
+        return blankToNull(aiProperties.getEval().getJudgeModel());
     }
 
     /**
@@ -149,5 +209,9 @@ public class JudgeClient {
 
     private static String abbreviate(String s) {
         return s.length() <= 200 ? s : s.substring(0, 200) + "…";
+    }
+
+    private static String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s;
     }
 }

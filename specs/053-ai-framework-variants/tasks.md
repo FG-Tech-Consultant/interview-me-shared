@@ -6,6 +6,8 @@
 **Last Updated:** 2026-10-11
 **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
 
+> **In this repository.** These tasks, their commit SHAs and their numbers are the record of the snapshot repository (`interview-me-shared`, reference `c40dbcf`). Here the reference is this repository's `main` (v1.93.0); the port into this repository (the two impl branches), their commits and gate numbers against `main` are in [port-plan.md](./port-plan.md).
+
 > **Data rule.** Outsiders read this repository. Every fixture, snippet, doc line and commit message is **synthetic**: "Candidate Alpha (tenant 1)", "Candidate Beta (tenant 2)", `acme-widgets`, `alpha@example.test`. Nothing may be copied from `rag_audit`, `chat_message`, `visitor` or `specs/052-*`.
 
 ---
