@@ -1,17 +1,25 @@
-# Per-test outcome of the recorded baseline E2E run (c40dbcf, full forward run 2,
-# 2026-10-10: 399 passed, 1 flaky, 53 failed, 41 skipped). Used by e2e_summary.py:
+# Per-test outcome of the recorded baseline E2E run of THIS repository (main @ e52ad41f (v1.99.0),
+# label "pmain", one full forward run, 2026-11-26, workers 2, up to two re-runs: 395 passed,
+# 3 flaky, 55 failed, 41 skipped; two tests are UNSTABLE, see below).
+# Re-recorded once after main's spec 054 prompt change (owner's speed rule: one recording pass, no second
+# forward run). Used by e2e_summary.py:
 #  * re-runs are only spent on tests that PASSED (or were FLAKY) here;
-#  * the pass set of a run is compared with the PASSED+FLAKY set of this file (the stable
-#    pass set: those tests passed - first time or on a re-run - in BOTH baseline runs).
+#  * the pass set of a run is compared with the PASSED+FLAKY set of this file.
 # The LLM cassette answers are the ones this run received, so a replay of the baseline
-# reproduces exactly this outcome. Format: "STATUS  key".
-# UNSTABLE = the two full baseline runs disagree on this test (pass vs stable failure).
+# reproduces this outcome. Format: "STATUS  key".
+# FLAKY = failed in the first run, passed on a re-run (host timing under 2 workers).
+# UNSTABLE = the baseline disagrees with itself on this test (pass vs stable failure).
 # It is re-run like a passing test, but kept out of the regression list and of the
 # pass-set comparison (it is reported in its own section with its current outcome).
 #   UNSTABLE: [chromium] beyond-work.spec.ts: Beyond-work answer (spec 051) > guardrail exception appears only when the question brings it up
-#             run1 passed, run2 failed (retrieval-dependent)
-#   UNSTABLE: [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > retest reopens dialog at the choose view (not the previous result)
-#             run1 failed, run2 flaky (real-model fit answer)
+#             failed in this recording pass (first run and both re-runs); passed in both
+#             2026-10-11 forward runs. Retrieval-dependent, not model-dependent: it fails whenever
+#             pgvector returns the BEYOND_WORK chunk for the professional question (the
+#             snapshot baseline classifies it UNSTABLE for the same reason).
+#   UNSTABLE: [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > non-admin USER sees limited scope dropdown (profile:read/write only, no jobs:write)
+#             passed in this recording pass, skipped (test.skip) by pmain's own replay right
+#             after it: timing race in the test (isVisible() right after domcontentloaded,
+#             then test.skip), decided by host timing (port-plan section 9 known failures).
 SKIPPED  [chromium] admin-role-gate.spec.ts: admin role gate — RequireAdmin > COMPANY_ADMIN with feature off is bounced to /dashboard
 PASSED  [chromium] admin-role-gate.spec.ts: admin role gate — RequireAdmin > COMPANY_ADMIN with feature on stays on /admin/ai-prompts and sees the slot list
 PASSED  [chromium] admin-role-gate.spec.ts: admin role gate — RequireAdmin > non-admin user is redirected away from /admin/ai-prompts
@@ -178,7 +186,7 @@ PASSED  [chromium] rag-audit-console.spec.ts: Spec 043 — RAG Audit Console (DE
 PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > SIMPLE strategy streams retrieval stages (embedding + vector)
 PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > default (no test_mode): no live timeline
 PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > test mode: enabling HyDE adds a hyde stage
-PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > test mode: timeline streams distinct lexical + vector rows and a re-rank provider
+FLAKY  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > test mode: timeline streams distinct lexical + vector rows and a re-rank provider
 PASSED  [chromium] reverse-fit-panel.spec.ts: Agent F — Reverse Fit panel publish-side coverage > Transparent chip + 5 category breakdown render at full disclosure
 PASSED  [chromium] reverse-fit-panel.spec.ts: Agent F — Reverse Fit panel publish-side coverage > Transparent chip is HIDDEN when score < 80 even if panel renders
 PASSED  [chromium] reverse-fit-score.spec.ts: Spec 029 — Reverse Fit Score public panel > panel hidden for jobs with all-null transparency fields
@@ -202,7 +210,7 @@ PASSED  [chromium] skills-taxonomy.spec.ts: Skills taxonomy — first-party Auto
 FAILED  [chromium] skills-taxonomy.spec.ts: Skills taxonomy — first-party Autocomplete > SkillFormDialog exposes "Only my skills" toggle and tags Autocomplete
 PASSED  [chromium] skills.spec.ts: Skills Page > page renders without errors
 PASSED  [chromium] skills.spec.ts: Skills Page > skills page loads
-PASSED  [chromium] skills.spec.ts: Skills Page > skills page shows info when no profile exists
+FLAKY  [chromium] skills.spec.ts: Skills Page > skills page shows info when no profile exists
 FAILED  [chromium] tenant-branding-extras.spec.ts: Wave 27 extras - branding preview, profanity UI, auto-slug > WCAG-failing color shows inline warning in preview
 FAILED  [chromium] tenant-branding-extras.spec.ts: Wave 27 extras - branding preview, profanity UI, auto-slug > agent name with profanity rejects with toast or Alert
 PASSED  [chromium] tenant-branding-extras.spec.ts: Wave 27 extras - branding preview, profanity UI, auto-slug > auto-slug for company without slug works on first save
@@ -254,7 +262,7 @@ PASSED  [flow] languages.spec.ts: Languages CRUD > delete a language
 PASSED  [flow] languages.spec.ts: Languages CRUD > edit a language proficiency
 PASSED  [flow] languages.spec.ts: Languages CRUD > languages appear on public profile
 PASSED  [flow] languages.spec.ts: Languages CRUD > verify languages via profile API
-PASSED  [flow] languages.spec.ts: Languages via LinkedIn Import > LinkedIn import includes languages with proficiency mapping
+FLAKY  [flow] languages.spec.ts: Languages via LinkedIn Import > LinkedIn import includes languages with proficiency mapping
 PASSED  [flow] linkedin-analyzer.spec.ts: LinkedIn Analyzer > UI displays analysis results when completed
 PASSED  [flow] linkedin-analyzer.spec.ts: LinkedIn Analyzer > analysis history API returns records after analysis
 PASSED  [flow] linkedin-analyzer.spec.ts: LinkedIn Analyzer > analysis history shows in UI after analysis
@@ -396,7 +404,7 @@ PASSED  [llm-resilience] llm-resilience-contract-public-profile-chat.spec.ts: LL
 FAILED  [llm-resilience] llm-resilience-contract-public-profile-chat.spec.ts: LLM resilience contract — POST /api/public/chat/{slug}/messages (GRACEFUL_FALLBACK) > unavailable behavior returns 200 + source=DEGRADED_CHAT
 PASSED  [llm-resilience] llm-resilience-contract-suggest-salary.spec.ts: LLM resilience contract — POST /api/v1/jobs/suggest-salary (GRACEFUL_FALLBACK) > no failure behavior leaks a 5xx (unavailable / timeout / garbage)
 PASSED  [llm-resilience] llm-resilience-contract-suggest-salary.spec.ts: LLM resilience contract — POST /api/v1/jobs/suggest-salary (GRACEFUL_FALLBACK) > unavailable behavior returns 200 + source=FALLBACK
-PASSED  [llm-resilience] spec048-quota-incident.spec.ts: Spec 048 — credits exhaustion surfaces typed errors > free tier drained → 402 CHAT_QUOTA_EXCEEDED, then stream reports quota_exhausted
+FAILED  [llm-resilience] spec048-quota-incident.spec.ts: Spec 048 — credits exhaustion surfaces typed errors > free tier drained → 402 CHAT_QUOTA_EXCEEDED, then stream reports quota_exhausted
 PASSED  [llm-resilience] spec048-quota-incident.spec.ts: Spec 048 — visitor contact-request endpoint > consented visitor leaves contact → 200 received
 PASSED  [llm-resilience] spec048-quota-incident.spec.ts: Spec 048 — visitor contact-request endpoint > invalid email → 400
 PASSED  [llm-resilience] spec048-quota-incident.spec.ts: Spec 048 — visitor contact-request endpoint > missing consent → 428
@@ -429,7 +437,7 @@ PASSED  [no-auth] smoke.spec.ts: Smoke Test - App Reachable > login page renders
 PASSED  [no-auth] smoke.spec.ts: Smoke Test - App Reachable > register page renders correctly
 PASSED  [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > COMPANY_ADMIN can create a client, see secret once, and copy it
 PASSED  [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > all interactive elements have data-testid coverage
-PASSED  [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > non-admin USER sees limited scope dropdown (profile:read/write only, no jobs:write)
+UNSTABLE  [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > non-admin USER sees limited scope dropdown (profile:read/write only, no jobs:write)
 PASSED  [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > revoking a client transitions it to Revoked and old credentials no longer issue tokens
 PASSED  [oauth] oauth/granted-clients.e2e.spec.ts: Settings — Linked apps & integrations > shows empty state for a fresh tenant
 PASSED  [oauth] oauth/oauth-token.api.spec.ts: /oauth2/token — client_credentials grant > invalid client_secret returns 401 with RFC 7807 ProblemDetail (no stack trace)
@@ -489,7 +497,7 @@ SKIPPED  [wave27-30] job-fit-chat-widget-branding.spec.ts: Wave 27 + Wave 30 - c
 FAILED  [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > anonymous golden path: dialog auto-closes, banner shows score + bucket CTAs
 PASSED  [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > authed candidate sees the choose-authed view with from-profile CTA
 FAILED  [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > bucket-conditional CTAs render via stable data-testids regardless of score
-UNSTABLE  [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > retest reopens dialog at the choose view (not the previous result)
+FAILED  [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > retest reopens dialog at the choose view (not the previous result)
 FAILED  [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog pt-BR locale > banner + dialog copy renders in Portuguese when context locale is pt-BR
 PASSED  [wave27-30] job-url-hierarchy.spec.ts: Wave 30 - job URL hierarchy & slug freeze > canonical URL /jobs/{companySlug}/{jobSlug} renders the job
 PASSED  [wave27-30] job-url-hierarchy.spec.ts: Wave 30 - job URL hierarchy & slug freeze > company slug freeze blocks change after publishing first job

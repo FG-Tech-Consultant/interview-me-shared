@@ -22,7 +22,8 @@
     "aiPrompts": "Prompts de IA",
     "companyProfile": "Empresa",
     "apiClients": "Clientes de API",
-    "telemetry": "Telemetria LLM"
+    "telemetry": "Telemetria LLM",
+    "aiDashboard": "Painel de IA"
   },
   "buttons": {
     "save": "Salvar",

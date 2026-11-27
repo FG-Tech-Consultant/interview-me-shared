@@ -22,7 +22,8 @@
     "aiPrompts": "AI Prompts",
     "companyProfile": "Company",
     "apiClients": "API clients",
-    "telemetry": "LLM Telemetry"
+    "telemetry": "LLM Telemetry",
+    "aiDashboard": "AI Dashboard"
   },
   "buttons": {
     "save": "Save",

@@ -10,6 +10,25 @@ const publicChatClient = axios.create({
   },
 });
 
+/**
+ * Spec 055 Phase 0 — test-mode fields are honoured only for the profile owner, proved by the
+ * JWT. The header is attached ONLY on test-mode requests: on the visitor path a logged-in user
+ * of another tenant would get their tenant filter applied to the profile lookup (404).
+ */
+export function operatorAuthHeader(): Record<string, string> {
+  try {
+    const token = localStorage.getItem('token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Spec 055 — whether a test-mode console may be shown (server still checks ownership). */
+export function hasOperatorSession(): boolean {
+  return Object.keys(operatorAuthHeader()).length > 0;
+}
+
 /** Spec 044 — payload for the streaming (test-mode) chat turn. */
 export interface ChatStreamParams {
   message: string;
@@ -25,6 +44,9 @@ export interface ChatStreamParams {
   /** Spec 047 — test-mode: rerank on default answer model / skip compression. */
   rerankFull?: boolean;
   disableCompression?: boolean;
+  /** Spec 057 — test-mode: Jev input guard (observe) / enforce (block). */
+  jevGuard?: boolean;
+  jevEnforce?: boolean;
 }
 
 /** Spec 044 — callbacks for the live SSE stream. */
@@ -67,8 +89,13 @@ export const chatApi = {
     disabledGuardrails?: string[],
     enableHyde?: boolean,
     rerankFull?: boolean,
-    disableCompression?: boolean
+    disableCompression?: boolean,
+    jevGuard?: boolean,
+    jevEnforce?: boolean
   ): Promise<ChatResponse> => {
+    const testMode = !!(ragStrategy || debug || freshContext || enableHyde || rerankFull
+      || disableCompression || (disabledGuardrails && disabledGuardrails.length)
+      || jevGuard || jevEnforce);
     const response = await publicChatClient.post<ChatResponse>(
       `/public/chat/${slug}/messages`,
       // Spec 042 — ragStrategy only present in test mode; undefined is dropped by axios.
@@ -85,7 +112,10 @@ export const chatApi = {
         enableHyde: enableHyde ? true : undefined,
         rerankFull: rerankFull ? true : undefined,
         disableCompression: disableCompression ? true : undefined,
-      }
+        jevGuard: jevGuard ? true : undefined,
+        jevEnforce: jevEnforce ? true : undefined,
+      },
+      testMode ? { headers: operatorAuthHeader() } : undefined
     );
     return response.data;
   },
@@ -106,6 +136,7 @@ export const chatApi = {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        ...operatorAuthHeader(),
       },
       body: JSON.stringify({
         message: params.message,
@@ -121,6 +152,8 @@ export const chatApi = {
         enableHyde: params.enableHyde ? true : undefined,
         rerankFull: params.rerankFull ? true : undefined,
         disableCompression: params.disableCompression ? true : undefined,
+        jevGuard: params.jevGuard ? true : undefined,
+        jevEnforce: params.jevEnforce ? true : undefined,
       }),
     });
 

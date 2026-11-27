@@ -15,6 +15,8 @@ public enum LlmErrorCategory {
     TIMEOUT,
     /** Other 4xx — request-shaped problem (bad model name, payload too large…). */
     CLIENT,
+    /** Spec 053 — 2xx whose body is an error (proxy relayed a failed CLI run as content). */
+    ERROR_IN_BODY,
     /** Anything else (parse errors, unexpected runtime failures). */
     UNKNOWN
 }

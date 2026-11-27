@@ -1,5 +1,6 @@
 package com.interviewme.aichat.lc4j.routing;
 
+import com.interviewme.aichat.exception.LlmErrorResponseException;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
 import dev.langchain4j.exception.AuthenticationException;
 import dev.langchain4j.exception.HttpException;
@@ -50,6 +51,8 @@ public final class Lc4jErrorClassifier {
     }
 
     private static LlmErrorCategory classifyOne(Throwable t) {
+        // main v1.93.1 — a 2xx whose body is an error (LlmResponseGuard) is its own category
+        if (t instanceof LlmErrorResponseException) return LlmErrorCategory.ERROR_IN_BODY;
         if (t instanceof RateLimitException) return LlmErrorCategory.RATE_LIMIT_QUOTA;
         if (t instanceof AuthenticationException) return LlmErrorCategory.AUTH;
         if (t instanceof InternalServerException) return LlmErrorCategory.SERVER;

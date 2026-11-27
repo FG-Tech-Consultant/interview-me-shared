@@ -6,6 +6,7 @@ import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.lc4j.prompt.RagInstructionsTemplates;
 import com.interviewme.aichat.model.ContentType;
 import com.interviewme.aichat.telemetry.PromptHash;
+import com.interviewme.model.JobExperience;
 import com.interviewme.lc4j.chat.Lc4jPromptAssemblerDelegate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -132,6 +133,24 @@ public class ProfileChatPromptAssembler {
     public String systemPrompt(ProfilePromptFacts facts, String retrievedContext,
                                Set<String> disabledGuardrails, String experimentalGuardrail) {
         return delegate.systemPrompt(facts, retrievedContext, disabledGuardrails, experimentalGuardrail);
+    }
+
+    /**
+     * Spec 052 — renders a guardrail block as {@code TITLE:} followed by one {@code - rule} line
+     * each (nothing when {@code rules} is missing or empty). Rendered by the LangChain4j
+     * {@link RagInstructionsTemplates#ruleBlock(String, JsonNode)} template.
+     */
+    public static void appendRuleBlock(StringBuilder sb, String title, JsonNode rules) {
+        sb.append(RagInstructionsTemplates.ruleBlock(title, rules));
+    }
+
+    /**
+     * Spec 054 — renders the CAREER INDEX block for {@code jobs} (one line per position, most recent
+     * first; nothing when {@code jobs} is null or empty). Rendered by the LangChain4j
+     * {@link RagInstructionsTemplates#careerIndex} template.
+     */
+    public static void appendCareerIndex(StringBuilder sb, List<JobExperience> jobs) {
+        sb.append(Lc4jPromptAssemblerDelegate.careerIndex(ProfilePromptFacts.CareerPosition.fromJobs(jobs)));
     }
 
     /** {@link #withTurnReminder(List, Set)} with every guardrail on. */

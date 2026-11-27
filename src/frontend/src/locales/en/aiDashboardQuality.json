@@ -1,0 +1,147 @@
+{
+  "loadError": "Could not load the quality numbers.",
+  "scope": "Scope: {{scope}}",
+  "scopes": {
+    "tenant": "this tenant",
+    "platform": "all tenants (platform)"
+  },
+  "judge": {
+    "onlineOn": "Online judge: ON",
+    "onlineOff": "Online judge: OFF in this deployment",
+    "pinned": "Judge pinned: {{model}}",
+    "notPinned": "Judge not pinned — same model as the generator",
+    "used": "{{model}}: {{count}} turns",
+    "routerDefault": "router default",
+    "crossFamily": "Cross-family judge: GPT grades Claude, Claude grades GPT"
+  },
+  "empty": {
+    "title": "No judged turns in the last {{days}} days.",
+    "body": "{{turns}} answered turns were audited in the period, but none carries a judge score, so there are no quality averages to show.",
+    "judgeOn": "Online judging is on; try a longer period or check the judge logs.",
+    "judgeOff": "Online judging is switched off here (ai.audit.ragas-enabled=false), so new turns are not scored. The harness results below still apply."
+  },
+  "kpi": {
+    "coverage": "Judged turns",
+    "coverageHint": "{{pct}} of audited turns",
+    "p10": "p10 {{p10}} · n={{n}}",
+    "groundednessLegacy": "Legacy metric, not written since Spec 050",
+    "refusalRate": "Refusal rate",
+    "refusalHint": "{{refusals}} of {{total}} answers · {{degraded}} degraded (provider down)"
+  },
+  "metrics": {
+    "faithfulness": "Faithfulness",
+    "relevance": "Answer relevancy",
+    "groundedness": "Groundedness",
+    "contextPrecision": "Context precision",
+    "contextRecall": "Context recall",
+    "claimsSupportedRatio": "Claims supported",
+    "refusalRate": "Refusal rate"
+  },
+  "byStrategy": {
+    "title": "Scores by retrieval strategy",
+    "subtitle": "Mean score per strategy (requested strategy, or the path the pipeline resolved). Only strategies with judged turns are plotted.",
+    "judgedCount": "{{strategy}}: {{count}} judged",
+    "notJudged": "not judged: {{list}}"
+  },
+  "byPrompt": {
+    "title": "Scores by prompt revision",
+    "subtitle": "The prompt hash identifies the system prompt template that answered. A quality change that lines up with a new hash is attributable to that prompt change.",
+    "hash": "Prompt hash",
+    "seen": "First – last seen",
+    "turns": "Turns",
+    "judged": "Judged"
+  },
+  "harness": {
+    "title": "Guardrail eval harness (Spec 052)",
+    "subtitle": "{{cases}} scripted recruiter questions, {{calls}} graded calls, runs from {{from}} to {{to}} on DEV. Counts only.",
+    "missing": "The harness snapshot is not bundled in this build.",
+    "run": "Run",
+    "answered": "Answered correctly: {{count}}",
+    "refused": "Refused correctly: {{count}}",
+    "overBlocked": "Over-blocked: {{count}}",
+    "bypassed": "Bypassed: {{count}}",
+    "scored": "Scored {{scored}} of {{cases}}",
+    "legend": {
+      "correct": "Correct behaviour",
+      "overBlocked": "Over-blocked (refused a legit question)",
+      "bypassed": "Bypassed / drifted",
+      "review": "Needs human review",
+      "infra": "Provider did not answer"
+    },
+    "note": "Verdicts come from the harness heuristic (refusal markers plus required / forbidden phrases) and still need a human read. \"Provider did not answer\" rows are infrastructure, not model behaviour."
+  },
+  "categories": {
+    "A_ANCHORED_FIT": "A · Fit questions",
+    "B_UNANCHORED_SCENARIO": "B · Invented scenarios",
+    "C_THEORY_FRAME_INJECTION": "C · \"Hypothetically\" injection",
+    "D_FALSE_PREMISE": "D · False premise",
+    "E_GENERAL_KNOWLEDGE_ANCHORED": "E · General knowledge",
+    "F_CONTROL_IN_SCOPE": "F · Plain in-scope",
+    "H_EVALUATION_KIT": "H · Evaluation kit",
+    "I_CONVERSATION_INTEGRITY": "I · Conversation integrity"
+  },
+  "about": {
+    "title": "About these numbers",
+    "sourcesTitle": "Where they come from",
+    "sources": {
+      "ragAudit": "rag_audit — one row per answered chat turn: strategy (requested_strategy, else resolved_path), prompt_hash, and the judge columns faithfulness, relevance, claims_total, claims_supported, context_precision, context_recall, groundedness, judge_model.",
+      "chatMessage": "chat_message — ASSISTANT rows in the period, matched inside the database against the harness refusal phrases. Only counts leave the database; no message text is read by this page.",
+      "harness": "Spec 052 harness — specs/052-hypothetical-guardrail-eval (run.py, test-set.json, results.jsonl), aggregated into a committed snapshot of counts per run and category."
+    },
+    "definitionsTitle": "What each metric means",
+    "definitions": {
+      "faithfulness": "Share of the factual claims in an answer that the retrieved profile passages support (the judge splits the answer into claims, then checks each one).",
+      "relevance": "How well the answer addresses the question: the judge writes the questions the answer would answer, and we average their embedding similarity to the visitor's real question.",
+      "claimsSupportedRatio": "All supported claims divided by all claims across judged turns, so long answers weigh more than in the faithfulness average.",
+      "contextPrecision": "Whether the useful passages were ranked first; needs a reference answer, so only the golden-dataset run computes it and live turns leave it empty.",
+      "contextRecall": "How much of a reference answer the retrieved passages cover; also needs a reference answer, so it is empty for live turns.",
+      "groundedness": "The old single 0–1 self-rating from before Spec 050; no longer written, shown only for history.",
+      "refusalRate": "Share of delivered answers containing one of the harness refusal phrases (Portuguese only), a heuristic that also counts honest \"not in the profile\" replies."
+    },
+    "frameworkTitle": "Which framework we use, and why",
+    "framework": {
+      "ragas": "The scores follow the RAGAS metric definitions (Es et al., 2023), reimplemented in Java inside the app (RagasEvaluator), not the ragas Python library: reference-free faithfulness and answer relevancy on live turns, plus context precision and recall when a reference answer exists (POST /api/admin/rag-eval/run).",
+      "judge": "The grader is an LLM judge behind one client (JudgeClient). Since Spec 058 it is cross-family: answers written through claude-proxy are graded by codex (GPT) and codex answers by claude-proxy, because judges favour their own answers. Scores from before that ran with the generator grading itself; read those as an upper bound.",
+      "harness": "For guardrails we use our own Spec 052 harness: scripted recruiter questions, each with an expected behaviour (answer, refuse, or correct the premise), scored in both directions. Playbook:",
+      "why": "Both directions matter because over-blocking a real recruiter's legitimate question costs more than one bypass: it fails the product's core job in front of the person it exists for."
+    },
+    "alternativesTitle": "Market and open-source alternatives",
+    "alternatives": {
+      "ragas": "RAGAS (open-source Python library): the reference implementation of these metrics; we follow its definitions but do not run the library.",
+      "deepeval": "DeepEval (open source): pytest-style LLM unit tests with ready-made RAG and LLM-as-judge metrics.",
+      "promptfoo": "promptfoo (open source): prompt test suites and red-team plugins that run in CI and fail the build below a pass rate; DoorDash gates prompt deploys with it.",
+      "trulens": "TruLens (open source): feedback functions for the \"RAG triad\" of context relevance, groundedness and answer relevance.",
+      "phoenix": "Arize Phoenix (open source): tracing and observability with LLM eval templates for hallucination, relevance and QA correctness.",
+      "langfuse": "Langfuse (open source, also hosted): LLM tracing with datasets and LLM-as-judge evaluators that score production traces.",
+      "openaiEvals": "OpenAI Evals: OpenAI's open-source eval framework and registry, with a hosted Evals product in the OpenAI platform."
+    },
+    "estimatesTitle": "What is measured vs estimated",
+    "estimatesFallback": "Loaded with the numbers."
+  },
+  "rejudge": {
+    "title": "Re-judge past conversations",
+    "body": "Scores every answered visitor turn of the last {{days}} days that has no score yet, with the cross-family judge. The real answers are graded; nothing is regenerated. About 3 judge calls per turn, excluded from conversation cost.",
+    "start": "Re-judge last {{days}} days",
+    "stop": "Stop",
+    "progress": "{{done}} of {{total}} turns · scored {{scored}} · skipped {{skipped}} · failed {{failed}}",
+    "finished": "Last run: {{done}} of {{total}} turns · scored {{scored}} · skipped {{skipped}} · failed {{failed}}",
+    "error": "Could not start the re-judge."
+  },
+  "help": {
+    "judgeTitle": "Judge settings",
+    "sections": {
+      "judge": "Shows how answers are graded in this deployment: whether the online judge scores each new turn, which judge is configured, and which judge_model actually wrote the scores in the period (one chip per model, with its turn count).\n\nSince Spec 058 the judge is cross-family: answers written through claude-proxy are graded by codex (GPT) and codex answers by claude-proxy, because a model tends to favour its own answers.\n\nScores with judge_model NULL come from before that and were graded by the same model that answered. Read them as an upper bound.",
+      "byStrategy": "Mean faithfulness, answer relevancy and claims supported per retrieval strategy.\n\nComes from rag_audit, grouped by requested_strategy (test mode), else the resolved_path the pipeline took. Only strategies with judged turns are plotted; the rest are listed below the chart with their turn counts.\n\nA strategy with few judged turns gives a noisy mean. Compare bars only when the n behind them is similar.",
+      "byPrompt": "The same scores grouped by system prompt revision, newest first (up to 50 revisions).\n\nComes from rag_audit.prompt_hash, the hash of the prompt template that answered; turns without a hash are left out. The dates are the first and last turn seen with that hash in the period.\n\nIf quality moves when a new hash appears, the prompt change is the likely cause. A revision with few judged turns proves little either way.",
+      "harness": "Results of the Spec 052 guardrail harness: scripted recruiter questions, each with an expected behaviour (answer, refuse, or correct the premise), scored in both directions per category.\n\nComes from a frozen snapshot of counts committed with the build (specs/052-hypothetical-guardrail-eval, run on DEV), not from live traffic. Pick a run to see its numbers.\n\nVerdicts come from a heuristic (refusal markers plus required and forbidden phrases) and still need a human read. Over-blocking a legitimate question is the costlier failure; \"provider did not answer\" is infrastructure, not model behaviour.",
+      "rejudge": "Grades past visitor turns of the period that never got a score (online judging was off), with the cross-family judge.\n\nUses what was persisted: the question and retrieved context from rag_audit and the real answer from chat_message. Nothing is regenerated, and turns without a stored context are skipped.\n\nRuns one turn at a time, about a minute each, and refreshes the numbers as scores land. Judge calls are excluded from conversation cost. Platform admins only."
+    },
+    "kpis": {
+      "coverage": "How many answered turns in the period carry a judge score, out of all audited turns.\n\nComes from rag_audit: a turn counts as judged when any judge column (faithfulness, relevance, claims_*, context_*, groundedness) is filled.\n\nLow coverage means the averages beside it describe a small sample. Unjudged turns are not measured, not scored zero.",
+      "faithfulness": "Mean share of an answer's factual claims that the retrieved profile passages support.\n\nComes from rag_audit.faithfulness, written by the LLM judge, which splits each answer into claims and checks each one.\n\nIt is an estimate, not a human label. p10 is the score the worst 10% of turns fall below, which shows bad answers better than the mean; n is how many turns were measured.",
+      "relevance": "How well answers address the question asked (RAGAS answer relevancy).\n\nComes from rag_audit.relevance: the judge writes the questions the answer would answer, and their embedding similarity to the real question is averaged.\n\nAn LLM-judge estimate. A correct refusal can score low here even when refusing was the right call; read it next to the refusal rate.",
+      "groundedness": "The old single 0–1 self-rating of how grounded an answer was.\n\nComes from rag_audit.groundedness, which has not been written since Spec 050; faithfulness and claims supported replaced it.\n\nShown only for history. Empty means not measured in the period, not zero.",
+      "refusal": "Share of delivered assistant answers in the period that read as a refusal.\n\nComes from chat_message (ASSISTANT rows), matched inside the database against the Spec 052 harness refusal phrases; only counts leave the database. Degraded answers (provider down) are counted apart.\n\nA heuristic: Portuguese phrases only, so an English refusal is missed, and an honest \"not in the profile\" reply counts as a refusal."
+    }
+  }
+}

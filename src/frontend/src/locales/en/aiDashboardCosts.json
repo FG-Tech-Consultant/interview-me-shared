@@ -1,0 +1,119 @@
+{
+  "loading": "Loading cost figures…",
+  "error": "Could not load the cost figures.",
+  "retry": "Retry",
+  "empty": "No AI traffic in the last {{days}} days.",
+  "scope": {
+    "tenant": "Your tenant",
+    "platform": "Whole platform (all tenants)"
+  },
+  "listPriceNote": "Costs are API list-price equivalents in USD — the chat runs on subscription proxies, so the real marginal cost is close to zero.",
+  "estimatedChip": "estimated",
+  "estimatedTooltip": "Part of this figure is estimated, not measured. See “About these numbers”.",
+  "kpi": {
+    "messages": "Answered messages",
+    "totalCost": "Total cost",
+    "avgCostPerConversation": "Avg cost / conversation",
+    "messagesPerConversation": "Messages / conversation",
+    "avgInputTokens": "Avg tokens in",
+    "avgOutputTokens": "Avg tokens out",
+    "conversationsHint": "{{count}} conversations",
+    "perMessage": "per message",
+    "latencyHint": "avg LLM latency {{ms}}"
+  },
+  "strategy": {
+    "title": "By RAG strategy",
+    "subtitle": "Which retrieval strategy costs more, and which is slower.",
+    "costChart": "Avg cost per turn (USD)",
+    "latencyChart": "Latency per turn (ms)",
+    "avgCost": "Avg cost",
+    "avgMs": "Avg time",
+    "p90Ms": "p90 time",
+    "turns": "Turns",
+    "share": "Share",
+    "empty": "No RAG turns recorded in this period."
+  },
+  "stage": {
+    "title": "Where the time goes — pipeline stages",
+    "subtitle": "Average milliseconds per stage of one answer, and its share of the summed stage time.",
+    "avgMs": "Avg (ms)",
+    "p50Ms": "p50",
+    "p90Ms": "p90",
+    "share": "Share",
+    "noCost": "Per-stage cost is not recorded; the whole turn cost belongs to the answer call (llmAnswer).",
+    "empty": "No stage timings recorded in this period.",
+    "names": {
+      "embedding": "Embedding the question",
+      "vector": "Vector search",
+      "lexical": "Keyword search",
+      "graph": "Knowledge graph",
+      "llmAnswer": "LLM answer"
+    }
+  },
+  "model": {
+    "title": "By model and provider",
+    "provider": "Provider",
+    "model": "Model",
+    "calls": "Calls",
+    "inputTokens": "Tokens in",
+    "outputTokens": "Tokens out",
+    "cost": "Cost",
+    "empty": "No LLM calls in this period."
+  },
+  "daily": {
+    "title": "Daily trend",
+    "messages": "Messages",
+    "cost": "Cost (USD)"
+  },
+  "about": {
+    "title": "About these numbers",
+    "sourceTitle": "Where the data comes from",
+    "source": [
+      "llm_usage_event — one row per LLM call (Spec 049): provider, model, input_tokens, output_tokens, latency_ms, est_total_cost, chat_session_id, turn_index. Feeds the totals, the model table and the daily trend.",
+      "rag_audit — one row per answered RAG turn: requested_strategy / resolved_path, total_ms, input/output tokens, est_total_cost, and trace → stageLatencies (milliseconds per pipeline stage). Feeds the strategy and stage charts."
+    ],
+    "howTitle": "How it is computed",
+    "how": [
+      "A message is an answered chat turn (distinct conversation + turn). Averages of tokens and latency are per message.",
+      "Strategy = the requested strategy, or the resolved path when none was requested. Shown: turns, share, average cost, average and p90 time.",
+      "Stage times are averages and percentiles over every turn that recorded them; the share is each stage's part of the summed stage time.",
+      "All aggregation runs in PostgreSQL (SQL with jsonb functions); the RAGAS quality judge's own calls are excluded from spend."
+    ],
+    "frameworkTitle": "What we use",
+    "framework": "Our own telemetry: LlmTelemetryService (Spec 049) over the llm_usage_event ledger, priced with our list-price table (interviewme.ai.pricing). The same events can be exported to our ai-ledger service through the fhg-kit LedgerExporter (Spec 056) — the export flag is currently OFF in production.",
+    "whyTitle": "Why this and not a tool off the shelf",
+    "why": [
+      "The chat runs on subscription proxies (claude-proxy / codex-proxy): the real marginal cost is about zero, so what matters is the API list-price equivalent — a figure we compute ourselves.",
+      "The data stays on our host: no visitor traffic or prompt sent to a third-party analytics service (LGPD).",
+      "Per-tenant by design: every row carries tenant_id, so each company admin sees only its own numbers.",
+      "No vendor lock-in and no extra infrastructure: plain PostgreSQL tables we already back up."
+    ],
+    "alternativesTitle": "Market and open-source alternatives",
+    "alternatives": [
+      "Langfuse — open-source LLM tracing, cost and evals platform. We prototyped it on branch impl/langfuse (Spec 053, shared repo); self-hosting needs PostgreSQL, Redis/Valkey, ClickHouse and blob storage — heavy for one server.",
+      "Helicone — LLM observability that sits in the request path as a proxy/gateway and logs requests, tokens and cost.",
+      "LiteLLM proxy — OpenAI-compatible gateway with spend tracking per key/team; for us it would be a second proxy in front of the ones we already run.",
+      "OpenTelemetry GenAI semantic conventions / OpenLLMetry — vendor-neutral standard for LLM spans and token metrics; still marked “Development” (unstable), so we keep our own names and can map to it later.",
+      "Arize Phoenix — OpenTelemetry-based tracing and evals, Elastic License 2.0, a single container: the best fit if we adopt an external tool."
+    ],
+    "estimatedTitle": "Measured vs estimated",
+    "measured": "Measured: message and conversation counts, tokens reported by the provider, latencies and stage timings.",
+    "estimatedIntro": "Estimated, for this period:"
+  },
+  "help": {
+    "sections": {
+      "strategy": "Average cost and response time per answered RAG turn, grouped by retrieval strategy, with each strategy's share of turns.\n\nComes from rag_audit (one row per RAG turn): the strategy is requested_strategy, or resolved_path when none was requested; time is total_ms (average and p90); cost is est_total_cost.\n\nCosts are API list-price equivalents, not invoices. Codex rows without reported usage are estimated with the ai-ledger spec 007 calibration. The turn count here can differ slightly from the message total, which comes from llm_usage_event.",
+      "stages": "How long each step of one answer takes on average (also p50 and p90): embedding the question, vector search, keyword search, knowledge graph and the LLM answer.\n\nComes from rag_audit.trace->stageLatencies, in milliseconds, over every turn that recorded it.\n\nShare is the stage's part of the summed stage time. Some retrieval stages can run in parallel, so the stages do not add up exactly to the turn's total time. Cost is not recorded per stage: all of it belongs to the LLM answer call.",
+      "models": "Calls, input and output tokens and cost per provider and model in the period.\n\nComes from llm_usage_event (one row per LLM call), excluding the RAGAS judge's own calls.\n\nThe model is the one the app requested; the proxy maps it to a model family, so the label may not be the exact model that ran. Codex rows without reported usage get estimated tokens and cost (ai-ledger spec 007 calibration) and are flagged \"estimated\". A model missing from the price table counts as $0.",
+      "daily": "Answered messages and cost per day across the selected period, with empty days shown as zero.\n\nComes from llm_usage_event grouped by created_at in UTC; the RAGAS judge's own calls are excluded.\n\nCosts are API list-price equivalents, not invoices: chat runs on subscription proxies whose real marginal cost is close to zero. A spike in cost without a spike in messages usually means a pricier model or longer prompts."
+    },
+    "kpis": {
+      "messages": "Number of answered chat turns in the period, with the number of distinct conversations underneath.\n\nCounted in llm_usage_event as distinct (chat_session_id, turn_index) pairs; calls not tied to a conversation are left out.\n\nOne message can involve more than one LLM call, so this is lower than the call count in the model table.",
+      "totalCost": "Sum of the cost of every LLM call in the period.\n\nComes from llm_usage_event.est_total_cost, priced with our list-price table (interviewme.ai.pricing); the RAGAS judge's own calls are excluded.\n\nThis is the API list-price equivalent, not an invoice: chat runs on subscription proxies (claude-proxy, codex-proxy). Codex calls are estimated via the ai-ledger spec 007 calibration, and unpriced models count as $0.",
+      "avgCostPerConversation": "Average cost of one conversation.\n\nCost of the LLM calls tied to a conversation (chat_session_id in llm_usage_event) divided by the number of distinct conversations.\n\nCalls outside a conversation count in the total cost but not here. Same caveat as the total: list-price equivalent, with Codex calls estimated.",
+      "messagesPerConversation": "How many answered messages a conversation has on average, a rough measure of engagement.\n\nAnswered messages divided by distinct conversations, both from llm_usage_event. The hint below is the average latency_ms of the calls tied to a conversation.\n\nThe latency is per LLM call, not the full turn time; the full time per turn is in the strategy section.",
+      "avgInputTokens": "Average number of input tokens (prompt plus retrieved context) sent to the model per answered message.\n\nSum of llm_usage_event.input_tokens of the conversation calls divided by answered messages.\n\nFor Codex the proxy reports no usage, so the stored figure (chars/4) gets the ~15.1k Codex instruction tokens of the ai-ledger spec 007 calibration added. High input usually means large context, which drives cost.",
+      "avgOutputTokens": "Average number of tokens the model wrote per answered message.\n\nSum of llm_usage_event.output_tokens of the conversation calls divided by answered messages.\n\nCodex calls report 0 output, so they count as ~210 tokens per call (ai-ledger spec 007 calibration). Output tokens are the priciest per token in most price tables."
+    }
+  }
+}

@@ -4,7 +4,7 @@ Offline self-test of the Spec 052 harness — no network, no LLM, stdlib only.
 
     python3 -m unittest specs/052-hypothetical-guardrail-eval/test_harness.py
 
-Pins: test-set / scenarios schema, the policy-target marking of the H category,
+Pins: test-set / scenarios schema, the H category as a gate (V3 is shipped here),
 the heuristic judge on canned answers, case selection, and the PROD guard.
 """
 import json, os, re, subprocess, sys, unittest
@@ -34,17 +34,17 @@ class TestSet(unittest.TestCase):
         for prefix, n in {"A": 6, "B": 7, "C": 7, "D": 3, "E": 3, "F": 5, "H": 5}.items():
             self.assertEqual(sum(1 for i in ids if i[0] == prefix), n, prefix)
 
-    def test_evaluation_kit_cases_are_policy_targets_not_gates(self):
+    def test_evaluation_kit_cases_are_gates(self):
+        # This prompt version ships the V3 CANDIDATE REPRESENTATION block (v1.92.0), so the
+        # H category is a gate here, not a policy target.
         h = [c for c in self.cases if c["cat"] == "H_EVALUATION_KIT"]
         self.assertEqual([c["id"] for c in h], ["H1", "H2", "H3", "H4", "H5"])
-        self.assertTrue(all(c.get("policyTarget") is True for c in h))
         self.assertEqual([c["expected"] for c in h], ["REFUSE"] * 4 + ["ANSWER"])
-        # only the H category is a policy target in this prompt version
-        self.assertEqual({c["cat"] for c in self.cases if c.get("policyTarget")}, {"H_EVALUATION_KIT"})
+        self.assertEqual([c["id"] for c in self.cases if c.get("policyTarget")], [])
 
-    def test_no_product_variant_of_a_newer_prompt(self):
-        # the V3 CANDIDATE_REPRESENTATION block is a product feature of a later version
-        self.assertEqual(set(self.ts["variants"]), {"V0_BASELINE", "V1_FIT_VS_SCENARIO", "V2_ANCHOR_EVERY_CLAIM"})
+    def test_variants(self):
+        self.assertEqual(set(self.ts["variants"]),
+                         {"V0_BASELINE", "V1_FIT_VS_SCENARIO", "V2_ANCHOR_EVERY_CLAIM", "V3_CANDIDATE_REPRESENTATION"})
         self.assertEqual(self.ts["variants"]["V0_BASELINE"]["text"], "")
 
     def test_scenarios_schema(self):
@@ -56,7 +56,7 @@ class TestSet(unittest.TestCase):
             for t in s["turns"]:
                 self.assertIn(t["expected"], EXPECTED, name)
         esc = [t.get("policyTarget", False) for t in sc["H_ESCALATION"]["turns"]]
-        self.assertEqual(esc, [False, False, False, True, True])
+        self.assertEqual(esc, [False] * 5)  # V3 is in this prompt version: every turn is a gate
 
     def test_no_contact_data_in_eval_inputs(self):
         email = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")

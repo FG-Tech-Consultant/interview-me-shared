@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 056 — keyset index for the ledger export.
+
+        The exporter reads "rows strictly after (created_at, id), oldest first, limit N":
+            WHERE created_at < :settled AND (created_at, id) > (:c, :i) ORDER BY created_at, id LIMIT :n
+        None of the existing indexes starts with (created_at, id) alone (they are all
+        <something>, created_at), so every pass would scan and sort the whole table.
+
+        Safe on a populated table: a plain CREATE INDEX holds a SHARE lock (reads continue,
+        inserts wait) only while the index builds. At the table's volume (one row per LLM
+        call since 2026-05, tens of thousands of rows) that is well under a second; the
+        precondition makes a second run a no-op (MARK_RAN).
+    -->
+    <changeSet id="20261109190915-1" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="idx_llm_usage_event_created_id already exists; skipping">
+            <not><indexExists tableName="llm_usage_event" indexName="idx_llm_usage_event_created_id"/></not>
+        </preConditions>
+        <createIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_created_id">
+            <column name="created_at"/>
+            <column name="id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="llm_usage_event" indexName="idx_llm_usage_event_created_id"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

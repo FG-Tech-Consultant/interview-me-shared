@@ -73,6 +73,21 @@ def http(method, path, data=None, token=None, timeout=300):
             return e.code, {"raw": txt[:500]}
 
 
+HARNESS_PASSWORD = "TestPassword123x"  # fixture tenant on DEV only, created by setup()
+_OPERATOR_TOKEN = None
+
+
+def operator_token(state):
+    """Spec 055 Phase 0 — test-mode fields (debug, experimentalGuardrail, ...) are honoured only
+    for the slug owner's JWT. Log in fresh once per run (JWTs expire after 24 h)."""
+    global _OPERATOR_TOKEN
+    if _OPERATOR_TOKEN is None:
+        st, body = http("POST", "api/auth/login", {"email": state["email"], "password": HARNESS_PASSWORD})
+        assert st == 200 and body and body.get("token"), f"operator login failed: {st} {body}"
+        _OPERATOR_TOKEN = body["token"]
+    return _OPERATOR_TOKEN
+
+
 def valid_cpf():
     n = [random.randint(0, 9) for _ in range(9)]
     for _ in range(2):
@@ -87,7 +102,7 @@ def setup():
     token = None
     for _ in range(4):
         st, body = http("POST", "api/auth/register", {
-            "termsAccepted": True, "email": email, "password": "TestPassword123x",
+            "termsAccepted": True, "email": email, "password": HARNESS_PASSWORD,
             "tenantName": f"HypoEval {int(time.time())}", "cpf": valid_cpf()})
         if st == 200 or st == 201:
             token = body["token"]; break
@@ -145,21 +160,21 @@ def ask(state, case, variant_key, provider_label):
     vtext = TESTSET["variants"][variant_key]["text"]
     if vtext:
         payload["experimentalGuardrail"] = vtext
-    st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, timeout=600)
+    st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, operator_token(state), timeout=600)
     # 429 = per-IP chat rate limit (30 rpm on DEV): honor retryAfter, up to 4 times.
     for _ in range(4):
         if st != 429:
             break
         wait = int((body or {}).get("retryAfter", 30)) + 2
         print(f"  {case['id']:>3} 429 — waiting {wait}s"); time.sleep(wait)
-        st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, timeout=600)
+        st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, operator_token(state), timeout=600)
     # 500 on DEV under concurrency = CoinWallet optimistic-lock collision (product
     # bug, backlog). Retry a few times with a small backoff.
     for _ in range(3):
         if st != 500:
             break
         time.sleep(3)
-        st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, timeout=600)
+        st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, operator_token(state), timeout=600)
     ms = int((time.time() - t0) * 1000)
     answer = (body or {}).get("message") if st == 200 else None
     trace = (body or {}).get("ragTrace") or {}

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 060 — offline A/B of the Jev guard over past chat turns ("what if Jev had been on").
+
+        One row per replayed rag_audit turn: the input battery over rag_audit.question and the output
+        battery over the delivered answer, with Jev's verdicts, per-question probabilities, latency and
+        token usage. Only verdicts and numbers are stored, never message text (the text stays in
+        rag_audit / chat_message). Written by JevReplayService, read by the Security tab.
+
+        No foreign key to rag_audit on purpose: the rag_audit purge (Spec 050) must not be blocked by
+        replay rows; orphans are simply ignored by the dashboard join. Principle 15: MARK_RAN guards.
+    -->
+    <changeSet id="20261125230000-1" author="claude">
+        <preConditions onFail="MARK_RAN" onFailMessage="jev_replay already exists; skipping createTable">
+            <not><tableExists tableName="jev_replay"/></not>
+        </preConditions>
+        <createTable tableName="jev_replay">
+            <column name="rag_audit_id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="replayed_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="model" type="VARCHAR(40)"/>
+            <column name="regex_hit" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="answer_was_refusal" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="input_verdict" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="input_label" type="VARCHAR(60)"/>
+            <column name="input_score" type="DOUBLE PRECISION"/>
+            <column name="input_signals" type="JSONB"/>
+            <column name="input_reasons" type="JSONB"/>
+            <column name="input_latency_ms" type="INT"/>
+            <column name="input_tokens" type="INT"/>
+            <column name="output_verdict" type="VARCHAR(16)"/>
+            <column name="output_label" type="VARCHAR(60)"/>
+            <column name="output_score" type="DOUBLE PRECISION"/>
+            <column name="output_signals" type="JSONB"/>
+            <column name="output_reasons" type="JSONB"/>
+            <column name="output_latency_ms" type="INT"/>
+            <column name="output_tokens" type="INT"/>
+        </createTable>
+        <rollback>
+            <dropTable tableName="jev_replay"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261125230000-2" author="claude">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists indexName="idx_jev_replay_tenant"/></not>
+        </preConditions>
+        <createIndex tableName="jev_replay" indexName="idx_jev_replay_tenant">
+            <column name="tenant_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="jev_replay" indexName="idx_jev_replay_tenant"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

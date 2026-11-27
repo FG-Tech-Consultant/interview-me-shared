@@ -87,6 +87,8 @@ const indexingNavItem: NavItem = { labelKey: 'nav.indexing', path: '/admin/index
 // Spec 049 — LLM telemetry & cost analytics. Platform-ADMIN only: the dashboard
 // can roll up across tenants and exposes cost estimates.
 const telemetryNavItem: NavItem = { labelKey: 'nav.telemetry', path: '/admin/telemetry', icon: <InsightsIcon />, requireRole: 'ADMIN' };
+// Spec 057 — AI dashboard (costs, quality, security).
+const aiDashboardNavItem: NavItem = { labelKey: 'nav.aiDashboard', path: '/admin/ai-dashboard', icon: <InsightsIcon />, requireRole: 'ADMIN' };
 
 /**
  * Company-side nav. Items tagged requireRole='COMPANY_ADMIN' map to
@@ -151,7 +153,7 @@ export default function Sidebar({ open, onToggle, mobileOpen, onMobileClose }: S
     currentUser?.role === 'COMPANY_ADMIN'
       ? companyNavItems
       : currentUser?.role === 'ADMIN'
-        ? [...baseNavItems, adminNavItem, indexingNavItem, telemetryNavItem]
+        ? [...baseNavItems, adminNavItem, indexingNavItem, telemetryNavItem, aiDashboardNavItem]
         : baseNavItems;
 
   // Fail-closed role filter — hides admin-tagged items while the role

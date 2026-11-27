@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+        Spec 056 — position of the llm_usage_event export to the AI ledger.
+
+        One row per export (today only "llm-usage-event"): the (created_at, id) of the last
+        row the ledger acknowledged. The exporter reads rows strictly after it, so a restart,
+        a ledger outage or a lost row resumes exactly where it stopped. The table is created
+        empty and stays empty while interviewme.features.ai-ledger-export.enabled is false,
+        so this changeset is safe on any populated schema and changes no existing table.
+
+        No foreign key: it is a bookmark, not a relation. Deleting the row only makes the
+        next pass resend history, which the ledger de-duplicates by event id.
+
+        Per Constitution Principle 15 the createTable is wrapped in a MARK_RAN precondition.
+    -->
+    <changeSet id="20261109190905-1" author="im-implementer">
+        <preConditions onFail="MARK_RAN" onFailMessage="ai_ledger_cursor already exists; skipping createTable">
+            <not><tableExists tableName="ai_ledger_cursor"/></not>
+        </preConditions>
+        <createTable tableName="ai_ledger_cursor">
+            <column name="name" type="VARCHAR(40)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- created_at of the last exported llm_usage_event row (microsecond precision kept). -->
+            <column name="last_created_at" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+            <!-- id of that row (llm_usage_event.id is a BIGINT identity). -->
+            <column name="last_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMPTZ" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="ai_ledger_cursor"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

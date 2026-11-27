@@ -52,6 +52,8 @@ public class RagTrace {
     private final Map<String, Integer> funnel = new LinkedHashMap<>();
     private final Map<String, Long> stageLatencies = new LinkedHashMap<>();
     private final List<String> warnings = new ArrayList<>();
+    // Spec 057 — input-guard verdicts keyed by provider ("jev").
+    private final Map<String, RagTraceDto.GuardVerdict> guard = new LinkedHashMap<>();
 
     // Spec 044 — live stage streaming. When a listener is attached (test-mode
     // streaming path only), each completed stage fires a StageEvent the moment
@@ -149,9 +151,17 @@ public class RagTrace {
             case "graph"       -> "graph enrichment";
             case "compression" -> "contextual compression";
             case "llmAnswer"   -> "LLM answer";
+            case "guardInput"  -> "input guard";
+            case "guardOutput" -> "output guard";
             default            -> key;
         };
     }
+
+    /** Spec 057 — record an input-guard verdict under {@code guard.<provider>}. */
+    public void setGuardVerdict(String provider, RagTraceDto.GuardVerdict verdict) {
+        if (provider != null && verdict != null) guard.put(provider, verdict);
+    }
+    public Map<String, RagTraceDto.GuardVerdict> getGuard() { return guard; }
 
     public void addWarning(String w) { if (w != null && !warnings.contains(w)) warnings.add(w); }
 
@@ -236,7 +246,8 @@ public class RagTrace {
             funnel.isEmpty() ? null : new LinkedHashMap<>(funnel),
             stageLatencies.isEmpty() ? null : new LinkedHashMap<>(stageLatencies),
             warnings.isEmpty() ? null : new ArrayList<>(warnings),
-            truncated);
+            truncated,
+            guard.isEmpty() ? null : new LinkedHashMap<>(guard));
         if (!bounded) truncated = priorTruncated; // full build never sets the UI flag
         return dto;
     }

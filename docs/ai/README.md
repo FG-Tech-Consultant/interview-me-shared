@@ -2,7 +2,7 @@
 
 > **Provider-neutral routing hub for any AI coding agent** (Claude, Codex, Cursor, Copilot, …).
 > Load this first, then jump to the *one* doc your task needs. Don't read everything — that wastes context.
-> **Last verified:** 2026-07-07
+> **Last verified:** 2026-09-25
 
 **Interview Me** is a multi-tenant SaaS: Live Resume + Career Copilot + AI-mediated talent marketplace, with agent-native (MCP) access. Stack: Spring Boot 3.4.2 / Java 21 · React 18 + TS + MUI · PostgreSQL 18 + pgvector · LangChain4j (RAG) · Liquibase. Frontend is served under the subpath `/interviewme-app/`.
 
@@ -25,9 +25,10 @@
 | Frontend page / component | `src/AGENTS.md` (subpath, soft-auth, i18n lockstep) → golden example row |
 | DB migration | `.specify/memory/liquibase-guidelines.md` → the idempotent migration example |
 | E2E test | `e2e/CLAUDE.md` + `e2e/.specify/memory/` (POM, relative paths, DEV-only) |
-| Prompt / guardrail change (public chat) | [`guardrail-eval-playbook.md`](./guardrail-eval-playbook.md) — prompt-only strategy, eval before rule, contract tests |
 | Build / test / lint / run | [`verified-commands.md`](./verified-commands.md) — the only place with executed, labeled commands |
+| **Prompt / guardrail change** on the public chat (`rag-instructions.json`, `ProfileChatPromptAssembler`; contract tests `SystemPromptGoldenTest` / `GuardrailPromptContractTest`) | [`guardrail-eval-playbook.md`](./guardrail-eval-playbook.md) → `specs/052-hypothetical-guardrail-eval/` — replay from `llm_request`, A/B with `experimentalGuardrail`, ship as a gated block, never without the harness |
 | Architecture / ADR | `docs/adr/ADR-*.md` + `.specify/memory/tech-context.md` |
+| LLM usage ledger / pricing (`aichat.service.Llm*`, `aichat.kit`) or a `fhgKitVersion` bump | [`port-ledger.md`](./port-ledger.md) — what is delegated to the shared `fhg-kit`, adapter per port, and the test that pins "no observable change" |
 | Business / positioning / ICP | Obsidian vault `10_Projects/interview-me/strategy/` (see CLAUDE.md "Knowledge Vault") |
 | Feature spec workflow | `.specify/memory/constitution.md` + `specs/NNN-*/` + Speckit slash commands |
 | Roadmap / what ships next | `ROADMAP.md` (workspace root) |
@@ -43,6 +44,7 @@
 | Deploy workflow + PROD gating | root `CLAUDE.md` |
 | Current version | `src/gradle.properties:appVersion` (live — never trust a doc for this) |
 | Commands (verified) | [`verified-commands.md`](./verified-commands.md) |
+| LLM path in PROD (claude-proxy quirks, MODEL_MAP, prompt assembly order, failure taxonomy) | [`guardrail-eval-playbook.md`](./guardrail-eval-playbook.md) |
 | Exemplar files | [`golden-examples.md`](./golden-examples.md) |
 
 ## Do Not Break (the invariants agents most often violate)
@@ -55,6 +57,8 @@
 6. **Migration idempotency** — wrap `<addColumn>`/`<createTable>` in `<preConditions onFail="MARK_RAN">`.
 7. **DEV-first deploy gating** — never touch PROD compose until DEV is healthy and smoke passed.
 8. 🚨 **Never run data-creating tests against PROD** — only `GET /actuator/{info,health}`.
+9. **No prompt/guardrail change without the Spec 052 harness** — reproduce from `visitor_chat_log.llm_request`, A/B on DEV with `experimentalGuardrail`, score bypass *and* over-block, ship as a gated block rendered **after** the CONTEXT. "About the candidate" is not the same as "for the candidate" (PROD session 63).
+10. **LLM model ids must exist in the claude-proxy `MODEL_MAP`** — an unknown name silently falls to the default (it was `opus` until 2026-09-25 and burned Max quota in PROD). The response `model` label is cosmetic; ask the model who it is.
 
 Full rationale for each: `src/AGENTS.md` and root `CLAUDE.md`.
 

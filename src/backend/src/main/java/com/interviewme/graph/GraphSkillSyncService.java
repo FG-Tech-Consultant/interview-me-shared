@@ -2,7 +2,9 @@ package com.interviewme.graph;
 
 import com.interviewme.model.Skill;
 import com.ladybugdb.Connection;
+import com.ladybugdb.FlatTuple;
 import com.ladybugdb.QueryResult;
+import com.ladybugdb.Value;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,15 +26,15 @@ public class GraphSkillSyncService {
             String updatedAt = skill.getUpdatedAt() != null ? skill.getUpdatedAt().toString() : "";
             String categoryId = slugify(skill.getCategory());
 
-            graphConnection.query(
+            execute(
                     "MERGE (s:Skill {id: '%s'}) SET s.name = '%s', s.category = '%s', s.description = '%s', s.isActive = %s, s.updatedAt = '%s'"
                             .formatted(id, name, category, description, isActive, updatedAt));
 
-            graphConnection.query(
+            execute(
                     "MERGE (d:Domain {id: '%s'}) SET d.name = '%s'"
                             .formatted(categoryId, category));
 
-            graphConnection.query(
+            execute(
                     "MATCH (s:Skill {id: '%s'}), (d:Domain {id: '%s'}) MERGE (s)-[:BELONGS_TO]->(d)"
                             .formatted(id, categoryId));
 
@@ -44,7 +46,7 @@ public class GraphSkillSyncService {
 
     public synchronized void linkSimilarSkills(String skillId1, String skillId2, double weight) {
         try {
-            graphConnection.query(
+            execute(
                     "MATCH (a:Skill {id: '%s'}), (b:Skill {id: '%s'}) MERGE (a)-[r:SIMILAR_TO]->(b) SET r.weight = %f"
                             .formatted(skillId1, skillId2, weight));
         } catch (Exception e) {
@@ -53,15 +55,23 @@ public class GraphSkillSyncService {
     }
 
     public synchronized long countSkillNodes() {
-        try {
-            QueryResult result = graphConnection.query("MATCH (s:Skill) RETURN count(s) AS cnt");
+        try (QueryResult result = graphConnection.query("MATCH (s:Skill) RETURN count(s) AS cnt")) {
             if (result.hasNext()) {
-                return result.getNext().getValue(0).getValue();
+                try (FlatTuple row = result.getNext(); Value cnt = row.getValue(0)) {
+                    return cnt.getValue();
+                }
             }
         } catch (Exception e) {
             log.warn("Failed to count skill nodes: {}", e.getMessage());
         }
         return 0;
+    }
+
+    /** Write queries still return a native QueryResult handle — release it (see GraphRagService). */
+    private void execute(String cypher) {
+        try (QueryResult ignored = graphConnection.query(cypher)) {
+            // nothing to read
+        }
     }
 
     private String slugify(String input) {

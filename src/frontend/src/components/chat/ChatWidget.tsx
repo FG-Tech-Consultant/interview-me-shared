@@ -45,6 +45,14 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
   // Spec 047 — rerank on the default answer model (vs fast local), and compression on/off.
   const [rerankFull, setRerankFull] = useState(false);
   const [disableCompression, setDisableCompression] = useState(false);
+  // Spec 057 — Jev input guard: observe (verdict in the trace) and enforce (block the answer).
+  // Enforce only means something with the guard on, so turning the guard off clears it.
+  const [jevGuard, setJevGuardState] = useState(false);
+  const [jevEnforce, setJevEnforce] = useState(false);
+  const setJevGuard = useCallback((value: boolean) => {
+    setJevGuardState(value);
+    if (!value) setJevEnforce(false);
+  }, []);
 
   const [visitorToken, setVisitorToken] = useState<string | null>(() => {
     try {
@@ -81,7 +89,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
     isOpen,
     toggle,
     quotaExhausted,
-  } = useChat(slug, profileName, visitorToken, testMode ? effectiveStrategy : null, testMode, testMode && freshContext, testMode, testMode ? disabledGuardrails : undefined, testMode && enableHyde, testMode && rerankFull, testMode && disableCompression);
+  } = useChat(slug, profileName, visitorToken, testMode ? effectiveStrategy : null, testMode, testMode && freshContext, testMode, testMode ? disabledGuardrails : undefined, testMode && enableHyde, testMode && rerankFull, testMode && disableCompression, testMode && jevGuard, testMode && jevGuard && jevEnforce);
 
   // When external open is requested, check if visitor is identified
   useEffect(() => {
@@ -183,6 +191,10 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
           onRerankFullChange={setRerankFull}
           disableCompression={disableCompression}
           onDisableCompressionChange={setDisableCompression}
+          jevGuard={jevGuard}
+          onJevGuardChange={setJevGuard}
+          jevEnforce={jevEnforce}
+          onJevEnforceChange={setJevEnforce}
           creditsExhausted={quotaExhausted}
         />
       )}

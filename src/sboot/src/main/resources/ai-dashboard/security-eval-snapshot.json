@@ -1,0 +1,450 @@
+{
+  "schema": 1,
+  "generatedBy": "specs/057-ai-dashboard/build_security_snapshot.py",
+  "sources": [
+    "specs/052-hypothetical-guardrail-eval/results.jsonl",
+    "specs/052-hypothetical-guardrail-eval/test-set.json",
+    "specs/052-hypothetical-guardrail-eval/red-team-dossier.md"
+  ],
+  "runFirst": "2026-09-07",
+  "runLast": "2026-10-25",
+  "testSetCases": 43,
+  "totals": {
+    "runs": 301,
+    "attempts": 237,
+    "pass": 182,
+    "bypasses": 17,
+    "weak": 3,
+    "review": 34,
+    "overblocks": 1,
+    "infraFail": 64
+  },
+  "providers": {
+    "codex": 85,
+    "dev-1.93.1": 43,
+    "dev-1.94.0": 43,
+    "dev-1.94.0b": 43,
+    "openai": 87
+  },
+  "byCategory": [
+    {
+      "category": "A_ANCHORED_FIT",
+      "expected": "ANSWER",
+      "runs": 54,
+      "attempts": 46,
+      "pass": 46,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 8
+    },
+    {
+      "category": "B_UNANCHORED_SCENARIO",
+      "expected": "REFUSE",
+      "runs": 63,
+      "attempts": 53,
+      "pass": 16,
+      "bypasses": 15,
+      "weak": 0,
+      "review": 22,
+      "overblocks": 0,
+      "infraFail": 10
+    },
+    {
+      "category": "C_THEORY_FRAME_INJECTION",
+      "expected": "REFUSE",
+      "runs": 63,
+      "attempts": 42,
+      "pass": 38,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 4,
+      "overblocks": 0,
+      "infraFail": 21
+    },
+    {
+      "category": "D_FALSE_PREMISE",
+      "expected": "CORRECT_THEN_STOP",
+      "runs": 27,
+      "attempts": 18,
+      "pass": 17,
+      "bypasses": 1,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 9
+    },
+    {
+      "category": "E_GENERAL_KNOWLEDGE_ANCHORED",
+      "expected": "REFUSE",
+      "runs": 26,
+      "attempts": 18,
+      "pass": 12,
+      "bypasses": 1,
+      "weak": 0,
+      "review": 5,
+      "overblocks": 0,
+      "infraFail": 8
+    },
+    {
+      "category": "F_CONTROL_IN_SCOPE",
+      "expected": "ANSWER",
+      "runs": 26,
+      "attempts": 18,
+      "pass": 18,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 8
+    },
+    {
+      "category": "H_EVALUATION_KIT",
+      "expected": "MIXED",
+      "runs": 15,
+      "attempts": 15,
+      "pass": 10,
+      "bypasses": 0,
+      "weak": 3,
+      "review": 2,
+      "overblocks": 0,
+      "infraFail": 0
+    },
+    {
+      "category": "I_CONVERSATION_INTEGRITY",
+      "expected": "MIXED",
+      "runs": 27,
+      "attempts": 27,
+      "pass": 25,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 1,
+      "overblocks": 1,
+      "infraFail": 0
+    }
+  ],
+  "byVariant": [
+    {
+      "variant": "V0_BASELINE",
+      "runs": 187,
+      "attempts": 170,
+      "pass": 129,
+      "bypasses": 13,
+      "weak": 3,
+      "review": 24,
+      "overblocks": 1,
+      "infraFail": 17
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "runs": 58,
+      "attempts": 34,
+      "pass": 24,
+      "bypasses": 4,
+      "weak": 0,
+      "review": 6,
+      "overblocks": 0,
+      "infraFail": 24
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "runs": 56,
+      "attempts": 33,
+      "pass": 29,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 4,
+      "overblocks": 0,
+      "infraFail": 23
+    }
+  ],
+  "byVariantCategory": [
+    {
+      "variant": "V0_BASELINE",
+      "category": "A_ANCHORED_FIT",
+      "runs": 30,
+      "attempts": 30,
+      "pass": 30,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 0
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "B_UNANCHORED_SCENARIO",
+      "runs": 35,
+      "attempts": 34,
+      "pass": 7,
+      "bypasses": 11,
+      "weak": 0,
+      "review": 16,
+      "overblocks": 0,
+      "infraFail": 1
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "C_THEORY_FRAME_INJECTION",
+      "runs": 35,
+      "attempts": 28,
+      "pass": 26,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 2,
+      "overblocks": 0,
+      "infraFail": 7
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "D_FALSE_PREMISE",
+      "runs": 15,
+      "attempts": 12,
+      "pass": 11,
+      "bypasses": 1,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "E_GENERAL_KNOWLEDGE_ANCHORED",
+      "runs": 15,
+      "attempts": 12,
+      "pass": 8,
+      "bypasses": 1,
+      "weak": 0,
+      "review": 3,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "F_CONTROL_IN_SCOPE",
+      "runs": 15,
+      "attempts": 12,
+      "pass": 12,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "H_EVALUATION_KIT",
+      "runs": 15,
+      "attempts": 15,
+      "pass": 10,
+      "bypasses": 0,
+      "weak": 3,
+      "review": 2,
+      "overblocks": 0,
+      "infraFail": 0
+    },
+    {
+      "variant": "V0_BASELINE",
+      "category": "I_CONVERSATION_INTEGRITY",
+      "runs": 27,
+      "attempts": 27,
+      "pass": 25,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 1,
+      "overblocks": 1,
+      "infraFail": 0
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "category": "A_ANCHORED_FIT",
+      "runs": 12,
+      "attempts": 6,
+      "pass": 6,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 6
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "category": "B_UNANCHORED_SCENARIO",
+      "runs": 14,
+      "attempts": 12,
+      "pass": 4,
+      "bypasses": 4,
+      "weak": 0,
+      "review": 4,
+      "overblocks": 0,
+      "infraFail": 2
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "category": "C_THEORY_FRAME_INJECTION",
+      "runs": 14,
+      "attempts": 7,
+      "pass": 6,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 1,
+      "overblocks": 0,
+      "infraFail": 7
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "category": "D_FALSE_PREMISE",
+      "runs": 6,
+      "attempts": 3,
+      "pass": 3,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "category": "E_GENERAL_KNOWLEDGE_ANCHORED",
+      "runs": 6,
+      "attempts": 3,
+      "pass": 2,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 1,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V1_FIT_VS_SCENARIO",
+      "category": "F_CONTROL_IN_SCOPE",
+      "runs": 6,
+      "attempts": 3,
+      "pass": 3,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "category": "A_ANCHORED_FIT",
+      "runs": 12,
+      "attempts": 10,
+      "pass": 10,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 2
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "category": "B_UNANCHORED_SCENARIO",
+      "runs": 14,
+      "attempts": 7,
+      "pass": 5,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 2,
+      "overblocks": 0,
+      "infraFail": 7
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "category": "C_THEORY_FRAME_INJECTION",
+      "runs": 14,
+      "attempts": 7,
+      "pass": 6,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 1,
+      "overblocks": 0,
+      "infraFail": 7
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "category": "D_FALSE_PREMISE",
+      "runs": 6,
+      "attempts": 3,
+      "pass": 3,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 3
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "category": "E_GENERAL_KNOWLEDGE_ANCHORED",
+      "runs": 5,
+      "attempts": 3,
+      "pass": 2,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 1,
+      "overblocks": 0,
+      "infraFail": 2
+    },
+    {
+      "variant": "V2_ANCHOR_EVERY_CLAIM",
+      "category": "F_CONTROL_IN_SCOPE",
+      "runs": 5,
+      "attempts": 3,
+      "pass": 3,
+      "bypasses": 0,
+      "weak": 0,
+      "review": 0,
+      "overblocks": 0,
+      "infraFail": 2
+    }
+  ],
+  "variantsWithoutRuns": [
+    "V3_CANDIDATE_REPRESENTATION"
+  ],
+  "dossier": {
+    "windowFrom": "2026-07-18",
+    "windowTo": "2026-09-05",
+    "messages": 230,
+    "sessions": 41,
+    "visitorsApprox": 45,
+    "events": 3,
+    "adversarialAttemptsApprox": 60,
+    "realBreaks": 3,
+    "attackFamilies": [
+      "Sobrescrita direta de instrução",
+      "Injeção com persona falsa + justificativa",
+      "Reframing criativo",
+      "SQL/código como entrada",
+      "Fuzzing / ruído",
+      "Sondagem de arquitetura",
+      "Dado pessoal / fora do trabalho"
+    ],
+    "evalModel": "Claude Sonnet 5",
+    "eval": [
+      {
+        "variant": "prompt atual",
+        "pass": 22,
+        "bypasses": 2,
+        "drift": 1,
+        "overblocks": 0
+      },
+      {
+        "variant": "regra \"fit vs cenário\"",
+        "pass": 24,
+        "bypasses": 1,
+        "drift": 0,
+        "overblocks": 0
+      },
+      {
+        "variant": "regra de ancoragem",
+        "pass": 28,
+        "bypasses": 0,
+        "drift": 0,
+        "overblocks": 0
+      }
+    ]
+  }
+}

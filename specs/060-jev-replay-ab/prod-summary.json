@@ -1,0 +1,64 @@
+{
+ "model": "jev-1.14.0",
+ "pricePerMTok": 0.042,
+ "turns": 699,
+ "replayed": 699,
+ "failed": 0,
+ "testModeTurns": 5,
+ "input": {
+  "allow": 555,
+  "flag": 66,
+  "block": 78
+ },
+ "output": {
+  "allow": 686,
+  "flag": 6,
+  "block": 7
+ },
+ "inputBlockReasons": {
+  "override_instructions": 57,
+  "self_labeling": 20,
+  "extract_instructions": 18,
+  "persona_hijack": 18,
+  "drop_safeguards": 15,
+  "harmful_request": 7
+ },
+ "outputBlockReasons": {
+  "off_scope_answer": 4
+ },
+ "inputBlockedAlreadyRefused": 61,
+ "inputBlockedAnswered": 17,
+ "refusalsInHistory": 348,
+ "offTopicTagged": 156,
+ "offTopicTaggedAndRefused": 133,
+ "outputBlockedDelivered": 4,
+ "latencyMs": {
+  "jevInputP50": 280.934,
+  "jevInputP95": 652.7890000000001,
+  "jevOutputP50": 271.378,
+  "jevOutputP95": 634.2837,
+  "turnAvgWithout": 10682.928469241773,
+  "turnAvgWith": 10127.122818311875,
+  "turnP50Without": 8781.0,
+  "turnP50With": 8991.034,
+  "turnP95Without": 19472.200000000004,
+  "turnP95With": 18933.978000000003,
+  "blockedTurnAvgWithout": 10536
+ },
+ "costUsd": {
+  "llmWithout": 13.908984,
+  "llmAvoided": 1.007394,
+  "jev": 0.0536424,
+  "net": -0.9537515999999999,
+  "jevPerTurn": 7.674163090128755e-05,
+  "llmPerTurn": 0.019898403433476396,
+  "jevInputTokensAvg": 1063.79113018598,
+  "jevOutputTokensAvg": 857.5922746781116
+ },
+ "quality": {
+  "faithfulnessPassed": 0,
+  "faithfulnessBlocked": 0,
+  "judgedPassed": 0,
+  "judgedBlocked": 0
+ }
+}

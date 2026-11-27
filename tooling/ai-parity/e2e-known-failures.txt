@@ -1,13 +1,22 @@
-# Stable E2E failures of the reference build c40dbcf (the baseline).
+# Stable E2E failures of the reference build of THIS repository: main @ 3204697 (v1.93.0),
+# label "pmain".
 #
-# Each one failed in BOTH full forward-mode baseline runs (2026-10-10, each with up to
-# two re-runs), and each has an identified cause in the build itself (test drift or an
-# app bug) — none is caused by the local stack. e2e.sh runs them ONCE, reports them under
-# "KNOWN FAILURES", and never re-runs them. A known failure that PASSES on a branch is
-# also reported: it is a difference to the baseline too.
+# Each one failed in BOTH full forward-mode runs of pmain (2026-10-11, workers 2, each with
+# up to two re-runs: 400 passed / 53 failed / 41 skipped, identical sets), and each has an
+# identified cause in the build itself (test drift, an app bug, or the real model's
+# behaviour on an unchanged prompt) — none is caused by the local stack. 52 of them are
+# the snapshot repo's list (c40dbcf, same causes); the 53rd is the job-fit retest test,
+# UNSTABLE on the snapshot baseline and failing in both pmain runs. e2e.sh runs them ONCE,
+# reports them under "KNOWN FAILURES", and never re-runs them. A known failure that
+# PASSES on a branch is also reported: it is a difference to the baseline too.
 #
 # Format: one test key per line exactly as e2e_summary.py prints it
 # ("[project] file: describe > title"), then an indented "cause:" line.
+# 2026-11-26 re-record from main @ e52ad41f (v1.99.0, one full forward run, workers 2, two
+# re-runs; owner's speed rule: one recording pass): the 53 above still fail; added the
+# spec048 quota/stream test, failing in the first run and both re-runs with an identified
+# cause (spec 055 owner-only test-mode gate, see its cause line). 54 entries.
+#
 # Keep this list in sync with the baseline: only add a test after reading its failure on
 # the reference build, never to make a branch look green.
 
@@ -65,6 +74,8 @@
     cause: test drift: no chat consent (428 before the fallback)
 [llm-resilience] llm-resilience-contract-public-profile-chat.spec.ts: LLM resilience contract — POST /api/public/chat/{slug}/messages (GRACEFUL_FALLBACK) > unavailable behavior returns 200 + source=DEGRADED_CHAT
     cause: test drift: no chat consent (428 before the fallback)
+[llm-resilience] spec048-quota-incident.spec.ts: Spec 048 — credits exhaustion surfaces typed errors > free tier drained → 402 CHAT_QUOTA_EXCEEDED, then stream reports quota_exhausted
+    cause: spec 055 test-mode gate: the anonymous stream call gets "not_test_mode" (streaming requires test mode); the harness stack leaves INTERVIEWME_CHAT_PUBLIC_TEST_MODE at the app default false (DEV compose: true)
 [rag] rag-chat-quality.spec.ts: RAG Chat Quality - Fernando Gomes > [achievements-metrics] Should mention concrete metrics like ticket reduction, platform delivery timelines
     cause: test drift: spec 040 made chat consent mandatory (428); spec sends no consent
 [rag] rag-chat-quality.spec.ts: RAG Chat Quality - Fernando Gomes > [career-duration] Should mention 15+ years of career based on profile summary and work history (2009-present)
@@ -99,6 +110,8 @@
     cause: depends on real-model fit answer (result banner); partly varies per run
 [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > bucket-conditional CTAs render via stable data-testids regardless of score
     cause: depends on real-model fit answer (result banner); partly varies per run
+[wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog auto-close + bucket CTAs > retest reopens dialog at the choose view (not the previous result)
+    cause: real model: the job-fit prompt says 'do not include these tags in your first response', the model asks follow-up questions instead of scoring the one-turn request, so no [FIT_SCORE:] and no result view (3/3 attempts per run, ~9 s answers)
 [wave27-30] job-fit-test-dialog.spec.ts: v1.59.x — JobFitTestDialog pt-BR locale > banner + dialog copy renders in Portuguese when context locale is pt-BR
     cause: depends on real-model fit answer (result banner); partly varies per run
 [wave27-30] job-url-hierarchy.spec.ts: Wave 30 - job URL hierarchy & slug freeze > cross-tenant slug edit returns 403

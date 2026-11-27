@@ -4,14 +4,16 @@ Repository-level guidance for any AI coding agent working on the `src/` module, 
 
 > **Start at the harness hub** [`../docs/ai/README.md`](../docs/ai/README.md) — task routing + [golden-example files](../docs/ai/golden-examples.md) + [verified commands](../docs/ai/verified-commands.md). This `AGENTS.md` is the canonical home for the hard rules below.
 
-> **Three-branch repo (Spec 053):** `main` (manual reference), `impl/langchain4j`, `impl/spring-ai` must stay functionally identical. Before touching AI plumbing, shared seams, migrations or `contract/` tests, read **Branch model & replication** in [`../CLAUDE.md`](../CLAUDE.md#branch-model--replication) / [`../AGENTS.md`](../AGENTS.md#branch-model--replication).
+> **Spec 053 branches:** `impl/langchain4j` and `impl/spring-ai` (each = `main` + the spec-053 seams, contract tests and harness + its framework) must behave exactly like `main`; `main` is merged into each directly. Before touching AI plumbing, shared seams, migrations or `contract/` tests, read **Branch model & replication** in [`../CLAUDE.md`](../CLAUDE.md#branch-model--replication) / [`../AGENTS.md`](../AGENTS.md#branch-model--replication).
+
+Read this together with [`../AGENTS.md`](../AGENTS.md), including its runtime and delivery-scope guidance. Paths in this file are relative to `src/` unless stated otherwise. [`CLAUDE.md`](CLAUDE.md) is supplementary reference, not an automatic Codex import.
 
 ## Read first
 
-1. `.specify/memory/project-overview.md` — what the product does, where it stands (currently v1.39.0 PROD)
-2. `.specify/memory/constitution.md` — non-negotiable principles (multi-tenancy, migrations, AI cost tracking)
-3. `.specify/memory/tech-context.md` — RAG pipeline, LLM proxy, embeddings
-4. `.specify/memory/liquibase-guidelines.md` — migration contract
+1. `../.specify/memory/project-overview.md` — product context and backlog; read `gradle.properties:appVersion` for the checkout version
+2. `../.specify/memory/constitution.md` — non-negotiable principles (multi-tenancy, migrations, AI cost tracking)
+3. `../.specify/memory/tech-context.md` — RAG pipeline, LLM proxy, embeddings
+4. `../.specify/memory/liquibase-guidelines.md` — migration contract
 5. `README.md` — public-facing setup + endpoint summary
 6. Parent workspace guide: `../AGENTS.md`
 
@@ -24,6 +26,7 @@ Don't propose features without checking the **Active follow-up backlog** at the 
 - `backend` is a plain library for domain logic, controllers, repositories, and services.
 - Frontend: React 18+, TypeScript, MUI, React Query, i18n with `en` and `pt-BR`.
 - AI: backend-controlled LLM integration with provider routing and cost tracking.
+- LLM usage ledger + cost estimate bind to the shared **fhg-kit** (`io.github.fhgomes:fhg-kit-llm`, `fhgKitVersion` in `gradle.properties`) through `ai-chat/src/main/java/com/interviewme/aichat/kit/`. Semantics unchanged in wave 1; the kit must be resolvable (`~/.m2` or GitHub Packages token) for the build — see root `AGENTS.md` → Shared library prerequisite and `../docs/ai/port-ledger.md`.
 - RAG: LangChain4j + pgvector.
 - Multi-tenant data model: tenant-scoped entities need `tenant_id` and tenant filtering.
 
@@ -33,7 +36,7 @@ This project uses Gradle, not Maven.
 
 - Build backend boot jar: `./gradlew :sboot:bootJar -x test`
 - Run locally: `./gradlew :sboot:bootRun`
-- Build Docker image: `bash buildImage.sh`
+- Build Docker image: `bash buildImage.sh X.Y.Z` — on the app VPS it falls back to `sudo docker` (root-only socket, root-owned `~/.docker/buildx`) and tags `:latest`.
 - Never use `mvn` or `mvnw`.
 
 ## Environments
@@ -86,7 +89,14 @@ Same trim pattern is applied in `LoginPage`, `RegisterPage`, `CompanyRegisterPag
 
 ### Migrations
 
-Timestamp-based filename `YYYYMMDDHHMMSS-description.xml`, master changelog at `sboot/src/main/resources/db/changelog/db.changelog-master.yaml`, always include `<rollback>`, never modify deployed migrations. Full rules in `.specify/memory/liquibase-guidelines.md`.
+Timestamp-based filename `YYYYMMDDHHMMSS-description.xml`, master changelog at `sboot/src/main/resources/db/changelog/db.changelog-master.yaml`, always include `<rollback>`, never modify deployed migrations. Full rules in `../.specify/memory/liquibase-guidelines.md`.
+
+### Public chat prompt / guardrails (`sboot/src/main/resources/rag-instructions.json`, `ChatService.buildSystemPrompt`)
+
+- Never ship a prompt change without the Spec 052 harness (`../specs/052-hypothetical-guardrail-eval/`, DEV only). Reproduce the case from `visitor_chat_log.llm_request`, A/B with `experimentalGuardrail` (`debug:true`), score **bypass and over-block**, then ship as a gated block (test-mode key in `disabledGuardrails` + frontend `GUARDRAIL_KEYS`) with a unit test pinning the JSON. Playbook: `../docs/ai/guardrail-eval-playbook.md`.
+- New rails go **after** the CONTEXT block (the proxy inlines the system prompt; the last thing read wins — PROD msg 263).
+- "About the candidate" ≠ "for the candidate": scope rules need a stance (session 63 — interview scripts and tests *against* the candidate passed every topic gate on Sonnet 5 and Opus 5).
+- Model ids the app sends must exist in the claude-proxy `MODEL_MAP`; the response `model` label is cosmetic.
 
 ### Versioning
 

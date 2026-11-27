@@ -1,5 +1,6 @@
 package com.interviewme.aichat.lc4j.routing;
 
+import com.interviewme.aichat.exception.LlmErrorResponseException;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
 import com.interviewme.aichat.resilience.LlmErrorClassifier;
@@ -28,6 +29,15 @@ class Lc4jErrorClassifierTest {
     /** What LangChain4j's own mapper throws for an HTTP status from a provider. */
     private static RuntimeException mapped(int status) {
         return ExceptionMapper.DEFAULT.mapException(new HttpException(status, "{\"error\":\"synthetic\"}"));
+    }
+
+    @Test
+    void errorRelayedAsContent_isErrorInBody() {
+        // main v1.93.1 — LlmResponseGuard's exception, bare or wrapped by the router
+        var e = new LlmErrorResponseException("LLM returned an error as content: API Error: x");
+        assertThat(Lc4jErrorClassifier.classify(e)).isEqualTo(LlmErrorCategory.ERROR_IN_BODY);
+        assertThat(LlmErrorClassifier.classify(new LlmUnavailableException("AI service temporarily unavailable", e)))
+                .isEqualTo(LlmErrorCategory.ERROR_IN_BODY);
     }
 
     @Test

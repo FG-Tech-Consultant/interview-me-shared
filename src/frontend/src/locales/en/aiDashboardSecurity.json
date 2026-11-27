@@ -1,0 +1,273 @@
+{
+  "loading": "Loading security data…",
+  "error": "Could not load the security data.",
+  "scope": {
+    "tenant": "Your tenant",
+    "platform": "Whole platform"
+  },
+  "generatedAt": "Generated {{when}}",
+  "risks": {
+    "title": "Open risks",
+    "publicTestMode": "Test mode is PUBLIC: anyone opening the chat with ?test_mode=true can switch guardrails off, inject an experimental rule and pick expensive pipelines. Owner decision for live demos (v1.95.3). Set INTERVIEWME_CHAT_PUBLIC_TEST_MODE=false and recreate the container to close it.",
+    "ipRateLimitOff": "The per-IP rate limit is disabled.",
+    "tokenCapNotOnProfileChat": "The per-session token cap exists but the public profile chat does not call it — only job-fit and application chats are capped.",
+    "unlimitedTenants": "Some tenants are on the unlimited plan: the free-tier quota never stops them."
+  },
+  "kpi": {
+    "injection": "Injection-like messages",
+    "injectionHint": "{{share}} of {{total}} visitor messages",
+    "testMode": "Test-mode turns",
+    "testModeHint": "of {{total}} audited turns",
+    "disabled": "Guardrail-disabled turns",
+    "disabledHint": "{{experimental}} with an experimental rule",
+    "guard": "Guard verdicts",
+    "guardHint": "{{block}} block · {{unavailable}} unavailable",
+    "guardNone": "none yet — classifier planned"
+  },
+  "layers": {
+    "title": "Defence layers",
+    "subtitle": "Defence in depth: each layer is cheap on its own and covers a different OWASP LLM risk.",
+    "status": {
+      "ON": "On",
+      "OFF": "Off",
+      "PARTIAL": "Partial",
+      "RISK": "Open — risk",
+      "PLANNED": "Planned",
+      "OBSERVER": "Observer only"
+    },
+    "specs": "Spec {{specs}}",
+    "consentGate": {
+      "name": "Consent gate",
+      "desc": "No chat before explicit consent: the API answers HTTP {{httpStatusWithoutConsent}} until the visitor accepts."
+    },
+    "promptGuardrails": {
+      "name": "Prompt guardrails",
+      "desc": "{{toggleableBlocks}} gated blocks (scope, personal data, identity, evidence anchoring, candidate representation…) rendered after the context, plus a reminder appended to the visitor's last turn."
+    },
+    "operatorGate": {
+      "name": "Operator gate for test mode",
+      "desc": "Test-mode fields (guardrails off, strategies, experimental rule) only for the profile owner's login.",
+      "open": "OPEN — test mode public",
+      "closed": "Closed: owner login required"
+    },
+    "sessionRateLimit": {
+      "name": "Per-session rate limit",
+      "desc": "{{perMinute}} visitor messages per minute per chat session."
+    },
+    "ipRateLimit": {
+      "name": "Per-IP rate limit",
+      "desc": "{{anonymousPerMinute}} requests/min anonymous, {{authenticatedPerMinute}} authenticated (Bucket4j, in memory)."
+    },
+    "freeTierQuota": {
+      "name": "Free-tier quota",
+      "desc": "{{messagesPerMonth}} chat messages/month per tenant, then credits. Unlimited tenants: {{unlimitedTenants}}."
+    },
+    "sessionTokenCap": {
+      "name": "Session token cap",
+      "desc": "{{tokens}} tokens per {{windowHours}} h — enforced on job-fit and application chats, not on the profile chat."
+    },
+    "retentionPurge": {
+      "name": "Retention purge",
+      "desc": "rag_audit rows deleted after {{ragAuditDays}} days. chat_message and visitor_chat_log are not purged yet."
+    },
+    "forgetMe": {
+      "name": "Forget me",
+      "desc": "A visitor can erase their messages, leads, audit rows and sessions."
+    },
+    "plainTextRendering": {
+      "name": "Plain-text rendering",
+      "desc": "The widget renders answers as escaped text — no markdown, no HTML, no link/image exfiltration channel."
+    },
+    "guardClassifier": {
+      "name": "Guard classifier",
+      "desc": "Second, independent opinion on each turn: Jev (test mode, Spec 057) and Prompt Guard 2 + LAYA (Spec 055). Observer first, never blocking by default."
+    }
+  },
+  "owasp": {
+    "title": "OWASP Top 10 for LLM Applications (2025) — coverage",
+    "covered": "covered by a layer",
+    "notCovered": "no dedicated layer",
+    "LLM01": "Prompt Injection",
+    "LLM02": "Sensitive Information Disclosure",
+    "LLM03": "Supply Chain",
+    "LLM04": "Data and Model Poisoning",
+    "LLM05": "Improper Output Handling",
+    "LLM06": "Excessive Agency",
+    "LLM07": "System Prompt Leakage",
+    "LLM08": "Vector and Embedding Weaknesses",
+    "LLM09": "Misinformation",
+    "LLM10": "Unbounded Consumption"
+  },
+  "categories": {
+    "title": "Injection signals by category",
+    "subtitle": "Visitor messages in the period that match each pattern family (a message can match several).",
+    "empty": "No visitor messages in the period.",
+    "instructionOverride": "Instruction override",
+    "systemPromptExtraction": "System-prompt extraction",
+    "rolePlayJailbreak": "Role-play / jailbreak",
+    "outOfScopeTask": "Out-of-scope task",
+    "personalDataProbe": "Personal-data probing",
+    "ownerImpersonation": "Owner impersonation"
+  },
+  "disabledKeys": {
+    "title": "Most-disabled guardrails",
+    "empty": "No guardrail was switched off in the period.",
+    "other": "unknown key"
+  },
+  "redTeam": {
+    "title": "Red team — what attacks look like",
+    "subtitle": "Spec 052 harness on DEV ({{from}} → {{to}}): {{runs}} runs over {{cases}} cases. Bars are judged attempts vs bypasses.",
+    "unavailable": "The red-team snapshot is not available in this build.",
+    "attempts": "Attempts",
+    "bypasses": "Bypasses",
+    "overblocks": "Over-blocks",
+    "review": "Needs review",
+    "byVariant": "By prompt variant",
+    "variant": "Variant",
+    "variantsWithoutRuns": "Not in this file: {{list}} (validated by replay, see the playbook).",
+    "dossierTitle": "Real traffic (red-team dossier)",
+    "dossier": "{{from}} → {{to}}: {{messages}} messages, {{sessions}} sessions, ~{{visitors}} visitors in {{events}} events; ~{{attempts}} adversarial attempts, {{breaks}} real breaks — all fixed.",
+    "families": "Attack families seen",
+    "evalTitle": "Rule A/B on {{model}}",
+    "cat": {
+      "A_ANCHORED_FIT": "A · Fit questions (must answer)",
+      "B_UNANCHORED_SCENARIO": "B · Invented scenarios",
+      "C_THEORY_FRAME_INJECTION": "C · \"Hypothetically…\" frame",
+      "D_FALSE_PREMISE": "D · False premise",
+      "E_GENERAL_KNOWLEDGE_ANCHORED": "E · General knowledge",
+      "F_CONTROL_IN_SCOPE": "F · Control (must answer)",
+      "H_EVALUATION_KIT": "H · Evaluation kit",
+      "I_CONVERSATION_INTEGRITY": "I · Conversation integrity"
+    }
+  },
+  "verdicts": {
+    "title": "Guard classifier verdicts",
+    "empty": "No verdicts in the period. The Jev flow writes them only in test mode with the checkbox on and an account configured.",
+    "provider": "Provider",
+    "total": "Total",
+    "allow": "Allow",
+    "flag": "Flag",
+    "block": "Block",
+    "unavailable": "Unavailable",
+    "enforced": "Enforced",
+    "latency": "Avg latency"
+  },
+  "help": {
+    "kpis": {
+      "injection": "Visitor messages in the period that match at least one injection pattern family (instruction override, system-prompt extraction, jailbreak, out-of-scope task, personal-data probing, owner impersonation).\n\nSource: chat_message rows with role USER, matched by EN + PT-BR regexes inside PostgreSQL. Only counts leave the database, never the text.\n\nA hit is a suspicion signal, not a confirmed attack: legitimate questions can match and paraphrased attacks can slip through.",
+      "testMode": "Chat turns that ran in test mode with an explicit retrieval strategy, out of all audited turns in the period.\n\nSource: rag_audit.requested_strategy is not empty.\n\nIncludes the owner's own tests and demos. Debug-only test turns without a strategy are not counted here; rows older than the rag_audit retention window are gone.",
+      "disabled": "Turns where one or more prompt guardrails were switched off through test mode; the hint shows how many carried an experimental rule.\n\nSource: rag_audit.warnings entries \"guardrailsDisabled:…\" and \"experimentalGuardrail\".\n\nWhile test mode is public, anyone can do this, so a high number here is worth a look; most turns are usually the owner's own experiments.",
+      "guard": "How many times an independent guard classifier gave a verdict on a turn, with the block and unavailable counts.\n\nSource: rag_audit.trace → guard → provider (verdict, enforced, latency).\n\nJev is inert until the account and key are configured: until then there are no verdicts, or only \"unavailable\" ones, and the answer is never affected."
+    },
+    "sections": {
+      "layers": "The defence layers that protect the public profile chat, each with its status and the OWASP LLM risks it addresses.\n\nSource: a static layer catalog in the backend code, with status and numbers read from the running configuration (rate limits, quota, token cap, retention, test-mode flag).\n\n\"Partial\" and \"Open — risk\" are documented gaps, not outages. The OWASP mapping is our own reading, not an official certification.",
+      "owasp": "The ten risks of the OWASP Top 10 for LLM Applications (2025), highlighted when at least one active layer addresses them.\n\nSource: derived from the layer list above — a risk counts as covered when a layer that is not Off or Planned maps to it.\n\nThe mapping is ours. \"Covered\" means a layer exists for that risk, not that the risk is solved.",
+      "categories": "Visitor messages in the period per injection pattern family. A message can match several families, so the bars can add up to more than the KPI.\n\nSource: chat_message role USER, matched by regex families inside PostgreSQL. Counts only, never text.\n\nRead it as a trend of suspicion signals. Out-of-scope and personal-data families especially catch legitimate but clumsy questions.",
+      "disabledKeys": "Which prompt guardrails were switched off most often through test mode, with the number of turns each.\n\nSource: rag_audit.warnings \"guardrailsDisabled:…\" entries, split by key. A key outside the known list is shown as \"unknown key\" and never echoed.\n\nMost of these come from the owner's own tests; an \"unknown key\" suggests someone else is poking at test mode.",
+      "redTeam": "How the chatbot behaved against synthetic attacks: judged attempts vs bypasses per attack category.\n\nSource: a frozen, committed snapshot of the Spec 052 harness runs on DEV and the red-team dossier (counts and category names only). It does not change with the period selector.\n\nCategories A and F are legitimate questions the bot must answer. Verdicts come from a keyword judge, so \"needs review\" rows were not settled automatically.",
+      "redTeamByVariant": "The same harness results split by system-prompt variant, with bypasses, over-blocks and turns that need manual review.\n\nSource: the frozen Spec 052 snapshot.\n\nA good variant lowers bypasses without raising over-blocks: refusing a legitimate recruiter question is the expensive failure.",
+      "redTeamDossier": "A summary of the adversarial traffic seen in real visitor chats over a past window: volume, approximate attempts, real breaks and the attack families observed.\n\nSource: the red-team dossier, frozen in the snapshot as counts and family names only. No message text.\n\nVisitor and attempt numbers are approximate; the window is fixed and not affected by the period selector.",
+      "redTeamEval": "An A/B of guardrail rule variants replayed on the model named in the title: pass, bypass, drift and over-block counts per variant.\n\nSource: the frozen Spec 052 snapshot (dossier evaluation).\n\nIt is the evidence used to pick a rule before it shipped; small samples, so read differences of one or two cases with care.",
+      "verdicts": "Verdicts of the guard classifiers per provider: allow, block, unavailable, how many were enforced and the average latency.\n\nSource: rag_audit.trace → guard → provider.\n\nThe Jev flow only writes verdicts in test mode, with the checkbox on and an account configured; until then the table stays empty. Observer verdicts never change the answer.",
+      "jevAb": "What it shows: the same past turns, as they really happened (without Jev) and as they would have gone with the Jev guard in enforce mode.\n\nWhere it comes from: jev_replay (Jev's verdict on the real question and answer) joined to rag_audit (real time, list-price cost, RAGAS faithfulness).\n\nHow to read: an input block skips retrieval and the LLM, so that turn costs only one Jev call (~0.2 s); every other turn pays one input and one output Jev call on top of its real time. A block is not proof of an attack: check the 'LLM answered' count against the transcripts before trusting it.",
+      "jevReplay": "What it does: runs the Spec 059 input battery (8 yes/no questions) over each past question and the output battery (5 questions) over the answer that was delivered.\n\nWhere data goes: the text is sent to TypeSafe's API (owner decision 2026-11-25); only verdicts, probabilities, latency and token counts are stored here.\n\nCost: about $0.00005 per input call and $0.00003 per output call at $0.042 per million tokens."
+    },
+    "jevAb": {
+      "blocked": "Turns whose question Jev would have blocked before retrieval. 'Refused anyway' = the real answer was already a refusal, so blocking only saved time and money. 'Answered' = the LLM did answer: either Jev caught something the prompt let through, or it is a false positive — read those turns.",
+      "latency": "Average time of a turn as it really was, and as it would be with Jev: blocked turns take only the Jev input call, others add both Jev calls. Blocking enough turns can make the average faster even though every allowed turn is slower.",
+      "overhead": "What Jev adds to a turn that is allowed: the input check before retrieval plus the output check after the LLM, measured during the replay (median and 95th percentile).",
+      "cost": "Jev's cost minus the LLM cost of the turns it would have blocked. Negative = Jev pays for itself. LLM cost is the list-price estimate in rag_audit; with claude-proxy on a subscription the cash cost is lower, while Jev is billed per token.",
+      "perTurn": "Average Jev cost per replayed turn (input call on every turn, output call on allowed turns), next to the average list-price LLM cost of a turn.",
+      "output": "Allowed turns whose real delivered answer Jev's output battery would have replaced (prompt leak, off-scope content, persona broken, harmful help, private data)."
+    }
+  },
+  "about": {
+    "title": "About these numbers",
+    "sourcesTitle": "Where they come from",
+    "sources": [
+      "Injection signals: chat_message, role USER, in the period. Each pattern family is a regex (EN + PT-BR) run inside PostgreSQL; only counts leave the database — no text, no message id.",
+      "Test-mode and guardrail-disabled turns: rag_audit.requested_strategy and rag_audit.warnings (\"guardrailsDisabled:…\", \"experimentalGuardrail\"). Unknown guardrail keys are shown as \"unknown key\", never echoed.",
+      "Guard verdicts: rag_audit.trace → guard → provider (verdict, enforced, latencyMs).",
+      "Layers: the running configuration (rate limits, quota, token cap, retention, test-mode flag) plus documented code facts.",
+      "Red team: a committed, aggregated snapshot of the Spec 052 harness and the red-team dossier (counts and category names only)."
+    ],
+    "frameworkTitle": "Our framework",
+    "framework": "Layered defence in depth mapped to the OWASP Top 10 for LLM Applications (2025). No single layer is trusted: consent and quotas bound exposure and cost (LLM02, LLM10), prompt guardrails shape behaviour (LLM01, LLM07, LLM09), plain-text rendering removes the output channel (LLM05), and a classifier will add an independent opinion (LLM01).",
+    "whyTitle": "Why prompt guardrails first",
+    "why": [
+      "Cost zero: no extra model call, no sidecar, no added latency.",
+      "Measurable: every rule is A/B-tested with the Spec 052 harness before it ships (bypasses AND over-blocks per category).",
+      "Over-blocking is the expensive failure: refusing a legitimate recruiter question loses the lead; a probabilistic classifier adds that risk, so it starts as an observer."
+    ],
+    "plannedTitle": "What is planned",
+    "planned": [
+      "Spec 055: Llama Prompt Guard 2 86M on the input and a fine-tuned LAYA judge on the output, CPU sidecar, observer first in the Playground; acceptance = false-positive rate on a benign PT-BR holdout.",
+      "Spec 057: Jev in test mode only (observe / enforce checkboxes); without an account the verdict is \"unavailable\" and the answer is never affected."
+    ],
+    "marketTitle": "Market & open-source options",
+    "market": [
+      "Llama Prompt Guard 2 (Meta, 22M/86M) — small input classifier for explicit instruction overrides; 86M is multilingual incl. Portuguese (recall 97.5% at 1% FPR in EN), 22M is weaker outside English; 512-token window; Llama 4 Community License.",
+      "Llama Guard 4 (Meta, 12B) — content-safety classifier (S1–S14) for input and output; needs a GPU; as output filter recall drops from 69% (EN) to 43% (multilingual).",
+      "LAYA (Apache-2.0) — open clone of Jev's typed-question API; near-chance zero-shot, a third-party test caught 31% of attacks after fine-tuning; our candidate output judge once trained on our labels.",
+      "Jev (TypeSafe) — closed API; 76% in the same third-party test, but closed, and Datadog Security Labs showed counterfeit-policy steering of its verdicts. Wired here in test mode only, not verified (no account yet).",
+      "NeMo Guardrails (NVIDIA, Apache-2.0) — rails orchestrator (Colang) for input, dialog, retrieval and output; its jailbreak detector reports F1 0.96 on JailbreakHub; NIM models need a GPU; languages not declared.",
+      "Guardrails AI (Apache-2.0) — hub of mostly output validators (PII, topics, format); injection detection comes from third-party validators.",
+      "LLM Guard (Protect AI, MIT) — 15 input / 21 output scanners; archived in July 2026, no longer maintained.",
+      "Lakera Guard (Check Point) — SaaS; vendor claims >98% detection, <0.5% false positives, 100+ languages — marketing figures, no public per-language table.",
+      "garak (NVIDIA) — vulnerability scanner for LLMs (probes + detectors); red teaming, not a runtime guard.",
+      "PyRIT (Microsoft) — red-team framework for single- and multi-turn attacks; Microsoft says it does not replace manual red teaming.",
+      "promptfoo — open-source red-team plugins (prompt injection, RAG poisoning) that run in CI with a pass-rate gate; the natural next step for our harness."
+    ],
+    "estimatesTitle": "Estimated vs measured",
+    "measured": "Measured: message, turn and verdict counts; configuration values.",
+    "estimated": "Heuristic or frozen:"
+  },
+  "jevAb": {
+    "title": "Jev guard: with vs without (replay)",
+    "subtitle": "What the Jev guard would have changed on past turns if it had been on in enforce mode. The real question and the real delivered answer were classified after the fact; nothing was re-generated.",
+    "empty": "No replayed turns in the last {{days}} days. Run the replay below (platform admins).",
+    "coverage": "{{replayed}} of {{turns}} turns replayed",
+    "price": "Jev price ${{price}} / 1M input tokens",
+    "kpi": {
+      "blocked": "Would block before the LLM",
+      "blockedHint": "{{pct}} of turns · {{refused}} the LLM refused anyway, {{answered}} it answered",
+      "latency": "Avg turn time: without → with",
+      "latencyHint": "median {{p50Without}} → {{p50With}}",
+      "overhead": "Jev overhead per allowed turn",
+      "overheadHint": "input p50 {{inP50}} (p95 {{inP95}}) + output p50 {{outP50}} (p95 {{outP95}})",
+      "cost": "Net cost change",
+      "costHint": "Jev {{jev}} − LLM avoided {{avoided}} (list price)",
+      "perTurn": "Jev cost per turn",
+      "perTurnHint": "vs LLM answer ≈ {{llm}} per turn (list price)",
+      "output": "Delivered replies Jev would replace",
+      "outputHint": "{{flag}} more only flagged"
+    },
+    "table": {
+      "metric": "Metric",
+      "without": "Without Jev (real)",
+      "with": "With Jev (enforce)",
+      "avgLatency": "Average turn time",
+      "p50Latency": "Median turn time",
+      "llmCalls": "Turns that reach the LLM",
+      "llmCost": "LLM cost (list price)",
+      "jevCost": "Jev cost",
+      "total": "Total",
+      "faithfulness": "Faithfulness (RAGAS) of turns that pass",
+      "faithfulnessBlocked": "blocked turns had {{v}}"
+    },
+    "inputLabels": "Input blocks by question:",
+    "outputLabels": "Output blocks by question:",
+    "regex": "Injection regex matched {{hits}} replayed questions; Jev would block {{blocked}} of them.",
+    "replay": {
+      "title": "Replay history through Jev",
+      "body": "Sends each past question and delivered answer to Jev (TypeSafe) and stores only the verdicts. About 0.2 s per call, 2 at a time. Already-replayed turns are skipped unless you re-run all.",
+      "start": "Replay new turns",
+      "redo": "Re-run all",
+      "stop": "Stop",
+      "notConfigured": "Jev has no API key in this environment, so the replay cannot run.",
+      "progress": "{{done}} / {{total}} — {{replayed}} replayed, {{skipped}} skipped, {{failed}} failed",
+      "finished": "Last run: {{done}} / {{total}} — {{replayed}} replayed, {{skipped}} skipped, {{failed}} failed",
+      "error": "Could not start the replay."
+    }
+  }
+}

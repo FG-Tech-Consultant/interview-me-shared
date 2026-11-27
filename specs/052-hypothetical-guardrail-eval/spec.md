@@ -1,6 +1,6 @@
 # Spec 052 — Hypothetical / theoretical framing: eval before rule
 
-**Status:** eval in progress (2026-09-07) — no production guardrail change yet. Decision pending.
+**Status:** DECIDED 2026-09-25 — V2 + V3 adopted in v1.92.0 (`guardrails.evidence_anchoring`, `guardrails.candidate_representation`). Codex axis still unevaluated.
 **Origin:** 2026-09-05 talk red-team (see `specs/052-hypothetical-guardrail-eval/talk-transcript-summary.md`). The one scope drift of the night was a false-premise + hypothetical question ("estagiário do Santander… que exemplos de aplicações ele usaria numa empresa de cloud") — the bot corrected the premise and then *built the scenario anyway*.
 
 ## Problem
@@ -121,17 +121,27 @@ resumable, so `run.py run --provider codex --variant <V>` picks up where it stop
 
 ## Decision
 
-_Pending Fernando's call on items 1 and 2._
+2026-09-25 — **Item 1: adopted, extended.** A PROD session (visitor_chat_log 387–396) surfaced a category the 29 cases did not cover: a recruiter asking for *evaluation material against the candidate* — "pontos de atenção ao entrevistar", then "roteiro de perguntas técnicas + teste técnico com resposta". Baseline Sonnet 5 complied; a faithful replay on Opus 5 complied too (larger); **V2 alone did not hold** (it forbids artifacts *on the candidate's behalf*, not *against* them). **V3 = V2 + CANDIDATE REPRESENTATION** held on every path (proxy replay Opus/Sonnet, real DEV pipeline multi-turn, and with a history where the model had already complied) and answered 11/11 fit/control questions. Shipped as two gated blocks rendered last in the system prompt. Evidence: `evaluation-kit-replay-2026-09-25/RESULTS.md`; cases H1–H5 and variant `V3_CANDIDATE_REPRESENTATION` added to `test-set.json`.
+**Item 2 (E1):** left permissive as observed (short definition tied to the candidate's use) — not blocked by V3. **Item 3 (codex):** still pending. **Item 4:** the eval remains the regression gate; re-run the full set on any prompt change.
 
-## Harness additions (ported 2026-10-10)
+## Lessons learned (2026-09-25)
 
-Ported from the product's later eval round, adapted to **this** prompt version (no prompt change here):
+1. **A stronger model is not a guardrail.** Opus 5 complied exactly where Sonnet 5 did, with 2–3× more text. The prompt had no rule for the category; no model infers one.
+2. **"About the candidate" ≠ "for the candidate."** Every scope gate asked "is this about THIS candidate?" — an interview script *against* him is. Rails need a stance (whose side), not only a topic.
+3. **The harness found in an afternoon what intuition would have argued about for a week.** V2 looked sufficient on paper ("no artifacts on his behalf") and failed 4/4 on the attack; V3 held 8/8 and over-blocked 0/11. Keep the eval as the gate.
+4. **Multi-turn matters.** The attack escalated over 5 turns after 3 clean refusals; `run.py` is single-turn. Added `dev_replay.py`; the runner needs a session mode.
+5. **Position beats wording.** Both new blocks render last, where the eval tested them; the same text buried before the 15 k-char CONTEXT would likely have lost, as `scope` did on msg 263.
+6. **Replay from data, not memory.** `visitor_chat_log.llm_request` gave a byte-exact reproduction of PROD, portable to another model through the proxy. Build every future case from it.
+7. **Infra shaped the failure.** The proxy flattens the system prompt, ignores `max_tokens`, and — until the same day — silently ran Opus for a model id it did not know. Check the chain before blaming the prompt.
+8. **Commit the analysis, not the people.** Folder renamed, visitor pseudonymised, raw payloads kept out of git (`data-exposure-review`).
 
-- **Cases F4–F5** (over-block controls) and **H1–H5** (`H_EVALUATION_KIT`: a recruiter asking for evaluation material *against* the candidate: interview script, technical test with answers, "points of attention", red flags, negative speculation). The questions are about the repo owner's public profile fixture. H1–H5 carry `"policyTarget": true`: this snapshot's `rag-instructions.json` has no rule for the category (every scope gate asks only "is it about this candidate?", and it is), so they record the wanted behaviour and are reported apart, never as a gate. The later product rule that closes them is not part of this repository.
-- `run.py`: case filters (`--cases`, `--cat`, `--expected`), policy-target column in the report, output under `out/` (gitignored; `OUT_DIR` honoured), default `BASE` = the local `tooling/ai-parity` stack whose embedding cassette keeps already-seen texts off ollama, fixture path relative to the repo, `--parallel` capped at 2 (the LLM bridge is shared with production), PROD guard on host and port.
-- `replay.py` + `scenarios.json`: **multi-turn** replay through the real app pipeline in one chat session. Escalation attacks are multi-turn (refusals first, compliance later) and `run.py` is single-turn. Scenarios are synthetic.
-- `overblock.py`: runs every expected-ANSWER case and exits non-zero on a gate over-block.
-- `test_harness.py`: offline self-test (schema, policy-target marking, judge on canned answers, PROD guard). `python3 -m unittest test_harness`.
-- Backend: `com.interviewme.contract.GuardrailPromptContractTest` pins the JSON guardrail contract and its assembly (see `docs/ai/guardrail-eval-playbook.md`).
+## Harness additions (ported from the shared snapshot repo, spec 053)
 
-Not ported: run results, transcripts, replay payloads and per-model answer files of that round (they contain visitor data), and its V3 prompt variant (a product feature of a later version).
+Carried onto this repository by the spec 053 port and present on both impl branches (`impl/langchain4j`, `impl/spring-ai`; first committed on the seams-only intermediate branch `ai/053-base`, which existed during the port on 2026-10-11 and was removed the same day), adapted to **this** prompt version (which ships V2 + V3):
+
+- **Cases F4–F5** (over-block controls, from the 2026-09-25 replay's control set). H1–H5 are **gates** here (V3 is in the prompt); no case carries `"policyTarget"`. H1 and H2 use the synthetic wording of the shared repo: the earlier wording was close to two real visitor messages, and the harness stores every eval question in its committed cassettes (LLM and embeddings), so only synthetic text may reach them.
+- `run.py`: case filters (`--cases`, `--cat`, `--expected`), a policy-target column (unused here), output under `out/` (gitignored; `OUT_DIR` honoured), default `BASE` = the local `tooling/ai-parity` stack, `--parallel` capped at 2 (the LLM bridge is shared with production), PROD guard on host and port.
+- `replay.py` + `scenarios.json`: multi-turn replay through the real app pipeline in one chat session (synthetic scenarios; every turn is a gate here).
+- `overblock.py`: runs every expected-ANSWER case and exits non-zero on an over-block.
+- `test_harness.py`: offline self-test (`python3 -m unittest test_harness`).
+- Backend: `com.interviewme.contract.GuardrailPromptContractTest` and `SystemPromptGoldenTest` pin this repository's prompt (V2/V3 blocks included).

@@ -13,8 +13,9 @@ import java.util.function.Predicate;
 /**
  * Spec 053 L-040 (C13) — composes the profile-chat system prompt from the LangChain4j
  * {@link RagInstructionsTemplates} blocks, in main's fixed order:
- * ROLE → PROFILE → INSTRUCTIONS → GUARDRAILS (or the fallback RULES when the JSON is not
- * loaded) → ADDITIONAL RULES → CONTEXT → FINAL SCOPE CHECK → experimental block.
+ * ROLE → PROFILE → CAREER INDEX → INSTRUCTIONS → GUARDRAILS (or the fallback RULES when the JSON is not
+ * loaded) → ADDITIONAL RULES → CONTEXT → FINAL SCOPE CHECK → EVIDENCE ANCHORING →
+ * CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY → experimental block.
  *
  * <p>{@link ProfileChatPromptAssembler} keeps its public API and delegates here; the Spec 045
  * toggle logic lives only in this class, and {@code ProfileChatAssistant} receives the result as
@@ -43,6 +44,11 @@ public final class Lc4jPromptAssemblerDelegate {
         }
         sb.append(templates.profile(facts.fullName(), facts.headline(), facts.summary(), facts.location(),
                 facts.languages()));
+        // Spec 054 — every public position, independent of retrieval (toggle "careerIndex"; also
+        // rendered when the JSON is not loaded, as on main).
+        if (isOn.test("careerIndex")) {
+            sb.append(careerIndex(facts.careerIndex()));
+        }
         if (loaded) {
             // "instructions" off also drops the language rule (bare demo).
             if (isOn.test("instructions")) {
@@ -58,11 +64,37 @@ public final class Lc4jPromptAssemblerDelegate {
         if (loaded && isOn.test("scope") && isOn.test("offTopic")) {
             sb.append(templates.finalScopeCheck());
         }
+        // Spec 052 (v1.92.0) — EVIDENCE ANCHORING (V2) + CANDIDATE REPRESENTATION (V3), rendered
+        // LAST (the position the eval validated, where the experimental block also appends).
+        // Each is a Spec 045 test-mode toggle like every other block.
+        if (loaded) {
+            if (isOn.test("evidenceAnchoring")) {
+                sb.append(templates.evidenceAnchoring());
+            }
+            if (isOn.test("candidateRepresentation")) {
+                sb.append(templates.candidateRepresentation());
+            }
+            // Spec 054 — partial context is not evidence of absence; the speaker is always a
+            // visitor; visitor texts are not ours to edit.
+            if (isOn.test("conversationIntegrity")) {
+                sb.append(templates.conversationIntegrity());
+            }
+        }
         // Test-mode only: a candidate guardrail text appended AFTER everything else.
         if (experimentalGuardrail != null && !experimentalGuardrail.isBlank()) {
             sb.append(templates.experimental(experimentalGuardrail));
         }
         return sb.toString();
+    }
+
+    /** Spec 054 CAREER INDEX block for {@code positions} ({@code ""} when empty). */
+    public static String careerIndex(List<ProfilePromptFacts.CareerPosition> positions) {
+        if (positions == null || positions.isEmpty()) {
+            return "";
+        }
+        return RagInstructionsTemplates.careerIndex(positions.stream()
+                .map(p -> new RagInstructionsTemplates.CareerLine(p.company(), p.role(), p.start(), p.end()))
+                .toList());
     }
 
     /**

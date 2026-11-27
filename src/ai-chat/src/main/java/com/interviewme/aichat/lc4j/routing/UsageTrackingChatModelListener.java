@@ -1,7 +1,10 @@
 package com.interviewme.aichat.lc4j.routing;
 
 import com.interviewme.aichat.client.LlmResponse;
+import com.interviewme.aichat.exception.LlmErrorResponseException;
 import com.interviewme.aichat.lc4j.telemetry.TokenUsageAdapter;
+import com.interviewme.aichat.resilience.LlmResponseGuard;
+import com.interviewme.aichat.testharness.FakeLlmHolder;
 import com.interviewme.aichat.service.LlmUsageTrackingService;
 import dev.langchain4j.model.chat.listener.ChatModelErrorContext;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
@@ -23,6 +26,9 @@ import org.springframework.stereotype.Component;
  *       calls {@link LlmUsageTrackingService#track} once (the prompt hash and turn scope come
  *       from {@code LlmUsageContext} on the same thread, as on main) and hands the response back
  *       to the context for the facade's audit result;</li>
+ *   <li>a provider reply that {@link LlmResponseGuard} rejects (an error relayed as content, main
+ *       v1.93.1) writes no row either: {@link RoutingChatModel} turns it into a failure right
+ *       after this callback, exactly where main threw before {@code track()};</li>
  *   <li>{@code onError} does nothing — failed calls write no row (failures are alerted by the
  *       router's {@code LlmProviderFailureEvent}).</li>
  * </ul>
@@ -54,6 +60,9 @@ public class UsageTrackingChatModelListener implements ChatModelListener {
         if (!(responseContext.attributes().get(CONTEXT_ATTRIBUTE) instanceof LlmCallContext ctx)) {
             return;
         }
+        if (isErrorAsContent(responseContext)) {
+            return;
+        }
         long latency = ctx.attemptStartMillis() > 0 ? System.currentTimeMillis() - ctx.attemptStartMillis() : 0L;
         LlmResponse response = TokenUsageAdapter.toLlmResponse(responseContext.chatResponse(),
                 responseContext.chatRequest(), ctx.openAiCompatible(), ctx.servedProvider(), ctx.servedModel(), latency);
@@ -63,6 +72,20 @@ public class UsageTrackingChatModelListener implements ChatModelListener {
                 response.totalTokens(), latency, ctx.source());
         usageTrackingService.track(ctx.tenantId(), ctx.userId(), ctx.source(), ctx.servedProvider(),
                 ctx.servedModel(), ctx.requestKind(), response, latency);
+    }
+
+    /** Same check as {@link RoutingChatModel}; the fake (chaos harness) is never checked, as on main. */
+    private static boolean isErrorAsContent(ChatModelResponseContext responseContext) {
+        if (FakeLlmHolder.current() != null) {
+            return false;
+        }
+        var ai = responseContext.chatResponse() == null ? null : responseContext.chatResponse().aiMessage();
+        try {
+            LlmResponseGuard.check(ai == null ? null : ai.text());
+            return false;
+        } catch (LlmErrorResponseException e) {
+            return true;
+        }
     }
 
     @Override

@@ -92,6 +92,8 @@ test.describe('Beyond-work answer (spec 051)', () => {
     const ask = async (message: string) => {
       const resp = await page.request.post(`api/public/chat/${profile.slug}/messages`, {
         // freshContext so the two questions cannot contaminate each other.
+        // Spec 055 — debug is honoured only for the profile owner's JWT.
+        headers: { Authorization: `Bearer ${token}` },
         data: { message, visitorToken, debug: true, freshContext: true },
         timeout: 120_000,
       });

@@ -1,5 +1,6 @@
 package com.interviewme.aichat.resilience;
 
+import com.interviewme.aichat.exception.LlmErrorResponseException;
 import com.interviewme.aichat.lc4j.routing.Lc4jErrorClassifier;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
@@ -24,6 +25,9 @@ public final class LlmErrorClassifier {
         }
         Throwable current = error;
         while (current != null) {
+            if (current instanceof LlmErrorResponseException) {
+                return LlmErrorCategory.ERROR_IN_BODY;
+            }
             if (current instanceof RestClientResponseException http) {
                 int status = http.getStatusCode().value();
                 if (status == 429) return LlmErrorCategory.RATE_LIMIT_QUOTA;

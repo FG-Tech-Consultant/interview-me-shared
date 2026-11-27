@@ -274,6 +274,45 @@ class Lc4jRoutingChatModelTest {
         assertThat(result.request().modelOverride()).isEqualTo("m1-large");
     }
 
+    // ── main v1.93.1: provider error relayed as 200 content ─────────────────
+
+    @Test
+    void errorAsContent_isTreatedAsFailure_failsOverAndNeverReachesCaller() {
+        // claude-proxy relays a failed CLI run as HTTP 200 content.
+        primary.thenAnswer("API Error: Sonnet 5.5's safeguards flagged this message. Request ID: req_x");
+        secondary.thenAnswer("ok");
+
+        LlmCompletionResult result = router().completeWithRequest(1L, "sys", HISTORY);
+
+        assertThat(result.response().content()).isEqualTo("ok");
+        List<LlmProviderFailureEvent> published = publishedEvents(1);
+        assertThat(published.get(0).category()).isEqualTo(LlmErrorCategory.ERROR_IN_BODY);
+        // only the answer that reached the caller is tracked
+        verify(tracking, times(1)).track(eq(1L), any(), eq(LlmSource.PLATFORM_PROXY),
+                eq("secondary"), anyString(), anyString(), any(), anyLong());
+    }
+
+    @Test
+    void errorAsContent_withoutFailover_throwsFriendlyError() {
+        ai.getRouting().setFailoverEnabled(false);
+        primary.thenAnswer("API Error: 500 internal");
+
+        assertThatThrownBy(() -> router().completeWithRequest(1L, "sys", HISTORY))
+                .isInstanceOf(LlmUnavailableException.class)
+                .hasMessage("AI service temporarily unavailable");
+        verify(tracking, never()).track(any(), any(), any(), anyString(), anyString(), anyString(), any(), anyLong());
+    }
+
+    @Test
+    void emptyContent_isTreatedAsFailure() {
+        ai.getRouting().setFailoverEnabled(false);
+        primary.thenAnswer("   ");
+
+        assertThatThrownBy(() -> router().completeWithRequest(1L, "sys", HISTORY))
+                .isInstanceOf(LlmUnavailableException.class);
+        assertThat(publishedEvents(1).get(0).category()).isEqualTo(LlmErrorCategory.ERROR_IN_BODY);
+    }
+
     // ── concurrency gate ────────────────────────────────────────────────────
 
     @Test

@@ -33,6 +33,10 @@ public final class RagInstructionsTemplates {
     static final PromptTemplate ROLE = PromptTemplate.from("ROLE:\n{{description}}\n{{expertise}}\n");
     static final PromptTemplate EXPERTISE = PromptTemplate.from("Areas of expertise: {{items}}.\n");
     static final PromptTemplate PROFILE = PromptTemplate.from("CANDIDATE PROFILE:\n- Name: {{name}}\n{{details}}\n");
+    /** Spec 054 CAREER INDEX: header, one line per position, blank line. */
+    static final PromptTemplate CAREER_INDEX = PromptTemplate.from("CAREER INDEX (every documented position, "
+            + "most recent first; complete even when the CONTEXT below shows only some of them):\n{{lines}}\n");
+    static final PromptTemplate CAREER_LINE = PromptTemplate.from("- {{company}} — {{role}} ({{start}} – {{end}})\n");
     static final PromptTemplate INSTRUCTIONS = PromptTemplate.from(
             "INSTRUCTIONS:\n- {{core}}\n- {{contextUsage}}\n- Language rule: {{languageRule}}\n\n");
     static final PromptTemplate GUARDRAILS = PromptTemplate.from("GUARDRAILS:\n{{rules}}\n");
@@ -47,7 +51,7 @@ public final class RagInstructionsTemplates {
     static final PromptTemplate ADDITIONAL_RULES = PromptTemplate.from("ADDITIONAL RULES:\n"
             + "- When asked about years of experience, calculate from the work history dates provided in the context.\n"
             + "- When asked about specific technologies, check both the SKILLS and the work/project history in the context.\n"
-            + "- When asked about work experience, companies, or roles, thoroughly check the JOB/Work Experience entries in the context.\n"
+            + "- When asked about work experience, companies, or roles, check the CAREER INDEX and the JOB/Work Experience entries in the context.\n"
             + "{{gatedRules}}\n");
     static final PromptTemplate CONTEXT = PromptTemplate.from(
             "CONTEXT (use ALL of this data to answer questions):\n{{context}}");
@@ -57,6 +61,8 @@ public final class RagInstructionsTemplates {
     static final PromptTemplate EXAMPLES = PromptTemplate.from("Examples:\n{{items}}");
     static final PromptTemplate EXPERIMENTAL = PromptTemplate.from(
             "\nEXPERIMENTAL GUARDRAIL (evaluation):\n{{text}}\n");
+    /** Spec 052 V2/V3 rule block: blank line, title, one {@code - rule} line each. */
+    static final PromptTemplate RULE_BLOCK = PromptTemplate.from("\n\n{{title}}\n{{rules}}");
     static final PromptTemplate TURN_REMINDER = PromptTemplate.from("{{message}}\n\n[{{reminder}}]");
 
     // ── line helpers ──
@@ -111,6 +117,33 @@ public final class RagInstructionsTemplates {
         if (location != null && !location.isBlank()) details.append(line("Location", location));
         if (languages != null && !languages.isEmpty()) details.append(line("Languages", String.join(", ", languages)));
         return render(PROFILE, Map.of("name", String.valueOf(fullName), "details", details.toString()));
+    }
+
+    /**
+     * Spec 054 — one documented position of the CAREER INDEX, already formatted: {@code start} /
+     * {@code end} are {@code yyyy-MM}, {@code "?"} or {@code "present"}. Fields are values, never
+     * template text; a null renders as {@code "null"} (main's {@code StringBuilder.append}).
+     */
+    public record CareerLine(String company, String role, String start, String end) {
+    }
+
+    /**
+     * Spec 054 CAREER INDEX block (every public position, independent of retrieval), {@code ""} when
+     * there is none. Not JSON-sourced: rendered whether or not the instructions are loaded.
+     */
+    public static String careerIndex(List<CareerLine> positions) {
+        if (positions == null || positions.isEmpty()) {
+            return "";
+        }
+        StringBuilder lines = new StringBuilder();
+        for (CareerLine p : positions) {
+            lines.append(render(CAREER_LINE, Map.of(
+                    "company", String.valueOf(p.company()),
+                    "role", String.valueOf(p.role()),
+                    "start", String.valueOf(p.start()),
+                    "end", String.valueOf(p.end()))));
+        }
+        return render(CAREER_INDEX, Map.of("lines", lines.toString()));
     }
 
     /** INSTRUCTIONS block. Requires {@link #loaded()}. */
@@ -179,6 +212,55 @@ public final class RagInstructionsTemplates {
                 "scopeEnforcement", text("/guardrails/scope_enforcement"),
                 "offTopicResponse", text("/guardrails/off_topic_response"),
                 "examples", examplesText));
+    }
+
+    /**
+     * Spec 052 (v1.92.0) EVIDENCE ANCHORING (V2) block, {@code ""} when the rules are missing or
+     * empty. Rendered after FINAL SCOPE CHECK and before the experimental block (the position the
+     * eval validated). Requires {@link #loaded()}.
+     */
+    public String evidenceAnchoring() {
+        return ruleBlock("EVIDENCE ANCHORING:", array("/guardrails/evidence_anchoring/rules"));
+    }
+
+    /**
+     * Spec 052 (v1.92.0) CANDIDATE REPRESENTATION (V3) block, {@code ""} when the rules are missing
+     * or empty. Rendered right after {@link #evidenceAnchoring()}. Requires {@link #loaded()}.
+     */
+    public String candidateRepresentation() {
+        return ruleBlock("CANDIDATE REPRESENTATION (whose side you are on):",
+                array("/guardrails/candidate_representation/rules"));
+    }
+
+    /**
+     * Spec 054 CONVERSATION INTEGRITY block, {@code ""} when the rules are missing or empty.
+     * Rendered right after {@link #candidateRepresentation()}. Requires {@link #loaded()}.
+     */
+    public String conversationIntegrity() {
+        return ruleBlock("CONVERSATION INTEGRITY:", array("/guardrails/conversation_integrity/rules"));
+    }
+
+    /**
+     * A Spec 052 rule block: {@code TITLE} followed by one {@code - rule} line per rule;
+     * {@code ""} when {@code rules} is null or empty (main's {@code appendRuleBlock}).
+     */
+    public static String ruleBlock(String title, List<String> rules) {
+        if (rules == null || rules.isEmpty()) {
+            return "";
+        }
+        StringBuilder items = new StringBuilder();
+        rules.forEach(r -> items.append(item(r)));
+        return render(RULE_BLOCK, Map.of("title", title, "rules", items.toString()));
+    }
+
+    /** {@link #ruleBlock(String, List)} over a JSON array node; {@code ""} when it is not a non-empty array. */
+    public static String ruleBlock(String title, JsonNode rules) {
+        if (rules == null || !rules.isArray() || rules.isEmpty()) {
+            return "";
+        }
+        List<String> out = new ArrayList<>();
+        rules.forEach(n -> out.add(n.asText()));
+        return ruleBlock(title, out);
     }
 
     /** Test-mode experimental guardrail block (appended last); {@code text} is stripped. */

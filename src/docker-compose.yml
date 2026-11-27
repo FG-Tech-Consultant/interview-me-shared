@@ -10,8 +10,9 @@ services:
     image: pgvector/pgvector:pg18
     container_name: interview-me-prod-db
     restart: always
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 4096m
+    shm_size: 1g
+    memswap_limit: 4096m
     environment:
       POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
@@ -38,7 +39,7 @@ services:
     # 2026-07-04: tini reaps healthcheck-curl zombies (era PID1 sem reaping)
     init: true
     restart: always
-    mem_limit: 2048m
+    mem_limit: 4096m
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -46,7 +47,7 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
-      JAVA_TOOL_OPTIONS: -Xms512m -Xmx1536m
+      JAVA_TOOL_OPTIONS: -Xms1024m -Xmx3072m
       DATABASE_URL: jdbc:postgresql://db:5432/${DATABASE_NAME:-interview_me}
       DATABASE_USERNAME: ${DATABASE_USERNAME:-postgres}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-postgres}
@@ -62,10 +63,15 @@ services:
       OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:3b}
       AI_EMBEDDING_PROVIDER: ${AI_EMBEDDING_PROVIDER:-ollama}
       # Spec 043 — always-on RAG audit stays ON (free: records trace/cost/tokens),
-      # but RAGAS quality scoring is OFF on PROD to avoid an extra real LLM call
-      # per chat message. Flip AI_AUDIT_RAGAS_ENABLED=true to collect quality data.
+      # Spec 058 (2026-11-25, Fernando): RAGAS quality scoring ON, cross-family judge
+      # (claude answers graded by codex and vice versa). ~3 judge calls per answered turn,
+      # tagged RAGAS_EVAL. Set AI_AUDIT_RAGAS_ENABLED=false in the env file to turn it off.
       AI_AUDIT_ENABLED: ${AI_AUDIT_ENABLED:-true}
-      AI_AUDIT_RAGAS_ENABLED: ${AI_AUDIT_RAGAS_ENABLED:-false}
+      AI_AUDIT_RAGAS_ENABLED: ${AI_AUDIT_RAGAS_ENABLED:-true}
+      AI_EVAL_CROSS_FAMILY: ${AI_EVAL_CROSS_FAMILY:-true}
+      AI_EVAL_SAMPLING_RATE: ${AI_EVAL_SAMPLING_RATE:-1.0}
+      AI_EVAL_JUDGE_PROVIDER: ${AI_EVAL_JUDGE_PROVIDER:-}
+      AI_EVAL_JUDGE_MODEL: ${AI_EVAL_JUDGE_MODEL:-}
       # v1.86.0 — extra-LLM RAG stages OFF by default (default path = hybrid +
       # graph + rerank, single LLM generation). Flip to true to re-enable.
       AI_RAG_HYDE_ENABLED: ${AI_RAG_HYDE_ENABLED:-false}
@@ -89,9 +95,15 @@ services:
       CODEX_CHAT_MODEL: ${CODEX_CHAT_MODEL:-gpt-5.1-codex-mini}
       AI_CLIENT_CONNECT_TIMEOUT_MS: ${AI_CLIENT_CONNECT_TIMEOUT_MS:-5000}
       AI_CLIENT_READ_TIMEOUT_MS: ${AI_CLIENT_READ_TIMEOUT_MS:-120000}
+      # 2026-09-25 — load knobs for high-traffic events (see docs/ai/guardrail-eval-playbook.md §2)
+      INTERVIEWME_LLM_MAX_CONCURRENT: ${INTERVIEWME_LLM_MAX_CONCURRENT:-20}
+      INTERVIEWME_LLM_GATE_TIMEOUT_MS: ${INTERVIEWME_LLM_GATE_TIMEOUT_MS:-45000}
+      INTERVIEWME_RATE_LIMIT_CHAT_RPM: ${INTERVIEWME_RATE_LIMIT_CHAT_RPM:-600}
       # Spec 048 — alerting (admin email falls back to MAIL_USERNAME when blank)
       # + unlimited-credit tenants (tenant 1 = fhgomes).
       ALERT_ADMIN_EMAIL: ${ALERT_ADMIN_EMAIL:-}
+      # 2026-09-28 — [PROD] stamp on admin alert e-mails (a DEV load-test alert was read as PROD)
+      INTERVIEWME_ENV_NAME: ${INTERVIEWME_ENV_NAME:-prod}
       BILLING_UNLIMITED_TENANTS: ${BILLING_UNLIMITED_TENANTS:-1}
       INTERVIEWME_OAUTH2_ISSUER: ${INTERVIEWME_OAUTH2_ISSUER:-https://apps.fhgomes.com/interviewme-app}
       OAUTH2_JWK_MASTER_KEY_B64: ${OAUTH2_JWK_MASTER_KEY_B64}
@@ -111,11 +123,37 @@ services:
       # Backend half of the gate; frontend half is VITE_FEATURE_AI_PROMPTS_OVERRIDE
       # baked at build time via frontend/.env.production. Both must be true.
       INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED: "true"
+      # Spec 056: export of llm_usage_event to the AI ledger. OFF unless the .env sets
+      # INTERVIEWME_AI_LEDGER_ENABLED=true; URL and key only from .env (never in this file).
+      INTERVIEWME_AI_LEDGER_ENABLED: ${INTERVIEWME_AI_LEDGER_ENABLED:-false}
+      # Test mode without login (owner decision 2026-11-21); false closes it again.
+      INTERVIEWME_CHAT_PUBLIC_TEST_MODE: ${INTERVIEWME_CHAT_PUBLIC_TEST_MODE:-true}
+      INTERVIEWME_AI_LEDGER_BASE_URL: ${INTERVIEWME_AI_LEDGER_BASE_URL:-}
+      INTERVIEWME_AI_LEDGER_API_KEY: ${INTERVIEWME_AI_LEDGER_API_KEY:-}
+      INTERVIEWME_AI_LEDGER_BATCH_SIZE: ${INTERVIEWME_AI_LEDGER_BATCH_SIZE:-}
+      INTERVIEWME_AI_LEDGER_TIMEOUT_SECONDS: ${INTERVIEWME_AI_LEDGER_TIMEOUT_SECONDS:-}
+      # Spec 057: Jev input guard (test-mode checkbox only). OFF unless the .env sets
+      # INTERVIEWME_JEV_ENABLED=true; the key only from .env (never in this file).
+      INTERVIEWME_JEV_ENABLED: ${INTERVIEWME_JEV_ENABLED:-false}
+      INTERVIEWME_JEV_BASE_URL: ${INTERVIEWME_JEV_BASE_URL:-https://api.typesafe.ai}
+      INTERVIEWME_JEV_API_KEY: ${INTERVIEWME_JEV_API_KEY:-}
+      INTERVIEWME_JEV_MODEL: ${INTERVIEWME_JEV_MODEL:-jev-1.14.0}
+      INTERVIEWME_JEV_TIMEOUT_MS: ${INTERVIEWME_JEV_TIMEOUT_MS:-1500}
+      INTERVIEWME_JEV_BLOCK_THRESHOLD: ${INTERVIEWME_JEV_BLOCK_THRESHOLD:-}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
-      - /var/opt/interview-me-prj/logs_prod:/app/logs
+      # 2026-09-22: removido o bind /var/opt/interview-me-prj/logs_prod:/app/logs.
+      # Era resquicio de quando o projeto morava em interview-me-prj/ (hoje src/):
+      # a pasta ficou VAZIA desde 2026-03-01 porque o app so loga em stdout.
+      # Quem captura os logs e o driver json-file do Docker (`docker logs`).
       - interview-me-prod-graph-data:/app/data
+    # Sem esta secao o json-file cresce sem teto — o gateway ja usava este padrao.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health || exit 1"]
       interval: 30s

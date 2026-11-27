@@ -1,5 +1,9 @@
 plugins {
-    java
+    // java-library (not plain java) so the fhg-kit types below can be declared
+    // `api`: they appear in this module's public signatures (LlmPricingService,
+    // LlmUsageTrackingService, the aichat.kit adapters) and :backend compiles
+    // against them.
+    `java-library`
     id("org.springframework.boot") apply false
     id("io.spring.dependency-management")
 }
@@ -28,6 +32,13 @@ configurations {
 dependencies {
     implementation(project(":common"))
     implementation(project(":billing"))
+
+    // fhg-kit alignment, wave 1 (2026-10-25): the framework-free LLM usage
+    // ledger types (AiUsageEvent / AiUsageRecorder / PriceTable / CostEstimator).
+    // Version pinned by fhgKitVersion in gradle.properties; resolution rules in
+    // the root build.gradle.kts. The kit's Spring Boot starter is NOT used.
+    api(platform("io.github.fhgomes:fhg-kit-bom:${property("fhgKitVersion")}"))
+    api("io.github.fhgomes:fhg-kit-llm")
 
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")

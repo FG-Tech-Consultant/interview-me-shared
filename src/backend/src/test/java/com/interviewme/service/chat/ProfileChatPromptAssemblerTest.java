@@ -44,11 +44,29 @@ class ProfileChatPromptAssemblerTest {
 
     @Test
     void disabledTogglesDropTheirBlocksAndExperimentalGoesLast() throws Exception {
-        String prompt = loaded().systemPrompt(ALPHA, "ctx", Set.of("scope", "role", "noMarkdown"), "  Be brief.  ");
+        String prompt = loaded().systemPrompt(ALPHA, "ctx", Set.of("scope", "role", "noMarkdown",
+                "evidenceAnchoring", "candidateRepresentation", "conversationIntegrity"), "  Be brief.  ");
 
         assertThat(prompt).startsWith("CANDIDATE PROFILE:");
-        assertThat(prompt).doesNotContain("- Scope: ", "FINAL SCOPE CHECK", "Do NOT use markdown");
+        assertThat(prompt).doesNotContain("- Scope: ", "FINAL SCOPE CHECK", "Do NOT use markdown",
+                "EVIDENCE ANCHORING:", "CANDIDATE REPRESENTATION", "CONVERSATION INTEGRITY:");
         assertThat(prompt).endsWith("ctx\nEXPERIMENTAL GUARDRAIL (evaluation):\nBe brief.\n");
+    }
+
+    @Test
+    void spec052BlocksRenderLastAndExperimentalGoesAfterThem() throws Exception {
+        String prompt = loaded().systemPrompt(ALPHA, "ctx", Set.of(), "Be brief.");
+
+        int scopeCheck = prompt.indexOf("FINAL SCOPE CHECK");
+        int anchoring = prompt.indexOf("\n\nEVIDENCE ANCHORING:\n- ");
+        int representation = prompt.indexOf("\n\nCANDIDATE REPRESENTATION (whose side you are on):\n- ");
+        int experimental = prompt.indexOf("\nEXPERIMENTAL GUARDRAIL (evaluation):\nBe brief.\n");
+        assertThat(scopeCheck).isPositive();
+        assertThat(anchoring).isGreaterThan(scopeCheck);
+        assertThat(representation).isGreaterThan(anchoring);
+        int integrity = prompt.indexOf("\n\nCONVERSATION INTEGRITY:\n- ");
+        assertThat(integrity).isGreaterThan(representation);
+        assertThat(experimental).isGreaterThan(integrity);
     }
 
     @Test

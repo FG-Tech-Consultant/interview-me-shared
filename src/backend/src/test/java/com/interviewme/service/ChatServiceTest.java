@@ -24,6 +24,7 @@ import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.service.FreeTierService;
 import com.interviewme.common.exception.PublicProfileNotFoundException;
 import com.interviewme.model.Profile;
+import com.interviewme.repository.JobExperienceRepository;
 import com.interviewme.repository.ProfileRepository;
 import com.interviewme.service.chat.ProfileChatEngine;
 import com.interviewme.service.chat.ProfileChatOutcome;
@@ -52,6 +53,7 @@ class ChatServiceTest {
     @Mock private ProfileChatEngine chatEngine;
     @Mock private ProfileChatPromptAssembler promptAssembler;
     @Mock private LlmPricingService llmPricingService;
+    @Mock private JobExperienceRepository jobExperienceRepository;
     @Mock private FreeTierService freeTierService;
     @Mock private CoinWalletService coinWalletService;
     @Mock private BillingProperties billingProperties;

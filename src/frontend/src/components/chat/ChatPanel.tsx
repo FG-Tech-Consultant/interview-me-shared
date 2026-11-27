@@ -57,6 +57,11 @@ interface ChatPanelProps {
   onRerankFullChange?: (value: boolean) => void;
   disableCompression?: boolean;
   onDisableCompressionChange?: (value: boolean) => void;
+  /** Spec 057 — Jev input guard (observe) and enforce (block on malicious). */
+  jevGuard?: boolean;
+  onJevGuardChange?: (value: boolean) => void;
+  jevEnforce?: boolean;
+  onJevEnforceChange?: (value: boolean) => void;
   /** Spec 048 — server rejected a message with credits exhausted: offer leave-contact. */
   creditsExhausted?: boolean;
 }
@@ -86,6 +91,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onRerankFullChange,
   disableCompression = false,
   onDisableCompressionChange,
+  jevGuard = false,
+  onJevGuardChange,
+  jevEnforce = false,
+  onJevEnforceChange,
   creditsExhausted = false,
 }) => {
   const toggleGuardrail = (key: string, enabled: boolean) => {
@@ -250,6 +259,41 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 />
               }
               label={t('testMode.compression', { defaultValue: 'Compression' })}
+            />
+          </Tooltip>
+          {/* Spec 057 — Jev input guard. Observe records the verdict in the trace; enforce
+              replaces the answer by the scope refusal when Jev says block. Without
+              INTERVIEWME_JEV_* configured the verdict is "unavailable" and nothing changes. */}
+          <Tooltip title={t('testMode.jevGuardHint', { defaultValue: 'Jev checks the message before retrieval and the LLM reply before it is shown. Verdicts show in the trace; the answer is not changed.' })}>
+            <FormControlLabel
+              sx={{ m: 0, '& .MuiFormControlLabel-label': { fontSize: '0.72rem' } }}
+              control={
+                <Checkbox
+                  size="small"
+                  checked={jevGuard}
+                  onChange={(e) => onJevGuardChange?.(e.target.checked)}
+                  data-testid="rag-guard-jev"
+                  sx={{ p: 0.25 }}
+                />
+              }
+              label={t('testMode.jevGuard', { defaultValue: 'Jev guard (observe)' })}
+            />
+          </Tooltip>
+          <Tooltip title={t('testMode.jevEnforceHint', { defaultValue: 'Block on input skips the LLM; block on output replaces the reply. Flag and unavailable never block.' })}>
+            <FormControlLabel
+              sx={{ m: 0, '& .MuiFormControlLabel-label': { fontSize: '0.72rem' } }}
+              disabled={!jevGuard}
+              control={
+                <Checkbox
+                  size="small"
+                  checked={jevGuard && jevEnforce}
+                  disabled={!jevGuard}
+                  onChange={(e) => onJevEnforceChange?.(e.target.checked)}
+                  data-testid="rag-guard-jev-enforce"
+                  sx={{ p: 0.25 }}
+                />
+              }
+              label={t('testMode.jevEnforce', { defaultValue: 'Jev enforce (block)' })}
             />
           </Tooltip>
         </Box>

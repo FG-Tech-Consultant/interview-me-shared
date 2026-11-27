@@ -1,6 +1,7 @@
 package com.interviewme.contract.support;
 
 import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.kit.LlmUsageEventRecorder;
 import com.interviewme.aichat.event.LlmProviderFailureEvent;
 import com.interviewme.aichat.lc4j.byok.ByokModelCache;
 import com.interviewme.aichat.lc4j.fake.FakeChatModel;
@@ -110,7 +111,8 @@ public final class RouterFixtures {
         });
         @SuppressWarnings("unchecked")
         ObjectProvider<MeterRegistry> meters = mock(ObjectProvider.class);
-        LlmUsageTrackingService tracking = new LlmUsageTrackingService(repo, new LlmPricingService(props), meters);
+        LlmUsageTrackingService tracking = new LlmUsageTrackingService(new LlmPricingService(props),
+                new LlmUsageEventRecorder(repo, meters));
 
         List<LlmProviderFailureEvent> failures = new CopyOnWriteArrayList<>();
         UsageTrackingChatModelListener listener = new UsageTrackingChatModelListener(tracking);

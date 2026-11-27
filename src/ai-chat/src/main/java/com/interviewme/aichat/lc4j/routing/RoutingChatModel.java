@@ -7,6 +7,7 @@ import com.interviewme.aichat.lc4j.fake.FakeChatModel;
 import com.interviewme.aichat.lc4j.model.ChatModelRegistry;
 import com.interviewme.aichat.lc4j.model.ChatModelRegistry.ProviderInfo;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
+import com.interviewme.aichat.resilience.LlmResponseGuard;
 import com.interviewme.aichat.testharness.FakeLlmHolder;
 import dev.langchain4j.model.ModelProvider;
 import dev.langchain4j.model.chat.ChatModel;
@@ -36,6 +37,10 @@ import java.util.concurrent.atomic.AtomicLong;
  *       of the provider model (no gate), and failure events are suppressed.</li>
  *   <li><b>Gate</b> — one fair {@link Semaphore} caps in-flight provider calls across the JVM; a
  *       gate timeout is terminal ({@link LlmUnavailableException}, no failover, no event).</li>
+ *   <li><b>Error as content</b> (main v1.93.1) — a provider 2xx whose text is an error
+ *       ({@link LlmResponseGuard}: "API Error: ...", "Not logged in", empty) is thrown as
+ *       {@code LlmErrorResponseException} right after the gated call, so it is a failure like any
+ *       other (category ERROR_IN_BODY, failover, no usage row, degraded reply). The fake is not checked.</li>
  *   <li><b>Failure</b> — {@link Lc4jErrorClassifier} category → {@link LlmProviderFailureEvent}
  *       ({@code terminal} on the last attempt) → next candidate, else
  *       {@link LlmUnavailableException} with the generic user-safe message.</li>
@@ -169,7 +174,11 @@ public class RoutingChatModel implements ChatModel {
                 return fakeModel.chat(request.modelName() != null ? request
                         : request.toBuilder().modelName(effectiveModel).build());
             }
-            return throughGate(model, request);
+            ChatResponse response = throughGate(model, request);
+            // main v1.93.1 — a 2xx can still carry an error ("API Error: ..."); throw so it fails
+            // over / degrades instead of reaching the user (the usage listener skipped the row).
+            LlmResponseGuard.check(response.aiMessage() == null ? null : response.aiMessage().text());
+            return response;
         } catch (LlmUnavailableException e) {
             throw e;
         } catch (RuntimeException e) {
