@@ -1,0 +1,14 @@
+{
+  "title": "AI dashboard",
+  "subtitle": "Cost, answer quality and security of the profile chatbot — with where each number comes from.",
+  "period": "Period",
+  "days": "{{count}} days",
+  "tabs": {
+    "costs": "Costs",
+    "quality": "Quality",
+    "security": "Security"
+  },
+  "help": {
+    "aria": "About: {{title}}"
+  }
+}

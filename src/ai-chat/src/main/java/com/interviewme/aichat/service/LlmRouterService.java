@@ -1,7 +1,5 @@
 package com.interviewme.aichat.service;
 
-import com.interviewme.aichat.byok.ByokLlmClientFactory;
-import com.interviewme.aichat.byok.ByokModelSpec;
 import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmClient;
 import com.interviewme.aichat.client.LlmClientRegistry;
@@ -14,6 +12,7 @@ import com.interviewme.aichat.event.LlmProviderFailureEvent;
 import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.resilience.LlmErrorCategory;
 import com.interviewme.aichat.resilience.LlmErrorClassifier;
+import com.interviewme.aichat.resilience.LlmResponseGuard;
 import com.interviewme.aichat.testharness.FakeLlmClient;
 import com.interviewme.aichat.testharness.FakeLlmHolder;
 import lombok.extern.slf4j.Slf4j;
@@ -37,9 +36,6 @@ public class LlmRouterService {
     private final AiProperties aiProperties;
     private final LlmUsageTrackingService usageTrackingService;
     private final ApplicationEventPublisher eventPublisher;
-
-    /** Spec 053 C-006 — builds the per-call BYOK client from a neutral {@link ByokModelSpec}. */
-    private final ByokLlmClientFactory byokClientFactory = new ByokLlmClientFactory();
 
     /** Spec 048 — monotonic counter driving the weighted round-robin pick. */
     private final AtomicLong lbCounter = new AtomicLong();
@@ -98,6 +94,14 @@ public class LlmRouterService {
                 llmGate.release();
             }
         }
+    }
+
+    /**
+     * @deprecated Use {@link #completeWithRequest(Long, String, List)} instead to capture the full LLM request for audit logging.
+     */
+    @Deprecated
+    public LlmResponse complete(Long tenantId, String systemPrompt, List<LlmChatMessage> history) {
+        return completeWithRequest(tenantId, systemPrompt, history).response();
     }
 
     /**
@@ -268,18 +272,26 @@ public class LlmRouterService {
     }
 
     /**
-     * Spec 053 C-006 — BYOK call. Builds a transient client for {@code spec} (never a
-     * Spring bean, discarded after the call), runs it through the same gate, fake-LLM
-     * decorator and usage tracking as platform calls, and tags the result
-     * {@link LlmSource#BYOK_USER}. The platform proxy is NOT contacted. {@code userId} is
-     * required for usage persistence (BYOK calls without a user can't be billed against
-     * any budget). The model is pinned to {@code spec.model()}.
+     * Sends a chat completion via the supplied {@code byokClient} (built per-call
+     * by the BYOK module) and tags the result with {@link LlmSource#BYOK_USER}.
+     * The platform proxy is NOT contacted. Caller is responsible for resolving
+     * the user's encrypted config and constructing the client.
      */
-    public LlmCompletionResult completeWithByokModel(Long tenantId, Long userId, String requestKind,
-                                                     ByokModelSpec spec,
-                                                     String systemPrompt, List<LlmChatMessage> history) {
-        LlmClient client = byokClientFactory.build(spec);
-        return invokeWrapped(client, tenantId, userId, requestKind, spec.model(), systemPrompt, history, LlmSource.BYOK_USER);
+    public LlmCompletionResult completeWithByokClient(Long tenantId, LlmClient byokClient,
+                                                      String modelOverride,
+                                                      String systemPrompt, List<LlmChatMessage> history) {
+        return completeWithByokClient(tenantId, null, null, byokClient, modelOverride, systemPrompt, history);
+    }
+
+    /**
+     * BYOK variant with audit metadata. {@code userId} is required for usage
+     * persistence (BYOK calls without a user are a defect — they can't be
+     * billed against any budget).
+     */
+    public LlmCompletionResult completeWithByokClient(Long tenantId, Long userId, String requestKind,
+                                                      LlmClient byokClient, String modelOverride,
+                                                      String systemPrompt, List<LlmChatMessage> history) {
+        return invokeWrapped(byokClient, tenantId, userId, requestKind, modelOverride, systemPrompt, history, LlmSource.BYOK_USER);
     }
 
     /**
@@ -360,6 +372,9 @@ public class LlmRouterService {
                     client.getProvider(), effectiveModel);
             } else {
                 response = completeThroughGate(client, request);
+                // Spec 053 — a 2xx can still carry an error ("API Error: ...");
+                // throw so it fails over / degrades instead of reaching the user.
+                LlmResponseGuard.check(response.content());
             }
             long latency = System.currentTimeMillis() - start;
 

@@ -1,8 +1,7 @@
 package com.interviewme.byok.service;
 
-import com.interviewme.aichat.byok.ByokLlmClientFactory;
-import com.interviewme.aichat.byok.ByokModelSpec;
 import com.interviewme.aichat.client.LlmChatMessage;
+import com.interviewme.aichat.client.LlmClient;
 import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.exception.ByokBudgetExceededException;
 import com.interviewme.aichat.service.LlmRouterService;
@@ -23,8 +22,7 @@ import java.util.Optional;
  *
  * <p>Lives in the backend module (not ai-chat) because BYOK persistence
  * is a backend concern. The ai-chat module remains BYOK-agnostic — it
- * just exposes {@link LlmRouterService#completeWithByokModel} (Spec 053 C-006: a neutral
- * {@link ByokModelSpec} instead of a hand-built client).
+ * just exposes {@link LlmRouterService#completeWithByokClient}.
  *
  * <p>Wave 39 — enforces the per-user BYOK monthly token cap before
  * invoking the BYOK provider. Cap check uses {@link UsageQueryService}
@@ -39,6 +37,7 @@ public class ByokAwareLlmRouter {
 
     private final LlmRouterService llmRouter;
     private final UserLlmConfigService configService;
+    private final ByokLlmClientFactory clientFactory;
     private final UsageQueryService usageQueryService;
 
     /**
@@ -77,15 +76,11 @@ public class ByokAwareLlmRouter {
             if (byok.isPresent()) {
                 enforceByokBudget(userId);
                 DecryptedByokConfig cfg = byok.get();
-                ByokModelSpec spec = ByokModelSpec.of(cfg.provider(), cfg.customBaseUrl(),
-                    cfg.model(), cfg.apiKey());
-                // Client construction failures (unknown provider, missing custom base URL)
-                // propagate BEFORE the try, as they always did: they must not mark the
-                // stored config as FAILED.
-                ByokLlmClientFactory.preflight(spec);
+                LlmClient client = clientFactory.build(cfg.provider(), cfg.model(),
+                    cfg.customBaseUrl(), cfg.apiKey());
                 try {
-                    LlmCompletionResult result = llmRouter.completeWithByokModel(
-                        tenantId, userId, requestKind, spec, systemPrompt, history);
+                    LlmCompletionResult result = llmRouter.completeWithByokClient(
+                        tenantId, userId, requestKind, client, cfg.model(), systemPrompt, history);
                     configService.recordTestResult(userId, true, null);
                     return result;
                 } catch (RuntimeException e) {
@@ -123,13 +118,7 @@ public class ByokAwareLlmRouter {
         }
     }
 
-    /**
-     * Maps a BYOK call failure to the UI error code by matching the exception's and its
-     * direct cause's message text — exactly the pre-053 rule (Spec 053 C-006 keeps it; a
-     * 400, for instance, stays {@code PROVIDER_UNREACHABLE}). Package-private static only
-     * so the characterization test can pin it.
-     */
-    static String mapErrorCode(Throwable e) {
+    private String mapErrorCode(Throwable e) {
         String msg = e.getMessage() == null ? "" : e.getMessage();
         Throwable cause = e.getCause();
         String causeMsg = cause == null || cause.getMessage() == null ? "" : cause.getMessage();

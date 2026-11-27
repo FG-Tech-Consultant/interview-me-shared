@@ -1,6 +1,5 @@
 package com.interviewme.audit;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.interviewme.model.Tenant;
 import com.interviewme.repository.TenantRepository;
@@ -32,7 +31,6 @@ import java.util.concurrent.TimeUnit;
  *   <li>AC-13 — async failure does not propagate (resilience)</li>
  * </ul>
  */
-@Tag("docker")
 class Oauth2AuditLogIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private Oauth2AuditLogService auditLogService;

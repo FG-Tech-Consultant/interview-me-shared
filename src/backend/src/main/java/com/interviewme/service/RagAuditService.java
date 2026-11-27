@@ -7,6 +7,7 @@ import com.interviewme.aichat.dto.RagTraceDto;
 import com.interviewme.aichat.model.RagAuditRecord;
 import com.interviewme.aichat.repository.RagAuditRepository;
 import com.interviewme.aichat.service.RagTrace;
+import com.interviewme.aichat.eval.JudgeClient;
 import com.interviewme.aichat.eval.RagasScores;
 import com.interviewme.aichat.service.RagasEvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class RagAuditService {
     private final RagAuditRepository repository;
     private final RagasEvaluationService ragasService;
     private final AiProperties aiProperties;
+    private final JudgeClient judgeClient;
 
     /** Immutable bundle of the linkage + timing the caller measured. */
     public record AuditContext(
@@ -72,8 +74,12 @@ public class RagAuditService {
             return;
         }
         try {
-            RagasScores scores = ragasService.evaluate(
-                ctx.tenantId(), ctx.question(), ctx.retrievedContext(), ctx.answer());
+            // Spec 058 — cross-family judge: the model that wrote the answer does not grade it.
+            RagTraceDto.LlmMeta llm = trace.toDto().llm();
+            String generator = llm != null ? llm.provider() : null;
+            RagasScores scores = judgeClient.withProvider(judgeClient.crossFamilyJudge(generator),
+                () -> ragasService.evaluate(
+                    ctx.tenantId(), ctx.question(), ctx.retrievedContext(), ctx.answer()));
             updateQuality(id, scores);
         } catch (Exception e) {
             log.warn("RAG audit RAGAS scoring failed auditId={}: {}", id, e.getMessage());
@@ -137,6 +143,11 @@ public class RagAuditService {
      * stored as NULL so AVG() ignores it; coercing it to 0.0 would be indistinguishable
      * from a real quality collapse.
      */
+    /** Spec 058 — writes scores produced by the historical re-judge (same rules as online). */
+    public void applyScores(Long id, RagasScores scores) {
+        updateQuality(id, scores);
+    }
+
     private void updateQuality(Long id, RagasScores scores) {
         if (!scores.hasAnyScore() && scores.claimsTotal() == null) {
             return; // nothing measured — skip the write entirely
@@ -167,7 +178,7 @@ public class RagAuditService {
         List<RagAuditStats.PromptStat> perPromptHash = new ArrayList<>();
         for (RagAuditRepository.PromptStatsRow r : repository.aggregateByPromptHash(tenantId, from, to)) {
             perPromptHash.add(new RagAuditStats.PromptStat(
-                r.getPromptHash(), r.getMsgCount(), r.getFirstSeen(), r.getLastSeen(),
+                r.getPromptHash(), r.getMsgCount(), utc(r.getFirstSeen()), utc(r.getLastSeen()),
                 r.getAvgLatencyMs(), r.getAvgTotalTokens(), r.getAvgTotalCost(),
                 r.getAvgFaithfulness(), r.getAvgRelevance(), r.getAvgGroundedness()));
         }
@@ -182,6 +193,10 @@ public class RagAuditService {
         m.put("history", b.history());
         m.put("user", b.user());
         return m;
+    }
+
+    private static OffsetDateTime utc(java.time.Instant i) {
+        return i == null ? null : i.atOffset(java.time.ZoneOffset.UTC);
     }
 
     /** RAGAS returns -1.0 sentinels for missing scores; keep only valid [0,1]. */

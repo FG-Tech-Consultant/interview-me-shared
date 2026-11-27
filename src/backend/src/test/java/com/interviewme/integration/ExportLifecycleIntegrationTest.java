@@ -1,6 +1,5 @@
 package com.interviewme.integration;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.common.util.TenantContext;
 import com.interviewme.exports.model.ExportHistory;
 import com.interviewme.exports.model.ExportStatus;
@@ -21,7 +20,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@Tag("docker")
 class ExportLifecycleIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private TenantRepository tenantRepository;

@@ -2,8 +2,6 @@
 
 > **AI agents — start here:** the harness routing hub is [`../docs/ai/README.md`](../docs/ai/README.md) (task routing + [golden examples](../docs/ai/golden-examples.md)); verified build/test/lint commands are in [`../docs/ai/verified-commands.md`](../docs/ai/verified-commands.md). This file remains the canonical home for the `src/` build/deploy/migration rules below.
 
-> **Three-branch repo (Spec 053):** `main` (manual reference), `impl/langchain4j`, `impl/spring-ai` must stay functionally identical. Before touching AI plumbing, shared seams, migrations or `contract/` tests, read **Branch model & replication** in [`../CLAUDE.md`](../CLAUDE.md#branch-model--replication) / [`../AGENTS.md`](../AGENTS.md#branch-model--replication).
-
 ## Environments (Docker Compose)
 
 - **PROD:** `docker-compose.yml` (root) — Production environment. Only update after everything is implemented and tested.
@@ -17,6 +15,7 @@
 - Run: `./gradlew :sboot:bootRun`
 - The `sboot` module is the Spring Boot bootstrap (Application, configs, resources)
 - The `backend` module is a plain library (domain logic, controllers, services)
+- Docker image: `bash buildImage.sh X.Y.Z` (sudo fallback on the app VPS; tags `:latest`). PROD compose: `sudo docker compose -p interview-me-prj up -d app`.
 - NEVER use `mvn` or `mvnw` commands
 
 ## Versioning (SEMVER) - IMPORTANT
@@ -301,6 +300,10 @@ touch "sboot/src/main/resources/db/changelog/${TIMESTAMP}-your-description.xml"
 - Rename column: `<renameColumn tableName="..." oldColumnName="..." newColumnName="..."/>`
 
 **See:** `.specify/memory/constitution.md` Principle 10 for full details
+
+## Public chat guardrails — eval before rule
+
+`sboot/src/main/resources/rag-instructions.json` + `ChatService.buildSystemPrompt` are the recruiter-chat prompt. Changing them is gated by the Spec 052 harness on DEV (`specs/052-hypothetical-guardrail-eval/run.py`, `experimentalGuardrail`, replay from `visitor_chat_log.llm_request`). Ship as a gated block rendered after the CONTEXT, with a unit test and new cases in `test-set.json`. Over-blocking legitimate fit questions is the more expensive failure. Full playbook: `../docs/ai/guardrail-eval-playbook.md`.
 
 ## 🚨 PROD safety rule
 

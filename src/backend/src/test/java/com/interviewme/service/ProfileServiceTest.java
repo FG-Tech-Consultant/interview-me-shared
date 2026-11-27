@@ -1,6 +1,5 @@
 package com.interviewme.service;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.common.exception.DuplicateProfileException;
 import com.interviewme.common.exception.ProfileNotFoundException;
 import com.interviewme.dto.profile.CreateProfileRequest;
@@ -19,7 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 
-@Tag("docker")
 class ProfileServiceTest extends AbstractIntegrationTest {
 
     @Autowired

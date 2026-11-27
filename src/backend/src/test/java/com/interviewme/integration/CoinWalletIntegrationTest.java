@@ -1,6 +1,5 @@
 package com.interviewme.integration;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.billing.exception.InsufficientBalanceException;
 import com.interviewme.billing.model.CoinTransaction;
 import com.interviewme.billing.model.CoinWallet;
@@ -16,7 +15,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Tag("docker")
 class CoinWalletIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private CoinWalletService coinWalletService;

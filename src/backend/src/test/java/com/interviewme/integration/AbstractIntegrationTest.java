@@ -1,6 +1,5 @@
 package com.interviewme.integration;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.common.dto.ai.LlmClient;
 import com.interviewme.common.dto.ai.LlmResponse;
 import com.interviewme.common.util.TenantContext;
@@ -48,13 +47,12 @@ import java.util.concurrent.ThreadPoolExecutor;
 
 @SpringBootTest(classes = AbstractIntegrationTest.TestApplication.class)
 @ActiveProfiles("integration")
-@Tag("docker")
 public abstract class AbstractIntegrationTest {
 
     static final PostgreSQLContainer<?> postgres;
 
     static {
-        postgres = new PostgreSQLContainer<>("pgvector/pgvector:0.8.6-pg18-bookworm") // exact tag (same image ID as :pg18), never floating
+        postgres = new PostgreSQLContainer<>("pgvector/pgvector:pg18")
                 .withDatabaseName("interviewme_test")
                 .withUsername("test")
                 .withPassword("test")

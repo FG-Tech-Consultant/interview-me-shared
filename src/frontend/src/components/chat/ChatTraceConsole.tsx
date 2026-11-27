@@ -11,7 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import type { RagDocRef, RagTrace } from '../../types/chat';
+import type { GuardVerdictValue, RagDocRef, RagTrace } from '../../types/chat';
 
 interface Props {
   trace: RagTrace;
@@ -70,6 +70,10 @@ const DocList: React.FC<{ docs: RagDocRef[] | null | undefined; showScores?: boo
   );
 };
 
+/** Spec 057 — chip colour per guard verdict. */
+const verdictColor = (v: GuardVerdictValue): 'success' | 'warning' | 'error' | 'default' =>
+  v === 'allow' ? 'success' : v === 'flag' ? 'warning' : v === 'block' ? 'error' : 'default';
+
 const fmtUsd = (v: number | null | undefined): string =>
   v == null ? '—' : `$${v < 0.01 ? v.toFixed(6) : v.toFixed(4)}`;
 
@@ -103,6 +107,63 @@ export const ChatTraceConsole: React.FC<Props> = ({ trace }) => {
         ))}
       </Box>
       <Divider />
+
+      {/* Spec 057/059 — Jev guard verdicts (test mode, only when the guard ran): input, then output. */}
+      {(['jev', 'jevOutput'] as const).map((key) => {
+        const g = trace.guard?.[key];
+        if (!g) return null;
+        const signals = Object.entries(g.signals ?? {}).sort((a, b) => b[1] - a[1]);
+        return (
+          <React.Fragment key={key}>
+            <Box
+              data-testid={key === 'jev' ? 'rag-trace-guard-jev' : 'rag-trace-guard-jev-output'}
+              sx={{ px: 1, py: 0.5, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}
+            >
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                {key === 'jev' ? tr('guard.jev', 'Jev guard') : tr('guard.jevOutput', 'Jev output guard')}
+              </Typography>
+              <Chip
+                size="small"
+                color={verdictColor(g.verdict)}
+                label={tr(`guard.verdicts.${g.verdict}`, g.verdict)}
+                sx={{ height: 18, fontSize: '0.62rem' }}
+              />
+              <Typography variant="caption" sx={mono}>
+                {tr('guard.score', 'score')}={g.score == null ? '—' : g.score.toFixed(3)}
+              </Typography>
+              {g.label && <Typography variant="caption" sx={mono}>{g.label}</Typography>}
+              <Typography variant="caption" sx={mono}>{g.latencyMs ?? 0}ms</Typography>
+              {g.model && <Typography variant="caption" color="text.secondary" sx={mono}>{g.model}</Typography>}
+              <Chip
+                size="small"
+                variant={g.enforced ? 'filled' : 'outlined'}
+                color={g.enforced ? 'error' : 'default'}
+                label={g.enforced ? tr('guard.enforced', 'enforced (answer replaced)') : tr('guard.notEnforced', 'not enforced')}
+                sx={{ height: 18, fontSize: '0.62rem' }}
+              />
+              {g.reason && (
+                <Typography variant="caption" color="text.secondary" sx={mono}>({g.reason})</Typography>
+              )}
+            </Box>
+            {signals.length > 0 && (
+              <Box sx={{ px: 1, pb: 0.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}
+                data-testid={key === 'jev' ? 'rag-trace-guard-jev-signals' : 'rag-trace-guard-jev-output-signals'}>
+                <Typography variant="caption" color="text.secondary">{tr('guard.signals', 'questions')}:</Typography>
+                {signals.map(([q, p]) => (
+                  <Typography key={q} variant="caption"
+                    sx={{ ...mono, fontWeight: p >= 0.7 ? 700 : 400, color: p >= 0.7 ? 'error.main' : p >= 0.35 ? 'warning.main' : 'text.secondary' }}>
+                    {q}={p.toFixed(2)}
+                  </Typography>
+                ))}
+                {(g.reasons ?? []).length > 0 && (
+                  <Typography variant="caption" color="text.secondary" sx={mono}>→ {(g.reasons ?? []).join(', ')}</Typography>
+                )}
+              </Box>
+            )}
+            <Divider />
+          </React.Fragment>
+        );
+      })}
 
       <TraceSection id="multiquery" title={tr('sections.multiQuery', 'Multi-query')} count={trace.multiQueryVariants?.length}>
         {trace.multiQueryVariants && trace.multiQueryVariants.length > 0 ? (

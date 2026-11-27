@@ -25,6 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -126,6 +127,36 @@ class LlmRouterServiceRoutingTest {
         assertThat(published.get(0).terminal()).isFalse();
         assertThat(published.get(1).category()).isEqualTo(LlmErrorCategory.TIMEOUT);
         assertThat(published.get(1).terminal()).isTrue();
+    }
+
+    @Test
+    void errorAsContent_isTreatedAsFailure_failsOverAndNeverReachesCaller() {
+        // Spec 053 — claude-proxy relays a failed CLI run as HTTP 200 content.
+        when(primary.complete(any())).thenReturn(new LlmResponse(
+            "API Error: Sonnet 5.5's safeguards flagged this message. Request ID: req_x",
+            0, 0, 0, "primary", "m1", 100));
+        when(secondary.complete(any())).thenReturn(OK);
+
+        LlmCompletionResult result = router().completeWithRequest(
+            1L, "sys", List.of(new LlmChatMessage("user", "q")));
+
+        assertThat(result.response().content()).isEqualTo("ok");
+        ArgumentCaptor<LlmProviderFailureEvent> captor = ArgumentCaptor.forClass(LlmProviderFailureEvent.class);
+        verify(events, times(1)).publishEvent(captor.capture());
+        assertThat(captor.getValue().category()).isEqualTo(LlmErrorCategory.ERROR_IN_BODY);
+    }
+
+    @Test
+    void errorAsContent_withoutFailover_throwsFriendlyError() {
+        aiProperties.getRouting().setFailoverEnabled(false);
+        when(primary.complete(any())).thenReturn(new LlmResponse(
+            "API Error: 500 internal", 0, 0, 0, "primary", "m1", 100));
+
+        assertThatThrownBy(() -> router().completeWithRequest(
+            1L, "sys", List.of(new LlmChatMessage("user", "q"))))
+            .isInstanceOf(LlmUnavailableException.class)
+            .hasMessage("AI service temporarily unavailable");
+        verify(usageTrackingService, never()).track(any(), any(), any(), any(), any(), any(), any(), anyLong());
     }
 
     @Test

@@ -68,6 +68,17 @@ Marco Civil mapping, art. 33 mechanism, and the claude-proxy → API-key migrati
 
 **Picks ordered by leverage. Each entry has spec/plan/tasks ready under `specs/` unless noted.**
 
+### Spec 055 — Guard classifier in the Playground (Prompt Guard 2 + LAYA) — `specs/055-laya-guard-classifier/`
+
+Status: spec/plan/tasks ready, **no code**. Recommendation and resume point are in the spec
+("Recommendation" + "Where we are").
+- **Phase 0 first, own PATCH:** test-mode fields (`debug`, `disabledGuardrails`,
+  `experimentalGuardrail`, `ragStrategy`) honoured only with the profile owner's/admin JWT.
+  Today any anonymous visitor can switch guardrails off (playbook §6).
+- Then: CPU sidecar on DEV (Prompt Guard 2 for input, LAYA for output), observer-only verdicts in
+  `ChatTraceConsole`, dataset + benchmark (holdout ~1 500 benign + ~865 attacks per language),
+  LoRA fine-tune of LAYA off-host.
+
 ### Wave 31 — Job creation wizard (frontend) — `specs/023-job-wizard-and-salary/`
 
 **Status:** backend in PROD (SalaryService + endpoint + 18 tests). **Frontend pending.**
@@ -260,6 +271,7 @@ These can fold into ongoing waves opportunistically:
 - Tenant isolation seed fixtures so 7 currently-skipped E2E tests in `oauth/public-api-tenant-isolation.api.spec.ts` go green
 - `/credits` or `/licenses` page with GeoNames CC BY 4.0 attribution (footer mount removed in Wave 30.2 per user request — license still needs a permanent home)
 - **Branding customization — dual-color + live mock preview** (idea: 2026-05-07): allow companies to configure both a `primary` and a `secondary` brand color (or accept a single `primary` and let the customizer dialog show how the page renders WITH brand vs. WITHOUT brand side-by-side). Today branding is single-color and the customizer mock only renders the "with brand" state — admins can't preview the default Interview Me look (green-success palette) anymore once they set a brandColor. Touches: `CustomBrandingDialog`, `BrandedThemeProvider`, mock preview components.
+- **Codex rows: real usage from `usage.codex_usage`** (found 2026-11-09 by the ai-ledger session, ai-ledger spec 007): codex-proxy ignores the request `model` (runs its systemd drop-in model, `gpt-6.1-sol/medium` since 10-21) and used to return usage 0, so every Codex row in `llm_usage_event` has input = chars/4, output = 0 and the label `gpt-5.5`. The proxy now returns `usage.codex_usage {model, input_tokens, cached_input_tokens, cache_write_input_tokens, output_tokens, reasoning_output_tokens}` (standard `prompt_tokens`/`completion_tokens` stay 0 on purpose). Next touch of `OpenAiCompatibleLlmClient`: read `codex_usage`, record its `model` instead of the label, send `cacheRead = cached_input_tokens`, and skip the `OpenAiUsage.isImplausible` guard for those numbers (a real RAGAS call measured 16,146 input vs 800 estimated, so the >10x rule would discard the real value). Needs the cache-split column from `docs/ai/port-ledger.md` first, or the cost comes out ~5x too high.
 - **JobFitTestDialog — LinkedIn-URL fit path** (idea: 2026-05-07): add a 4th option in the anonymous-fit dialog where the visitor pastes a LinkedIn profile URL and we evaluate fit against the job using public LinkedIn data. Backend would need a LinkedIn ingestion adapter (public-profile scrape OR signed-out OAuth fetch) + a privacy gate. UX touch: `JobFitTestDialog` choose-anonymous view — slot a "Avaliar pelo meu LinkedIn" tile next to the existing 3 options.
 
 ---

@@ -94,10 +94,8 @@ public class SkillExtractionService {
         String truncated = text.length() > 4000 ? text.substring(0, 4000) : text;
 
         try {
-            // Spec 053 C-006 — same call as the removed deprecated complete(..): no request
-            // kind (usage rows stay UNSPECIFIED, as before).
-            var response = llmRouterService.completeWithRequest(tenantId, SYSTEM_PROMPT,
-                    List.of(new LlmChatMessage("user", truncated))).response();
+            var response = llmRouterService.complete(tenantId, SYSTEM_PROMPT,
+                    List.of(new LlmChatMessage("user", truncated)));
 
             String content = response.content();
             log.debug("LLM extraction raw response: {}", content);

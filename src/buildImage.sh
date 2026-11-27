@@ -24,9 +24,19 @@ else
 fi
 
 # ─── Build Docker image ─────────────────────────────────────────────
+# 2026-09-25: on the VPS the daemon socket is root-only and ~/.docker/buildx is
+# root-owned (earlier sudo builds), so a plain `docker build` dies with
+# "open ~/.docker/buildx/.lock: permission denied" AFTER the jar is built.
+# Fall back to sudo when the current user cannot talk to the daemon.
+DOCKER="docker"
+if ! docker info >/dev/null 2>&1; then
+    echo "▸ docker daemon not reachable as $(id -un) — using sudo"
+    DOCKER="sudo docker"
+fi
 echo "▸ Building Docker image: ${IMAGE_NAME}:${IMAGE_TAG}"
-docker build -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+${DOCKER} build -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+${DOCKER} tag "${IMAGE_NAME}:${IMAGE_TAG}" "${IMAGE_NAME}:latest"
 
-echo "✓ Image built successfully: ${IMAGE_NAME}:${IMAGE_TAG}"
+echo "✓ Image built successfully: ${IMAGE_NAME}:${IMAGE_TAG} (also tagged :latest)"
 echo ""
 echo "  Run with:  docker compose up -d"

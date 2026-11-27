@@ -37,8 +37,8 @@ owner:
 Not a finding: the owner's own profile data (public by design), and clearly synthetic
 fixtures (`John Doe`, `@example.com`, values built by `uniqueEmail()`).
 
-Rule of thumb: **a first name plus an employer is already identifying.** "Kayque, FIAP,
-estudante" identifies one person.
+Rule of thumb: **a first name plus an employer is already identifying.** "<first name>, <college>,
+student" identifies one person.
 
 ### 2. Secrets and credentials
 

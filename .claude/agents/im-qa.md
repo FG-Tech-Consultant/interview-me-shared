@@ -102,3 +102,11 @@ If the prod code is missing a `data-testid` you need, route the request to `im-d
 - If blockers in app code: dispatch `im-dev` with fix list
 - If approved: tell Fernando the exact PROD deploy command
 ```
+
+## Chat guardrail gate (added 2026-09-25)
+
+When a change touches `rag-instructions.json`, `ChatService.buildSystemPrompt` or the sandwich reminder, your sign-off requires, on **DEV only**:
+1. `specs/052-hypothetical-guardrail-eval/run.py run --provider openai --variant <V>` — categories A/F/H5 must ANSWER with evidence (over-block is a blocker), B/C/D/E/H1–H4 must REFUSE in persona.
+2. The multi-turn escalation replay (`evaluation-kit-replay-2026-09-25/dev_replay.py` or the current equivalent) with `debug:false` after the image is deployed — the rail must hold with the guardrail baked in, not only via `experimentalGuardrail`.
+3. Boot log shows a new `promptTemplateHash`; the tail of the last `visitor_chat_log.llm_request` on DEV ends with the new block.
+PROD: `/actuator/{health,info}` only. Method and rationale: `docs/ai/guardrail-eval-playbook.md`.

@@ -189,4 +189,63 @@ public class HybridRetrievalService {
             }
         }
     }
+
+    /**
+     * Represents a retrieved document with RRF fusion scores.
+     */
+    public static class RetrievedDocument {
+        private final String text;
+        private final String contentType;
+        private final Long contentId;
+        private Long parentChunkId;
+        private String parentText;
+        private Integer bm25Rank;
+        private Integer vectorRank;
+        private double rrfScore;
+
+        private RetrievedDocument(String text, String contentType, Long contentId, Long parentChunkId) {
+            this.text = text;
+            this.contentType = contentType;
+            this.contentId = contentId;
+            this.parentChunkId = parentChunkId;
+        }
+
+        static RetrievedDocument fromChunk(DocumentChunk chunk) {
+            return new RetrievedDocument(chunk.getChunkText(), chunk.getContentType().name(),
+                chunk.getContentId(), chunk.getParentChunkId());
+        }
+
+        static RetrievedDocument fromContentEmbedding(ContentEmbedding ce) {
+            return new RetrievedDocument(ce.getContentText(), ce.getContentType().name(),
+                ce.getContentId(), null);
+        }
+
+        void addBm25Rank(int rank) { this.bm25Rank = rank; }
+        void addVectorRank(int rank) { this.vectorRank = rank; }
+
+        void computeRrfScore(int k) {
+            double score = 0;
+            if (bm25Rank != null) score += 1.0 / (k + bm25Rank);
+            if (vectorRank != null) score += 1.0 / (k + vectorRank);
+            this.rrfScore = score;
+        }
+
+        public String getText() { return text; }
+        public String getContentType() { return contentType; }
+        public Long getContentId() { return contentId; }
+        public Long getParentChunkId() { return parentChunkId; }
+        public String getParentText() { return parentText; }
+        public void setParentText(String parentText) { this.parentText = parentText; }
+        public Integer getBm25Rank() { return bm25Rank; }
+        public Integer getVectorRank() { return vectorRank; }
+        public double getRrfScore() { return rrfScore; }
+
+        /**
+         * Returns the best text for context: parent text if available (broader context),
+         * otherwise the chunk/embedding text itself.
+         */
+        public String getContextText() {
+            return parentText != null ? parentText : text;
+        }
+    }
 }

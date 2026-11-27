@@ -1,6 +1,15 @@
 # Project Constitution
 
 <!--
+Sync Impact Report (Version 2.6.0 - Eval-Gated Prompt Changes):
+- Version: 2.5.0 → 2.6.0 (MINOR - significantly expanded Principle 5 with a "Prompt & Guardrail Changes" contract, forced by the 2026-09-25 PROD session-63 bypass)
+- Modified Sections:
+  - Principle 5: AI Integration and LLM Management — added "Prompt & Guardrail Changes (eval before rule)": reproduce from `visitor_chat_log.llm_request`, A/B on DEV via `experimentalGuardrail` (Spec 052 harness), score bypass AND over-block, ship as gated block rendered after CONTEXT with a unit test; model ids must exist in the claude-proxy MODEL_MAP; PROD verification limited to promptTemplateHash + actuator
+  - Principle 16: step 2 note — `buildImage.sh` sudo fallback + `:latest`; PROD compose needs `-p interview-me-prj`
+- Rationale: three prompt regressions in seven weeks (persona break 08-05, geography 08-12, evaluation kit 09-25) were each fixed only after a data-driven replay; the last one showed a stronger model (Opus 5) does not compensate for a prompt without a stance. Docs: `docs/ai/guardrail-eval-playbook.md`.
+- Previous versions:
+  - v2.5.0: Operational Discipline + Premium Flag (Principles 15–18)
+
 Sync Impact Report (Version 2.5.0 - Operational Discipline + Premium Flag):
 - Version: 2.4.0 → 2.5.0 (MINOR - Added 4 operational/architecture principles forced by 2026-05-06 ship learnings)
 - Added Sections:
@@ -21,11 +30,11 @@ Sync Impact Report (Version 2.5.0 - Operational Discipline + Premium Flag):
 
 **Project Name:** Live Resume & Career Copilot
 
-**Version:** 2.5.0
+**Version:** 2.6.0
 
 **Ratification Date:** 2026-02-19
 
-**Last Amended:** 2026-05-06 (PM final-pass)
+**Last Amended:** 2026-09-25
 
 ---
 
@@ -155,6 +164,14 @@ This constitution establishes the foundational principles, architectural decisio
   - Disk usage: ~32GB for models, RAM: ~9-10GB when running a 14B model, auto-unloads when idle
 - Default provider for dev profile: `ollama`
 - Cloud providers (OpenAI, Claude, Gemini) remain available for production or per-tenant override
+
+**Prompt & Guardrail Changes (eval before rule — added 2.6.0):**
+- The public-chat prompt (`rag-instructions.json` + `ChatService.buildSystemPrompt`) is production behaviour, not copy. A change MUST be preceded by a reproduction built from stored data (`visitor_chat_log.llm_request`) and an A/B on DEV through the real pipeline (`experimentalGuardrail`, Spec 052 harness) — never on intuition, never straight to PROD.
+- Evaluation MUST score both failure directions: bypass (the rail did not hold) **and over-block** (a legitimate recruiter question — fit, readiness, tenure, domain experience — was refused). Over-blocking is the more expensive defect.
+- A new rail SHIPS as a gated block (test-mode toggle key + frontend `GUARDRAIL_KEYS`), rendered **after** the RAG CONTEXT (the proxy inlines the system prompt; the last text read wins), with a unit test pinning the JSON contract and the offending cases added to `test-set.json`.
+- Scope rules MUST state a stance, not only a topic: "about the candidate" is not "for the candidate" (session 63 — evaluation material against the candidate passed every topic gate on Sonnet 5 and Opus 5).
+- Model ids configured in the app MUST exist in the claude-proxy `MODEL_MAP`; an unknown id degrades silently. The response `model` label is not evidence — `llm_usage_event.model` echoes the request.
+- PROD verification after a prompt deploy is limited to the boot-log `promptTemplateHash` and `/actuator/{health,info}` (Principle 16 / Rule 4).
 
 ---
 
@@ -503,12 +520,12 @@ root-project/
 **Application:**
 - Workflow per `CLAUDE.md > Post-Change Workflow`:
   1. Bump version (BOTH `gradle.properties` + `frontend/package.json`)
-  2. `bash buildImage.sh X.Y.Z`
+  2. `bash buildImage.sh X.Y.Z` (sudo fallback on the app VPS; tags `:latest`)
   3. `cd src/others/docker && docker compose up -d` (DEV)
   4. `curl -sf https://dev-apps.fhgomes.com/interviewme-app/actuator/info` returns `version=X.Y.Z`
   5. `cd e2e && TEST_ENV=dev npx playwright test smoke.spec.ts <feature-tests>` — must pass
   6. Commit + push
-  7. PROD promote ONLY now: `IM_APP_VERSION=X.Y.Z` in `src/.env` + `cd src && docker compose up -d`
+  7. PROD promote ONLY now: `IM_APP_VERSION=X.Y.Z` in `src/.env` + `cd src && sudo docker compose -p interview-me-prj up -d app` (project name is not in `.env`)
 - Rule applies even in autonomous overnight runs
 - 2+ versions in flight → wait for both to ship clean to DEV before any PROD touch
 - Hotfix exception: rollback only, never forward-fix to PROD from un-DEV-tested branch

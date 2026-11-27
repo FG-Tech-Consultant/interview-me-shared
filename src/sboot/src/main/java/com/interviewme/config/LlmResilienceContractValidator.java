@@ -73,11 +73,7 @@ public class LlmResilienceContractValidator implements ApplicationListener<Conte
      */
     static final Set<String> LLM_TYPES = Set.of(
             "LlmRouterService",
-            "ByokAwareLlmRouter",
-            // Spec 053 C-009 — the profile-chat engine seam. ChatService reaches the LLM
-            // only through it, and on the framework branches the engine may hold a
-            // framework model instead of a router reference.
-            "ProfileChatEngine"
+            "ByokAwareLlmRouter"
     );
 
     /** Defaults documented in javadoc; overridable via application.yml. */
@@ -192,7 +188,7 @@ public class LlmResilienceContractValidator implements ApplicationListener<Conte
 
         // Check this bean's own type.
         Class<?> type = safeGetType(beanFactory, beanName);
-        if (type != null && isLlmType(type)) {
+        if (type != null && LLM_TYPES.contains(type.getSimpleName())) {
             return true;
         }
 
@@ -208,25 +204,6 @@ public class LlmResilienceContractValidator implements ApplicationListener<Conte
         for (String dep : deps) {
             if (reaches(beanFactory, dep, depth + 1, visited)) {
                 return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Matches the bean's own simple name, or (Spec 053 C-009) the simple name of any
-     * interface it implements — {@code ProfileChatEngine} is an interface whose bean
-     * class differs per branch ({@code ManualProfileChatEngine}, ...).
-     */
-    static boolean isLlmType(Class<?> type) {
-        if (LLM_TYPES.contains(type.getSimpleName())) {
-            return true;
-        }
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Class<?> iface : c.getInterfaces()) {
-                if (LLM_TYPES.contains(iface.getSimpleName())) {
-                    return true;
-                }
             }
         }
         return false;

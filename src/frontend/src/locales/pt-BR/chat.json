@@ -72,7 +72,11 @@
     "rerankFull": "Rerank: modelo da resposta",
     "rerankFullHint": "O rerank roda num modelo local rápido por padrão. Marque para rodá-lo no modelo da resposta (mais lento, comparar qualidade).",
     "compression": "Compressão",
-    "compressionHint": "A compressão contextual é um passo LLM que pode recusar/destruir o contexto (ex: conteúdo injetado). Desmarque para enviar o contexto cru direto ao LLM da resposta."
+    "compressionHint": "A compressão contextual é um passo LLM que pode recusar/destruir o contexto (ex: conteúdo injetado). Desmarque para enviar o contexto cru direto ao LLM da resposta.",
+    "jevGuard": "Guarda Jev (observar)",
+    "jevGuardHint": "O Jev checa a mensagem antes da busca (8 perguntas de sim/não) e a resposta do LLM antes de ser mostrada (5 perguntas). Vereditos e probabilidades por pergunta aparecem no trace; a resposta não muda.",
+    "jevEnforce": "Jev bloquear",
+    "jevEnforceHint": "Bloqueio na entrada: pula a busca e o LLM e responde com a recusa de escopo. Bloqueio na saída: troca a resposta do LLM pela recusa de escopo. \"Sinalizar\" e \"indisponível\" nunca bloqueiam."
   },
   "visitor": {
     "title": "Apresente-se",
@@ -112,7 +116,21 @@
       "llm": "Resposta do LLM"
     },
     "compressionBefore": "Entrada → LLM de compressão (contexto recuperado bruto)",
-    "compressionAfter": "Saída ← LLM de compressão (→ enviada como contexto para o LLM da resposta)"
+    "compressionAfter": "Saída ← LLM de compressão (→ enviada como contexto para o LLM da resposta)",
+    "guard": {
+      "jev": "Guarda Jev",
+      "score": "score",
+      "enforced": "aplicado (resposta trocada)",
+      "notEnforced": "não aplicado",
+      "jevOutput": "Jev guarda de saída",
+      "signals": "perguntas",
+      "verdicts": {
+        "allow": "permitir",
+        "flag": "sinalizar",
+        "block": "bloquear",
+        "unavailable": "indisponível"
+      }
+    }
   },
   "timeline": {
     "title": "Pipeline ao vivo",
@@ -128,7 +146,9 @@
       "graph": "enriquecimento por grafo",
       "compression": "compressão contextual",
       "llmAnswer": "resposta do LLM",
-      "embedding": "embedding da query"
+      "embedding": "embedding da query",
+      "guardInput": "guarda de entrada",
+      "guardOutput": "guarda de saída"
     }
   },
   "contactForm": {

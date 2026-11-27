@@ -1,7 +1,8 @@
 package com.interviewme.byok.service;
 
-import com.interviewme.aichat.byok.ByokConnectionProbe;
-import com.interviewme.aichat.byok.ByokModelSpec;
+import com.interviewme.aichat.client.LlmChatMessage;
+import com.interviewme.aichat.client.LlmClient;
+import com.interviewme.aichat.client.LlmRequest;
 import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.byok.dto.MaskedByokConfigResponse;
 import com.interviewme.byok.dto.SaveByokRequest;
@@ -38,15 +39,15 @@ public class UserLlmConfigService {
 
     private final UserLlmConfigRepository repo;
     private final KeyEnvelopeService envelope;
-    private final ByokConnectionProbe connectionProbe;
+    private final ByokLlmClientFactory clientFactory;
 
     public UserLlmConfigService(
             UserLlmConfigRepository repo,
             @Qualifier("byokKeyEnvelopeService") KeyEnvelopeService envelope,
-            ByokConnectionProbe connectionProbe) {
+            ByokLlmClientFactory clientFactory) {
         this.repo = repo;
         this.envelope = envelope;
-        this.connectionProbe = connectionProbe;
+        this.clientFactory = clientFactory;
     }
 
     private static byte[] aadFor(Long userId) {
@@ -165,10 +166,17 @@ public class UserLlmConfigService {
      */
     public TestConnectionResponse testConnection(String provider, String model, String customBaseUrl, String apiKey) {
         try {
-            ByokModelSpec spec = ByokModelSpec.of(provider, customBaseUrl, model, apiKey);
-            ByokConnectionProbe.Result probe = connectionProbe.probe(spec, "Reply with exactly: OK", "ping", 8);
-            LlmResponse response = probe.response();
-            long latency = probe.latencyMs();
+            LlmClient client = clientFactory.build(provider, model, customBaseUrl, apiKey);
+            LlmRequest probe = new LlmRequest(
+                "Reply with exactly: OK",
+                List.of(new LlmChatMessage("user", "ping")),
+                8,
+                0.0,
+                model
+            );
+            long start = System.currentTimeMillis();
+            LlmResponse response = client.complete(probe);
+            long latency = System.currentTimeMillis() - start;
             String sample = response.content() == null ? "" : response.content();
             if (sample.length() > 64) sample = sample.substring(0, 64);
             return TestConnectionResponse.success(latency, sample);

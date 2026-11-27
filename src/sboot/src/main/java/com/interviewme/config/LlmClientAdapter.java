@@ -29,8 +29,7 @@ public class LlmClientAdapter implements LlmClient {
         );
 
         com.interviewme.aichat.client.LlmResponse routerResponse =
-                llmRouterService.completeWithRequest(tenantId, "You are a helpful AI assistant.", messages)
-                        .response();
+                llmRouterService.complete(tenantId, "You are a helpful AI assistant.", messages);
 
         return new LlmResponse(
                 routerResponse.content(),

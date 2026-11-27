@@ -32,7 +32,10 @@ export function useChat(
   enableHyde?: boolean,
   /** Spec 047 — test-mode: rerank on default answer model / skip compression. */
   rerankFull?: boolean,
-  disableCompression?: boolean
+  disableCompression?: boolean,
+  /** Spec 057 — test-mode: Jev input guard (observe) / enforce (block on malicious). */
+  jevGuard?: boolean,
+  jevEnforce?: boolean
 ): UseChatReturn {
   const { t } = useTranslation('chat');
   const [messages, setMessages] = useState<ChatMessageDisplay[]>([]);
@@ -129,7 +132,7 @@ export function useChat(
         try {
           await chatApi.sendMessageStream(
             slug,
-            { message: text.trim(), sessionToken, visitorToken, ragStrategy, debug, freshContext, disabledGuardrails, enableHyde, rerankFull, disableCompression },
+            { message: text.trim(), sessionToken, visitorToken, ragStrategy, debug, freshContext, disabledGuardrails, enableHyde, rerankFull, disableCompression, jevGuard, jevEnforce },
             {
               onStage: (e) =>
                 setMessages((prev) =>
@@ -187,7 +190,7 @@ export function useChat(
       }
 
       try {
-        const response = await chatApi.sendMessage(slug, text.trim(), sessionToken, visitorToken, ragStrategy, debug, freshContext, disabledGuardrails, enableHyde, rerankFull, disableCompression);
+        const response = await chatApi.sendMessage(slug, text.trim(), sessionToken, visitorToken, ragStrategy, debug, freshContext, disabledGuardrails, enableHyde, rerankFull, disableCompression, jevGuard, jevEnforce);
 
         // Save session token
         if (response.sessionToken) {
@@ -232,7 +235,7 @@ export function useChat(
         setIsLoading(false);
       }
     },
-    [slug, sessionToken, isLoading, t, visitorToken, ragStrategy, debug, freshContext, stream, disabledGuardrails, enableHyde, rerankFull, disableCompression, resolveErrorMessage]
+    [slug, sessionToken, isLoading, t, visitorToken, ragStrategy, debug, freshContext, stream, disabledGuardrails, enableHyde, rerankFull, disableCompression, jevGuard, jevEnforce, resolveErrorMessage]
   );
 
   return {

@@ -1,6 +1,5 @@
 package com.interviewme.billing.service;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.billing.exception.DuplicateRefundException;
 import com.interviewme.billing.exception.InsufficientBalanceException;
 import com.interviewme.billing.model.*;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.*;
 
-@Tag("docker")
 class CoinWalletServiceTest extends AbstractIntegrationTest {
 
     @Autowired

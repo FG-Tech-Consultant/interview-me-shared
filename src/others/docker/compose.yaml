@@ -2,7 +2,10 @@ services:
 
   interview-me-db:
     image: pgvector/pgvector:pg18
+    # 2026-09-28 load study: Hikari pool (DB_POOL_MAX) must fit here; default 100 mirrors PROD
+    command: ["postgres", "-c", "max_connections=${IM_PG_MAX_CONNECTIONS:-100}"]
     container_name: interview-me-dev-db
+    mem_limit: ${IM_DB_MEM_LIMIT:-1024m}
     restart: always
     environment:
       - POSTGRES_USER=${IM_PG_USER:-postgres}
@@ -28,7 +31,9 @@ services:
     # 2026-05-01: bumped 512m→1500m + Xmx 384m→1024m. Spring Boot 3.4.2 +
     # Hibernate + 37 JPA repos + Tomcat exits SIGKILL após 18s no boot com
     # 384m heap. 279 restart loop antes do fix.
-    mem_limit: 1500m
+    # 2026-09-28 load study: mirror PROD (4 GB) by default; override per run via .env
+    mem_limit: ${IM_APP_MEM_LIMIT:-4096m}
+    memswap_limit: ${IM_APP_MEM_LIMIT:-4096m}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -36,10 +41,23 @@ services:
         condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=${IM_PROFILE:-prod}
-      - JAVA_TOOL_OPTIONS=-Xms256m -Xmx1024m
+      - JAVA_TOOL_OPTIONS=${IM_JAVA_TOOL_OPTIONS:--Xms1024m -Xmx3072m}
+      # 2026-09-25 load-test knobs (DEV mirrors what PROD would get; PROD compose wires these separately)
+      - AI_AUDIT_RAGAS_ENABLED=${IM_AI_AUDIT_RAGAS_ENABLED:-true}
+      # Spec 058 — cross-family judge (DEV routes only openai, so the judge is codex)
+      - AI_EVAL_CROSS_FAMILY=${IM_AI_EVAL_CROSS_FAMILY:-true}
+      - AI_EVAL_SAMPLING_RATE=${IM_AI_EVAL_SAMPLING_RATE:-1.0}
+      - AI_EVAL_JUDGE_PROVIDER=${IM_AI_EVAL_JUDGE_PROVIDER:-}
+      - AI_EVAL_JUDGE_MODEL=${IM_AI_EVAL_JUDGE_MODEL:-}
+      - INTERVIEWME_LLM_MAX_CONCURRENT=${IM_LLM_MAX_CONCURRENT:-20}
+      - INTERVIEWME_LLM_GATE_TIMEOUT_MS=${IM_LLM_GATE_TIMEOUT_MS:-45000}
+      - INTERVIEWME_RATE_LIMIT_CHAT_RPM=${IM_RATE_LIMIT_CHAT_RPM:-600}
+      # IM_VIRTUAL_THREADS=false lets DEV test the platform-thread path (2026-09-25: ruled out as the concurrency cap)
+      - SPRING_THREADS_VIRTUAL_ENABLED=${IM_VIRTUAL_THREADS:-true}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://interview-me-db:5432/${IM_PG_DB:-interview_me}
       - SPRING_DATASOURCE_USERNAME=${IM_PG_USER:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${IM_PG_PASSWORD:-postgres}
+      - DB_POOL_MAX=${IM_DB_POOL_MAX:-60}
       - "JWT_SECRET=${IM_JWT_SECRET:?IM_JWT_SECRET is required - generate one with openssl rand -base64 48}"
       - JWT_EXPIRATION_MS=${IM_JWT_EXPIRATION_MS:-86400000}
       - AI_DEFAULT_PROVIDER=${IM_AI_PROVIDER:-openai}
@@ -75,6 +93,8 @@ services:
       - AI_CLIENT_CONNECT_TIMEOUT_MS=${IM_AI_CLIENT_CONNECT_TIMEOUT_MS:-5000}
       - AI_CLIENT_READ_TIMEOUT_MS=${IM_AI_CLIENT_READ_TIMEOUT_MS:-120000}
       - ALERT_ADMIN_EMAIL=${IM_ALERT_ADMIN_EMAIL:-}
+      # 2026-09-28 — [DEV] stamp on admin alert e-mails; explicit because IM_PROFILE defaults to prod
+      - INTERVIEWME_ENV_NAME=${IM_ENV_NAME:-dev}
       - BILLING_UNLIMITED_TENANTS=${IM_BILLING_UNLIMITED_TENANTS:-}
       - INTERVIEWME_OAUTH2_ISSUER=${INTERVIEWME_OAUTH2_ISSUER:-https://dev-apps.fhgomes.com/interviewme-app}
       - OAUTH2_JWK_MASTER_KEY_B64=${OAUTH2_JWK_MASTER_KEY_B64}
@@ -93,6 +113,23 @@ services:
       # Backend half of the gate; frontend half is VITE_FEATURE_AI_PROMPTS_OVERRIDE
       # baked at build time via frontend/.env.production. Both must be true.
       - INTERVIEWME_FEATURES_AI_PROMPTS_OVERRIDE_ENABLED=true
+      # Spec 056: export of llm_usage_event to the AI ledger. OFF unless the .env sets
+      # INTERVIEWME_AI_LEDGER_ENABLED=true; URL and key only from .env (never in this file).
+      - INTERVIEWME_AI_LEDGER_ENABLED=${INTERVIEWME_AI_LEDGER_ENABLED:-false}
+      # Test mode without login (owner decision 2026-11-21); false closes it again.
+      - INTERVIEWME_CHAT_PUBLIC_TEST_MODE=${INTERVIEWME_CHAT_PUBLIC_TEST_MODE:-true}
+      - INTERVIEWME_AI_LEDGER_BASE_URL=${INTERVIEWME_AI_LEDGER_BASE_URL:-}
+      - INTERVIEWME_AI_LEDGER_API_KEY=${INTERVIEWME_AI_LEDGER_API_KEY:-}
+      - INTERVIEWME_AI_LEDGER_BATCH_SIZE=${INTERVIEWME_AI_LEDGER_BATCH_SIZE:-}
+      - INTERVIEWME_AI_LEDGER_TIMEOUT_SECONDS=${INTERVIEWME_AI_LEDGER_TIMEOUT_SECONDS:-}
+      # Spec 057: Jev input guard (test-mode checkbox only). OFF unless the .env sets
+      # INTERVIEWME_JEV_ENABLED=true; the key only from .env (never in this file).
+      - INTERVIEWME_JEV_ENABLED=${INTERVIEWME_JEV_ENABLED:-false}
+      - INTERVIEWME_JEV_BASE_URL=${INTERVIEWME_JEV_BASE_URL:-https://api.typesafe.ai}
+      - INTERVIEWME_JEV_API_KEY=${INTERVIEWME_JEV_API_KEY:-}
+      - INTERVIEWME_JEV_MODEL=${INTERVIEWME_JEV_MODEL:-jev-1.14.0}
+      - INTERVIEWME_JEV_TIMEOUT_MS=${INTERVIEWME_JEV_TIMEOUT_MS:-1500}
+      - INTERVIEWME_JEV_BLOCK_THRESHOLD=${INTERVIEWME_JEV_BLOCK_THRESHOLD:-}
     ports:
       # Bind loopback-only: nginx (opc-nginx-gateway) reaches the app over the
       # Docker network, not this published port. Publishing on 0.0.0.0 put DEV
@@ -100,8 +137,13 @@ services:
       # rules never see the packet and the Cloudflare/nginx edge is bypassed.
       - "127.0.0.1:8081:8080"
     volumes:
-      - /var/opt/interview-me-prj/logs_dev:/app/logs
+      # 2026-09-22: ver nota equivalente no docker-compose.yml de PROD.
       - interview-me-dev-graph-data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - dev-network
       - ollama_default

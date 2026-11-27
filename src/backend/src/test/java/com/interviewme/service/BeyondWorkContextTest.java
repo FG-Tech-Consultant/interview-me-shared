@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.interviewme.event.ContentChangedEventListener;
 import com.interviewme.model.Profile;
-import com.interviewme.service.chat.ProfileChatPromptAssembler;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -35,7 +34,7 @@ class BeyondWorkContextTest {
             --- BEYOND_WORK ---
             Outside work / personal life / hobbies and interests of Ana, in their own words: I run.
             """;
-        assertThat(ProfileChatPromptAssembler.hasBeyondWorkBlock(context)).isTrue();
+        assertThat(ChatService.hasBeyondWorkBlock(context)).isTrue();
     }
 
     /**
@@ -52,13 +51,13 @@ class BeyondWorkContextTest {
             --- PROFILE_SUMMARY ---
             Professional Summary for Ana: Staff Engineer.
             """;
-        assertThat(ProfileChatPromptAssembler.hasBeyondWorkBlock(context)).isFalse();
+        assertThat(ChatService.hasBeyondWorkBlock(context)).isFalse();
     }
 
     @Test
     void nullOrEmptyContextDoesNotTriggerTheException() {
-        assertThat(ProfileChatPromptAssembler.hasBeyondWorkBlock(null)).isFalse();
-        assertThat(ProfileChatPromptAssembler.hasBeyondWorkBlock("")).isFalse();
+        assertThat(ChatService.hasBeyondWorkBlock(null)).isFalse();
+        assertThat(ChatService.hasBeyondWorkBlock("")).isFalse();
     }
 
     /** The candidate merely mentioning the phrase must not forge the block marker. */
@@ -68,7 +67,7 @@ class BeyondWorkContextTest {
             --- PROFILE_SUMMARY ---
             Professional Summary for Ana: I talk a lot about BEYOND_WORK balance.
             """;
-        assertThat(ProfileChatPromptAssembler.hasBeyondWorkBlock(context)).isFalse();
+        assertThat(ChatService.hasBeyondWorkBlock(context)).isFalse();
     }
 
     // ------------------------------------------------------------------
@@ -123,7 +122,7 @@ class BeyondWorkContextTest {
         JsonNode beyondWork = instructions().at("/guardrails/beyond_work");
 
         assertThat(beyondWork.isMissingNode()).isFalse();
-        // ProfileChatPromptAssembler reads exactly these four; a rename would silently render "".
+        // ChatService reads exactly these four; a rename would silently render "".
         assertThat(beyondWork.at("/rule").asText()).isNotBlank();
         assertThat(beyondWork.at("/never_volunteer").asText()).isNotBlank();
         assertThat(beyondWork.at("/stay_literal").asText()).isNotBlank();

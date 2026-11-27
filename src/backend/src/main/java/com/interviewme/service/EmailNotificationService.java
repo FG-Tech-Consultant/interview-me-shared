@@ -7,9 +7,12 @@ import com.interviewme.repository.ProfileRepository;
 import com.interviewme.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +23,10 @@ public class EmailNotificationService {
     private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
     private final NotificationProperties notificationProperties;
+
+    /** Environment label stamped on admin alerts — see {@link #sendAdminAlert}. */
+    @Value("${interviewme.env-name:dev}")
+    private String envName;
 
     public void sendVisitorChatNotification(Long profileId, String visitorName, String visitorCompany, String visitorJobRole, String locale) {
         if (!notificationProperties.isEnabled()) {
@@ -252,6 +259,11 @@ public class EmailNotificationService {
      * Spec 048 — plain-text operational alert to the platform admin
      * ({@code notification.email.admin-to}, falling back to {@code from}).
      * Never throws; returns whether the send was attempted successfully.
+     *
+     * <p>Every alert is stamped with {@code interviewme.env-name} — as a
+     * {@code [PROD]} / {@code [DEV]} subject prefix and as the first body line —
+     * because a DEV load-test alert was once read as a PROD outage. Callers only
+     * supply the incident-specific subject and body.</p>
      */
     public boolean sendAdminAlert(String subject, String body) {
         if (!notificationProperties.isEnabled()) {
@@ -264,18 +276,24 @@ public class EmailNotificationService {
             return false;
         }
         try {
+            String env = resolveEnvName();
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(notificationProperties.getFrom());
             message.setTo(to);
-            message.setSubject("[Interview Me ALERT] " + subject);
-            message.setText(body + "\n\n--\nInterview Me - automated operational alert\n");
+            message.setSubject("[Interview Me ALERT] [" + env.toUpperCase(Locale.ROOT) + "] " + subject);
+            message.setText("Environment: " + env + "\n\n"
+                    + body + "\n\n--\nInterview Me - automated operational alert\n");
             mailSender.send(message);
-            log.info("Admin alert email sent to={} subject={}", to, subject);
+            log.info("Admin alert email sent to={} env={} subject={}", to, env, subject);
             return true;
         } catch (Exception e) {
             log.error("Failed to send admin alert email: {}", e.getMessage());
             return false;
         }
+    }
+
+    private String resolveEnvName() {
+        return (envName == null || envName.isBlank()) ? "unknown" : envName.trim();
     }
 
     /**

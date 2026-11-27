@@ -1,6 +1,5 @@
 package com.interviewme.ratelimit;
 
-import org.junit.jupiter.api.Tag;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.interviewme.model.Tenant;
 import com.interviewme.repository.TenantRepository;
@@ -24,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>Falling through to platform defaults works when no row exists.</li>
  * </ul>
  */
-@Tag("docker")
 class ApiRateLimitConfigIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private ApiRateLimitConfigRepository repository;

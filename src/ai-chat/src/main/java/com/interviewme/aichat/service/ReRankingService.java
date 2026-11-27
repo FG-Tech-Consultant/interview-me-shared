@@ -1,6 +1,7 @@
 package com.interviewme.aichat.service;
 
 import com.interviewme.aichat.client.LlmChatMessage;
+import com.interviewme.aichat.service.HybridRetrievalService.RetrievedDocument;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
