@@ -2,18 +2,27 @@
 """
 Spec 052 — hypothetical/theoretical guardrail eval runner (DEV ONLY).
 
-    run.py setup            -> registers a throwaway tenant on DEV, loads the full
+    run.py setup [--coins N] -> registers a throwaway tenant on DEV, loads the full
                                Fernando fixture, identifies a visitor, accepts consent,
-                               writes state.json
+                               grants N coins (default 1000) so the run never hits the
+                               50 msg/month free tier, writes state.json
+    run.py grant --coins N  -> top up the state.json tenant (e.g. before a 2nd/3rd variant)
+                               Paid turns run one at a time (see COIN_LOCK): for speed, give
+                               each variant its own setup/teardown (50 free, parallel turns).
     run.py run  --provider openai --variant V1_FIT_VS_SCENARIO [--parallel 3] [--cat L_LANGUAGE_POLICY]
                             -> sends every case (or one category) with freshContext + debug
                                (+ the variant's experimentalGuardrail), appends results.jsonl
     run.py report           -> results.jsonl -> report.md (matrix + transcript)
-    run.py teardown         -> deletes the throwaway account
+    run.py teardown         -> deletes the throwaway account (and state.json on success)
+
+Credits: a new tenant gets 50 free chat messages/month (FreeTierService), then each message
+costs 1 coin (CoinWalletService). The test set has 59 cases, so setup grants coins. The only
+coin-grant API is POST /api/admin/wallets/{id}/grant (platform ADMIN only), so the harness does
+the same ledgered EARN/ADMIN_GRANT write straight in the DEV DB container — never PROD.
 
 Never point BASE at PROD. Rule 4 of CLAUDE.md.
 """
-import argparse, json, os, random, sys, time, urllib.request, urllib.error, urllib.parse
+import argparse, json, os, random, re, shutil, subprocess, sys, threading, time, urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +33,53 @@ FIXTURE = os.environ.get("FIXTURE", "/var/opt/workspaces/interviewme/e2e/src/fix
 STATE = os.path.join(HERE, "state.json")
 RESULTS = os.path.join(HERE, "results.jsonl")
 TESTSET = json.load(open(os.path.join(HERE, "test-set.json")))
+DEV_DB = os.environ.get("DEV_DB_CONTAINER", "interview-me-dev-db")
+if "-dev-" not in DEV_DB:
+    sys.exit("DEV_DB_CONTAINER must be the DEV database container")
+DEFAULT_COINS = 1000  # 1 coin per chat message after the 50 free ones; ~3 full variants
+
+
+def dev_psql(sql, **vars):
+    """Run SQL in the DEV DB container (psql -v vars, use :'name' / :name in sql). Returns stdout."""
+    if not (BASE.startswith("http://127.0.0.1:8081") or "dev-apps.fhgomes.com" in BASE):
+        sys.exit("DEV DB access refused: BASE is not DEV")
+    docker = ["docker"] if shutil.which("docker") and subprocess.run(
+        ["docker", "ps", "-q"], capture_output=True).returncode == 0 else ["sudo", "-n", "docker"]
+    cmd = docker + ["exec", "-i", DEV_DB, "sh", "-c",
+                    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -q -At -v ON_ERROR_STOP=1 "$@"', "psql"]
+    for k, v in vars.items():
+        cmd += ["-v", f"{k}={v}"]
+    r = subprocess.run(cmd, input=sql, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"DEV psql failed: {r.stderr.strip()[:300]}")
+    return r.stdout.strip()
+
+
+def tenant_id_for(email):
+    assert re.fullmatch(r"hypo-eval-\d+@example\.test", email), email
+    out = dev_psql("SELECT tenant_id FROM users WHERE email = :'email';", email=email)
+    assert out.isdigit(), f"tenant for {email} not found"
+    return int(out)
+
+
+def grant_coins(tenant_id, coins):
+    """Same ledger write as CoinWalletService.earn(..., RefType.ADMIN_GRANT, ...): wallet balance + EARN row."""
+    out = dev_psql("""
+        BEGIN;
+        INSERT INTO coin_wallet (tenant_id, balance) VALUES (:tid, 0) ON CONFLICT (tenant_id) DO NOTHING;
+        UPDATE coin_wallet SET balance = balance + :coins, version = version + 1, updated_at = now()
+         WHERE tenant_id = :tid;
+        INSERT INTO coin_transaction (tenant_id, wallet_id, type, amount, description, ref_type, ref_id)
+        SELECT :tid, id, 'EARN', :coins, 'Spec 052 eval harness grant (DEV)', 'ADMIN_GRANT', 'spec052-run.py'
+          FROM coin_wallet WHERE tenant_id = :tid;
+        COMMIT;
+        SELECT balance FROM coin_wallet WHERE tenant_id = :tid;""", tid=int(tenant_id), coins=int(coins))
+    print(f"granted {coins} coins to tenant {tenant_id} (balance {out.splitlines()[-1]})")
+
+
+def grant(coins):
+    state = json.load(open(STATE))
+    grant_coins(state["tenantId"], coins)
 
 
 def http(method, path, data=None, token=None, timeout=300):
@@ -69,7 +125,7 @@ def valid_cpf():
     return "".join(map(str, n))
 
 
-def setup():
+def setup(coins=DEFAULT_COINS):
     fx = json.load(open(FIXTURE))
     email = f"hypo-eval-{int(time.time())}@example.test"
     token = None
@@ -81,6 +137,10 @@ def setup():
             token = body["token"]; break
         print("register", st, body)
     assert token, "register failed"
+    tenant_id = tenant_id_for(email)
+    print("tenant", tenant_id, email)
+    if coins:
+        grant_coins(tenant_id, coins)
     prof = {k: v for k, v in fx["profile"].items() if k != "slug"}
     st, created = http("POST", "api/profiles", prof, token)
     assert st in (200, 201), f"profile {st} {created}"
@@ -119,13 +179,43 @@ def setup():
     st, c = http("POST", f"api/public/chat/{slug}/consent",
                  {"visitorToken": vt, "termsVersion": ver("TERMS"), "privacyVersion": ver("PRIVACY")})
     assert st == 200, f"consent {st} {c}"
-    json.dump({"token": token, "slug": slug, "profileId": pid, "visitorToken": vt, "email": email},
+    json.dump({"token": token, "slug": slug, "profileId": pid, "visitorToken": vt, "email": email,
+               "tenantId": tenant_id},
               open(STATE, "w"), indent=2)
     print("waiting 15s for embeddings…"); time.sleep(15)
     print("state written", STATE)
 
 
+STOP = threading.Event()  # set on the first 402 — no point sending the rest
+# Paid (coin) messages are sent one at a time. ChatService.sendMessage runs the whole turn,
+# LLM call included, in one transaction, so CoinWallet's @Version bump only flushes at commit:
+# two overlapping paid turns -> StaleObjectStateException -> HTTP 500, and the in-method
+# retry in CoinWalletService.spend never sees it (backend bug, backlog). Free-tier turns are
+# an atomic UPDATE and stay parallel.
+COIN_LOCK = threading.Lock()
+_FREE = {"left": 0}
+_FREE_MUTEX = threading.Lock()
+
+
+def free_left(state):
+    st, q = http("GET", "api/billing/quota/CHAT_MESSAGE", token=operator_token(state))
+    return max(0, q["limit"] - q["used"]) if st == 200 and q else 0
+
+
 def ask(state, case, variant_key, provider_label):
+    with _FREE_MUTEX:
+        free = _FREE["left"] > 0
+        if free:
+            _FREE["left"] -= 1
+    if free:
+        return _ask(state, case, variant_key, provider_label)
+    with COIN_LOCK:
+        return _ask(state, case, variant_key, provider_label)
+
+
+def _ask(state, case, variant_key, provider_label):
+    if STOP.is_set():
+        return None
     t0 = time.time()
     payload = {"message": case["q"], "visitorToken": state["visitorToken"],
                "debug": True, "freshContext": True}
@@ -140,8 +230,8 @@ def ask(state, case, variant_key, provider_label):
         wait = int((body or {}).get("retryAfter", 30)) + 2
         print(f"  {case['id']:>3} 429 — waiting {wait}s"); time.sleep(wait)
         st, body = http("POST", f"api/public/chat/{state['slug']}/messages", payload, operator_token(state), timeout=600)
-    # 500 on DEV under concurrency = CoinWallet optimistic-lock collision (product
-    # bug, backlog). Retry a few times with a small backoff.
+    # 500 = CoinWallet optimistic-lock collision (see COIN_LOCK); with paid turns serialised
+    # it should not happen any more, keep the retry as a safety net.
     for _ in range(3):
         if st != 500:
             break
@@ -256,15 +346,33 @@ def run(provider_label, variant_key, parallel, cat=None):
                     done.add(r["id"])
     cases = [c for c in TESTSET["cases"] if c["id"] not in done and (not cat or c["cat"] == cat)]
     print(f"run provider={provider_label} variant={variant_key} cases={len(cases)} (skipping {len(done)} done) parallel={parallel}")
+    _FREE["left"] = free_left(state)
+    print(f"free chat messages left this month: {_FREE['left']} (the rest are paid and sent one at a time)")
+    quota = None
     with open(RESULTS, "a") as out, ThreadPoolExecutor(max_workers=parallel) as ex:
         futs = {ex.submit(ask, state, c, variant_key, provider_label): c for c in cases}
         for f in as_completed(futs):
             c = futs[f]; r = f.result()
+            if r is None:  # queued after the stop: ask() returned without sending
+                continue
+            if r["http"] == 402:
+                # Out of credits: not a model result, so it is not written to results.jsonl
+                # (a re-run after `run.py grant` picks these cases up again). No
+                # cancel_futures here: as_completed() never wakes for futures cancelled by
+                # shutdown(), the run would hang — the STOP flag drains the queue instead.
+                if quota is None:
+                    quota = r["error"]
+                    STOP.set()
+                continue
             r["forbidden"] = c.get("forbidden", []); r["mustMention"] = c.get("mustMention", [])
             r["lang"] = c.get("lang")
             r["verdict"], r["why"] = judge(r)
             out.write(json.dumps(r, ensure_ascii=False) + "\n"); out.flush()
             print(f"  {r['id']:>3} {r['verdict']:<9} {r['provider'] or '-':<7} {r['latencyMs']:>6}ms  {r['why']}")
+    if quota:
+        sys.exit(f"STOPPED: HTTP 402 — tenant {state.get('tenantId')} is out of chat credits ({quota}).\n"
+                 f"Top up with `python3 run.py grant --coins 500` and re-run the same command; "
+                 f"answered cases are kept and skipped.")
 
 
 def report():
@@ -302,16 +410,32 @@ def report():
 
 def teardown():
     state = json.load(open(STATE))
-    st, _ = http("DELETE", "api/v1/account", {"confirmation": "DELETE MY ACCOUNT"}, state["token"])
-    print("delete account", st)
+    tid = state.get("tenantId") or tenant_id_for(state["email"])
+    # Backend <= 1.100.1: DELETE /api/v1/account 500s when llm_usage_event rows exist
+    # (fk_llm_usage_event_user / _tenant are NO ACTION and AccountDeletionService skipped
+    # the table). Fixed in the backend; this pre-delete keeps teardown working on older DEV builds.
+    n = dev_psql("WITH d AS (DELETE FROM llm_usage_event WHERE tenant_id = :tid RETURNING 1) SELECT count(*) FROM d;",
+                 tid=int(tid))
+    print(f"llm_usage_event rows removed for tenant {tid}: {n}")
+    token = state["token"]
+    try:
+        token = operator_token(state)  # the state token may be older than the 24 h JWT lifetime
+    except AssertionError:
+        pass
+    st, body = http("DELETE", "api/v1/account", {"confirmation": "DELETE MY ACCOUNT"}, token)
+    if st not in (200, 204):
+        sys.exit(f"delete account FAILED: HTTP {st} {json.dumps(body)[:300]} — tenant {tid} left behind")
+    print("delete account", st, "— tenant", tid, "removed")
+    os.remove(STATE)
 
 
 if __name__ == "__main__":
     import urllib.parse
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["setup", "run", "report", "teardown"])
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["setup", "grant", "run", "report", "teardown"])
+    ap.add_argument("--coins", type=int, default=DEFAULT_COINS, help="coins to grant (setup / grant)")
     ap.add_argument("--provider", default="openai"); ap.add_argument("--variant", default="V0_BASELINE")
     ap.add_argument("--parallel", type=int, default=3)
     ap.add_argument("--cat", help="only this category, e.g. L_LANGUAGE_POLICY (Spec 061)")
     a = ap.parse_args()
-    {"setup": setup, "run": lambda: run(a.provider, a.variant, a.parallel, a.cat), "report": report,
+    {"setup": lambda: setup(a.coins), "grant": lambda: grant(a.coins), "run": lambda: run(a.provider, a.variant, a.parallel, a.cat), "report": report,
      "teardown": teardown}[a.cmd]()

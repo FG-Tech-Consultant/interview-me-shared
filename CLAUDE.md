@@ -69,7 +69,7 @@ cd ../.. && sed -i 's/^IM_APP_VERSION=.*/IM_APP_VERSION=X.Y.Z/' .env && sudo doc
 ```
 Rollback = set the previous `IM_APP_VERSION` and `up -d` again; old images stay local.
 
-**PROD runs `interview-me:1.100.1` since 2026-11-28** (1.100.1: legal docs v1.4 in pt/en/es, `profile.locale` nullable = unknown, set from the owner's UI language — backup `~/backups/interviewme/2026-11-28-pre-1.100.1/`, rollback tag `1.100.0` needs the changeset rollback first since the column is now NULL. 1.100.0 = Spec 061: Spanish `es` third UI/backend language; chat converses only in
+**PROD runs `interview-me:1.100.2` since 2026-11-28** (1.100.2: account deletion clears `llm_usage_event` first — LGPD delete was failing with fk_llm_usage_event_user. 1.100.1: legal docs v1.4 in pt/en/es, `profile.locale` nullable = unknown, set from the owner's UI language — backup `~/backups/interviewme/2026-11-28-pre-1.100.1/`, rollback tag `1.100.0` needs the changeset rollback first since the column is now NULL. 1.100.0 = Spec 061: Spanish `es` third UI/backend language; chat converses only in
 pt/en/es, other languages get a fixed English refusal — `guardrails.language_policy` block rendered last, test-mode key `languagePolicy`,
 Jev `unsupported_language` question with action `refuse`; promptTemplateHash `375dbbcf3f35`; 052 L category 16/16 no bypass/overblock on DEV;
 rollback tag `1.99.0`, no migration). Previous: 1.99.0 (Spec 060 Jev replay A/B, Spec 059 Jev guard battery).
