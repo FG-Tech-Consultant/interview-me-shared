@@ -94,6 +94,16 @@ public interface AccountDeletionRepository extends JpaRepository<Tenant, Long> {
     @Query(value = "DELETE FROM coin_wallet WHERE tenant_id = :tenantId", nativeQuery = true)
     int deleteCoinWalletsByTenantId(@Param("tenantId") Long tenantId);
 
+    /**
+     * LLM cost/usage telemetry. {@code llm_usage_event} has plain (NO ACTION) FKs to both
+     * {@code users} and {@code tenant}, so any account that ever triggered an LLM call
+     * (chat, embeddings at profile creation, LinkedIn drafts…) failed deletion with a
+     * 500 until this ran before {@link #deleteUsersByTenantId}.
+     */
+    @Modifying
+    @Query(value = "DELETE FROM llm_usage_event WHERE tenant_id = :tenantId", nativeQuery = true)
+    int deleteLlmUsageEventsByTenantId(@Param("tenantId") Long tenantId);
+
     @Modifying
     @Query(value = "DELETE FROM profile WHERE tenant_id = :tenantId", nativeQuery = true)
     int deleteProfilesByTenantId(@Param("tenantId") Long tenantId);

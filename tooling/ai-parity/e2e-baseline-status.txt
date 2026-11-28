@@ -1,8 +1,9 @@
-# Per-test outcome of the recorded baseline E2E run of THIS repository (main @ e52ad41f (v1.99.0),
-# label "pmain", one full forward run, 2026-11-26, workers 2, up to two re-runs: 395 passed,
-# 3 flaky, 55 failed, 41 skipped; two tests are UNSTABLE, see below).
-# Re-recorded once after main's spec 054 prompt change (owner's speed rule: one recording pass, no second
-# forward run). Used by e2e_summary.py:
+# Per-test outcome of the recorded baseline E2E run of THIS repository (main @ c430dea3 (v1.100.1),
+# label "pmain101", one full forward run, 2026-11-28, workers 2, up to two re-runs: 404 passed,
+# 0 flaky, 55 failed, 41 skipped; two tests are UNSTABLE, see below).
+# Re-recorded once after main's spec 061 prompt change (LANGUAGE POLICY, promptTemplateHash
+# 375dbbcf3f35; owner's speed rule: one recording pass, no second forward run). Previous
+# recording: main @ e52ad41f (v1.99.0), 2026-11-26. Used by e2e_summary.py:
 #  * re-runs are only spent on tests that PASSED (or were FLAKY) here;
 #  * the pass set of a run is compared with the PASSED+FLAKY set of this file.
 # The LLM cassette answers are the ones this run received, so a replay of the baseline
@@ -12,13 +13,13 @@
 # It is re-run like a passing test, but kept out of the regression list and of the
 # pass-set comparison (it is reported in its own section with its current outcome).
 #   UNSTABLE: [chromium] beyond-work.spec.ts: Beyond-work answer (spec 051) > guardrail exception appears only when the question brings it up
-#             failed in this recording pass (first run and both re-runs); passed in both
+#             failed in this recording pass and in the 2026-11-26 one; passed in both
 #             2026-10-11 forward runs. Retrieval-dependent, not model-dependent: it fails whenever
 #             pgvector returns the BEYOND_WORK chunk for the professional question (the
 #             snapshot baseline classifies it UNSTABLE for the same reason).
 #   UNSTABLE: [oauth] oauth/api-clients-page.e2e.spec.ts: /api-clients UI > non-admin USER sees limited scope dropdown (profile:read/write only, no jobs:write)
-#             passed in this recording pass, skipped (test.skip) by pmain's own replay right
-#             after it: timing race in the test (isVisible() right after domcontentloaded,
+#             passed in this recording pass; skipped (test.skip) by pmain's own replay on
+#             2026-11-26: timing race in the test (isVisible() right after domcontentloaded,
 #             then test.skip), decided by host timing (port-plan section 9 known failures).
 SKIPPED  [chromium] admin-role-gate.spec.ts: admin role gate — RequireAdmin > COMPANY_ADMIN with feature off is bounced to /dashboard
 PASSED  [chromium] admin-role-gate.spec.ts: admin role gate — RequireAdmin > COMPANY_ADMIN with feature on stays on /admin/ai-prompts and sees the slot list
@@ -186,7 +187,7 @@ PASSED  [chromium] rag-audit-console.spec.ts: Spec 043 — RAG Audit Console (DE
 PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > SIMPLE strategy streams retrieval stages (embedding + vector)
 PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > default (no test_mode): no live timeline
 PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > test mode: enabling HyDE adds a hyde stage
-FLAKY  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > test mode: timeline streams distinct lexical + vector rows and a re-rank provider
+PASSED  [chromium] rag-stream.spec.ts: Spec 044 — Live RAG stream diagnostics (DEV) > test mode: timeline streams distinct lexical + vector rows and a re-rank provider
 PASSED  [chromium] reverse-fit-panel.spec.ts: Agent F — Reverse Fit panel publish-side coverage > Transparent chip + 5 category breakdown render at full disclosure
 PASSED  [chromium] reverse-fit-panel.spec.ts: Agent F — Reverse Fit panel publish-side coverage > Transparent chip is HIDDEN when score < 80 even if panel renders
 PASSED  [chromium] reverse-fit-score.spec.ts: Spec 029 — Reverse Fit Score public panel > panel hidden for jobs with all-null transparency fields
@@ -210,7 +211,7 @@ PASSED  [chromium] skills-taxonomy.spec.ts: Skills taxonomy — first-party Auto
 FAILED  [chromium] skills-taxonomy.spec.ts: Skills taxonomy — first-party Autocomplete > SkillFormDialog exposes "Only my skills" toggle and tags Autocomplete
 PASSED  [chromium] skills.spec.ts: Skills Page > page renders without errors
 PASSED  [chromium] skills.spec.ts: Skills Page > skills page loads
-FLAKY  [chromium] skills.spec.ts: Skills Page > skills page shows info when no profile exists
+PASSED  [chromium] skills.spec.ts: Skills Page > skills page shows info when no profile exists
 FAILED  [chromium] tenant-branding-extras.spec.ts: Wave 27 extras - branding preview, profanity UI, auto-slug > WCAG-failing color shows inline warning in preview
 FAILED  [chromium] tenant-branding-extras.spec.ts: Wave 27 extras - branding preview, profanity UI, auto-slug > agent name with profanity rejects with toast or Alert
 PASSED  [chromium] tenant-branding-extras.spec.ts: Wave 27 extras - branding preview, profanity UI, auto-slug > auto-slug for company without slug works on first save
@@ -262,7 +263,7 @@ PASSED  [flow] languages.spec.ts: Languages CRUD > delete a language
 PASSED  [flow] languages.spec.ts: Languages CRUD > edit a language proficiency
 PASSED  [flow] languages.spec.ts: Languages CRUD > languages appear on public profile
 PASSED  [flow] languages.spec.ts: Languages CRUD > verify languages via profile API
-FLAKY  [flow] languages.spec.ts: Languages via LinkedIn Import > LinkedIn import includes languages with proficiency mapping
+PASSED  [flow] languages.spec.ts: Languages via LinkedIn Import > LinkedIn import includes languages with proficiency mapping
 PASSED  [flow] linkedin-analyzer.spec.ts: LinkedIn Analyzer > UI displays analysis results when completed
 PASSED  [flow] linkedin-analyzer.spec.ts: LinkedIn Analyzer > analysis history API returns records after analysis
 PASSED  [flow] linkedin-analyzer.spec.ts: LinkedIn Analyzer > analysis history shows in UI after analysis
@@ -328,6 +329,12 @@ PASSED  [flow] projects-crud.spec.ts: Project CRUD under Job Experience > create
 PASSED  [flow] projects-crud.spec.ts: Project CRUD under Job Experience > retrieve projects for job experience
 FAILED  [flow] public-chat.spec.ts: Public Career Assistant Chat > send first message to career assistant (no auth required)
 SKIPPED  [flow] public-chat.spec.ts: Public Career Assistant Chat > send follow-up message using session token
+PASSED  [flow] public-profile-i18n-es.spec.ts: Spanish (es) UI language > ?lang=es forces Spanish over a stored English preference
+PASSED  [flow] public-profile-i18n-es.spec.ts: Spanish (es) UI language > ?lang=es-MX forces Spanish over a stored English preference
+PASSED  [flow] public-profile-i18n-es.spec.ts: Spanish (es) UI language > API requests carry Accept-Language: es when Spanish is active
+PASSED  [flow] public-profile-i18n-es.spec.ts: Spanish (es) UI language > es-MX browser without a stored preference lands in Spanish
+PASSED  [flow] public-profile-i18n-es.spec.ts: Spanish (es) UI language > language menu offers Español and switches public profile copy
+PASSED  [flow] public-profile-i18n-es.spec.ts: Spanish (es) UI language > legal terms page renders in Spanish
 PASSED  [flow] public-profile-i18n.spec.ts: Public Profile Language Switching > ?lang=en URL param forces English even if browser is Portuguese
 PASSED  [flow] public-profile-i18n.spec.ts: Public Profile Language Switching > ?lang=pt URL param forces Portuguese
 PASSED  [flow] public-profile-i18n.spec.ts: Public Profile Language Switching > chat greeting appears in Portuguese after language switch

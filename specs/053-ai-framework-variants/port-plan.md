@@ -220,7 +220,89 @@ Quick re-check after the sync (fresh `bootJar` from each tip, `PARITY_OUT=/tmp/c
 
 ## 9. State, residual deltas, and keeping the branches in sync
 
-### Current reference: `main` `e52ad41` (v1.99.0), synced 2026-11-26
+### Current reference: `main` `c430dea3` (v1.100.1), synced 2026-11-28
+
+Both impl branches merged `main` twice: `90424f23` (v1.100.0, spec 061: Spanish as third UI
+language, chat converses only in pt/en/es, `language_policy` prompt block + language turn
+reminder, Jev `unsupported_language`) and `c430dea3` (v1.100.1: legal texts v1.4 in three
+languages, `Profile.locale` written from the UI language, null = unknown). Merge-base with
+`main` is `c430dea3`, 0 commits behind. The two merge heads (`7132248a`, `47e140a3`) are on
+`origin`; the harness and docs commits below are **not pushed**.
+
+| Step | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|
+| Merge `main` `90424f23` + contract re-pin (§4): `TEMPLATE_HASH` `7851fb63e090` → `375dbbcf3f35`, 21 goldens regenerated from `main`'s `ChatService.buildSystemPrompt` + new `toggle-off-languagePolicy` (22) | `b2836646` | `8a531f28` |
+| Merge `main` `c430dea3` (no AI-path change) | `7132248a` | `47e140a3` |
+| Harness re-record from `pmain` `c430dea3` (§5, minimum procedure + `pmain` Gradle suite) | `87ce0c66` | `b45f5b99` (same files) |
+| COMPARISON.md + this section | the docs commit on top | the docs commit on top |
+
+**How each branch renders spec 061** (`main`: `ChatService.buildSystemPrompt` / `userTurnReminder`
+with `StringBuilder`). Both: LANGUAGE POLICY rendered last (after CONVERSATION INTEGRITY,
+before the experimental block), toggle `languagePolicy`; the `{…}` placeholder fill of the
+INSTRUCTIONS language rule and of the LANGUAGE POLICY rules; the fallback-RULES language
+line; turn reminder = scope line + `" "` + language line, each behind its own keys
+(`ProfileChatPromptAssembler.turnReminder(Set)`); `unsupportedLanguageResponse()` moved from
+`ChatService` to the assembler (`ChatLanguagePolicy` fallback), and `ChatService` keeps
+`main`'s Jev `unsupported_language` refusal. `impl/langchain4j`: LangChain4j `PromptTemplate`s
+in `lc4j.prompt.RagInstructionsTemplates` + `Lc4jPromptAssemblerDelegate`. `impl/spring-ai`:
+a `{languagePolicy}` slot before `{experimental}` in `springai.prompt.RagInstructionsTemplates`
++ `SpringAiPromptAssemblerDelegate.systemPrompt(..., unsupportedLanguageFallback)`.
+
+**Same as `main`.** Of the 139 `src/` files `main` changed between `e52ad41` and `c430dea3`,
+136 are byte-identical on `impl/langchain4j` and 135 on `impl/spring-ai` (`rag-instructions.json`, `ChatLanguagePolicy`,
+`LocaleResolverService`, Jev guard, legal, `Profile.locale`, frontend, Liquibase). The three
+that differ are the seam: `ChatService` and two tests adapted to it
+(`ChatServiceJevGuardTest` 13 = 13 tests, `LanguagePolicyGuardrailTest` 9 vs `main`'s 8: the
+assembler test adds one reminder case). `impl/spring-ai` also keeps its `application.yml`
+`spring.ai.*` keys (pre-existing delta).
+
+**Harness re-record** (`PARITY_OUT=/tmp/claude-1001/ai-parity-priv`, label `pmain101` = the
+detached `priv-main-ref` checkout moved to `c430dea3`, `PARITY_QUIET_MS=5000`):
+
+1. `pmain` Gradle docker suite: 1184 tests, 1181 passed, 3 `@Disabled`, 0 failures;
+2. stub scenario once: 240 steps (16 more than v1.99.0: the 052 test-set has 16 new `L_LANGUAGE_POLICY` cases, 61 in total), 819 model
+   calls, 225 responses, 1626 DB rows, unexpected=0; embedding cassette +305 texts;
+3. ONE E2E `--tier full` recording pass (real model, 2 workers, 29 min): 500 tests, 404 passed,
+   0 flaky, 55 failed, 41 skipped, 0 regressions; the 55 failures are the 54 known failures +
+   the UNSTABLE beyond-work test, so `e2e-known-failures.txt` is unchanged (54); the 6 new
+   `public-profile-i18n-es.spec.ts` tests pass; `e2e-baseline-status.txt` from this pass;
+4. `cassettes/llm.jsonl` re-seeded from that pass only: 35 keys, 59 answers, 30 context keys
+   (every v1.99.0 chat request is gone: each now carries the LANGUAGE POLICY block);
+   `llm_cassette.py scan` 0 findings, the only names are the owner fixture and the two
+   synthetic candidates; `embeddings.jsonl` 1420 entries (1099 + 305 scenario + 1 recording
+   pass + 15 model-written texts fixed by the first replay); the branch runs appended nothing (0 ollama calls in their scenarios and replays);
+5. replay on `pmain` (4 workers): 60 requests, 45 hits, 15 context hits, **0 misses**, 0 upstream
+   calls, pass set EQUAL (403), 0 regressions, 2 flaky.
+
+Not done (same as the 2026-11-26 minimum procedure): a second scenario run of `pmain` (the
+two branch runs below are IDENTICAL to it, which also shows the harness is deterministic), a
+second forward E2E pass, the eval. Shared dirs byte-identical on both branches (sha256 of the
+tracked files): `tooling/ai-parity/**` `dfcd8eb9de34bf6fd615614867b4628df51dcf3e6de50ba3ce67d363995c8b51`; `contract/**` except `contract/support/**`
+`0ee32e739f2ca990200b022d16f62d8430a9ca70ee06cc61d43cd380708ce8c3` (unchanged by this step).
+
+| Branch | Gate 1 (docker suite) | Gate 2 (`compare.py pmain101 <label>`) | Gate 3 (replay, 4 workers) | Gate 4 (live, 2 workers) | Gate 5 |
+|---|---|---|---|---|---|
+| `pmain` (`main` `c430dea3`) | 1184 tests, 1181 passed, 3 `@Disabled` | reference: 240 steps, 819 calls, 225 responses, 1626 rows | own replay: EQUAL 403, 0 misses (60: 45 hits, 15 context), 2 flaky | baseline 19 (recording pass) | not run |
+| `impl/langchain4j` | 1510/1510 (ai-chat 375, backend 1093, linkedin 4, sboot 38). Per test against `pmain`'s JUnit XML: no `pmain` pass fails; absent = only the 3 replaced classes (25 tests: `LlmRouterServiceRoutingTest` 12, `FakeLlmClientTest` 8, `LlmRouterServiceFakeDecoratorTest` 5); 344 branch-only tests, all green | **IDENTICAL** on the first run (819 payloads / 225 responses / 1626 rows), 0 ollama calls | EQUAL 403, 0 misses (60: 41 hits, 19 context), 0 upstream / 0 ollama calls, 0 regressions, 5 flaky (beyond-work clearing, skills page, languages import, spec048 invalid e-mail, role-play guardrail) | EQUAL 19, 0 regressions, 0 flaky, 20 known failures still fail | not run |
+| `impl/spring-ai` | 1582/1582 (ai-chat 389, backend 1150, linkedin 4, sboot 39). Per test: no `pmain` pass fails; absent = the same 25 tests of the 3 replaced classes; 416 branch-only tests, all green | **IDENTICAL** on the first run (819 / 225 / 1626), 0 ollama calls | EQUAL 403, 0 misses (59: 41 hits, 18 context), 0 upstream / 0 ollama calls, 0 regressions, 1 flaky (prompt-extraction guardrail) | EQUAL 19, 0 regressions, 1 flaky (prompt-extraction guardrail, passed on re-run), 20 known failures still fail | not run |
+
+UNSTABLE in every run, as before: `beyond-work` "guardrail exception appears only when the
+question brings it up" failed (recording pass, `pmain` replay, both branches); the `oauth/api-clients-page`
+"non-admin USER sees limited scope dropdown" race passed in the recording pass, the `pmain`
+replay and the `impl/spring-ai` replay, and skipped itself in the `impl/langchain4j` replay.
+
+**Sync done:** gates 1–4 pass on both impl branches against `main` v1.100.1.
+
+**Open items** (carried over; nothing new failed):
+
+1. Eval replay still misses (no eval answers in the cassette); record an eval from `pmain`
+   before using `PARITY_EVAL_LLM=replay`.
+2. The baseline rests on one recording pass; the harness stack leaves
+   `INTERVIEWME_CHAT_PUBLIC_TEST_MODE=false` (spec048 quota/stream test stays a known failure).
+3. `impl/spring-ai` `StructuredCall.reply` javadoc (§9 v1.99.0 item 6), comment only.
+4. Push of the harness and docs commits of both impl branches (fast-forward only) not done.
+
+### Previous reference: `main` `e52ad41` (v1.99.0), synced 2026-11-26
 
 Both impl branches merged `main` `e52ad41` (42 commits since `087254a`, v1.93.0: v1.93.1
 LlmResponseGuard, specs 053-fix and 054–060); merge-base with `main` is now `e52ad41`, 0

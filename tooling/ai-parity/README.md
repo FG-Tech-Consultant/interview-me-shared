@@ -63,6 +63,28 @@ The reference ("baseline") is commit `c40dbcf` — the code before spec 053.
 > * Replay on `pmain` (workers 4): LLM requests 58, hits 41, context hits 17, **0 misses**,
 >   0 upstream calls; 0 regressions; pass set EQUAL (397); ~24 min.
 >
+> **Re-recorded 2026-11-28 from `main` @ `c430dea3` (v1.100.1), label `pmain101`**, after main's
+> spec 061 prompt change (LANGUAGE POLICY block + language turn reminder, `promptTemplateHash`
+> `375dbbcf3f35`; 052 test-set 45 → 61 cases, +16 `L_LANGUAGE_POLICY`).
+> Same minimum procedure, with the full Gradle suite of `pmain` added: Gradle docker suite (1184
+> tests, 1181 passed, 3 `@Disabled`), one stub scenario run (`PARITY_QUIET_MS=5000`: 240 steps,
+> 819 model calls, 225 responses, unexpected=0), ONE E2E `--tier full` recording pass (workers 2,
+> 500 tests: 404 passed / 0 flaky / 55 failed / 41 skipped, 0 regressions, 29 min), cassette
+> re-seed, scan, one replay on `pmain`. No second scenario/E2E pass, no eval. Current files:
+>
+> * `cassettes/llm.jsonl` — 35 keys / 59 answers / 30 context keys, seeded only from that E2E
+>   pass (the v1.99.0 answers are dropped: every chat request now carries the LANGUAGE POLICY
+>   block). Eval part still absent (`PARITY_EVAL_LLM=replay ./eval.sh` misses). `llm_cassette.py
+>   scan`: 0 findings; the only names are the owner fixture and the two synthetic candidates.
+> * `cassettes/embeddings.jsonl` — 1420 entries (scenario +305 texts, mostly the new 052 cases;
+>   recording pass +1; replay +15 model-written).
+> * `e2e-known-failures.txt` — unchanged (54): the 55 failures of the pass are those 54 + the
+>   UNSTABLE beyond-work test. The 6 new `public-profile-i18n-es.spec.ts` tests pass.
+> * `e2e-baseline-status.txt` — that recording pass (404 passed); same 2 UNSTABLE tests.
+> * Replay on `pmain` (workers 4): LLM requests 60, hits 45, context hits 15, **0 misses**,
+>   0 upstream calls; 0 regressions; 2 flaky (chat-guardrail-behavior prompt-extraction and
+>   role-play, passed on re-run); pass set EQUAL (403); ~18 min.
+>
 > Commands are the ones below with `pmain` in place of `baseline` (e.g.
 > `./compare.py pmain <label>`). The tables further down are the snapshot repo's
 > measurements on `c40dbcf`; the method is the same.

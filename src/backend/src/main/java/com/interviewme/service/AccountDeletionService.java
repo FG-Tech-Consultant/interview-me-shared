@@ -48,6 +48,8 @@ public class AccountDeletionService {
         counts.put("coinTransactions", deletionRepository.deleteCoinTransactionsByTenantId(tenantId));
         counts.put("freeTierUsages", deletionRepository.deleteFreeTierUsagesByTenantId(tenantId));
         counts.put("coinWallets", deletionRepository.deleteCoinWalletsByTenantId(tenantId));
+        // FK to users AND tenant (NO ACTION) — must go before both.
+        counts.put("llmUsageEvents", deletionRepository.deleteLlmUsageEventsByTenantId(tenantId));
         counts.put("profiles", deletionRepository.deleteProfilesByTenantId(tenantId));
         counts.put("users", deletionRepository.deleteUsersByTenantId(tenantId));
         counts.put("tenants", deletionRepository.deleteTenantById(tenantId));
