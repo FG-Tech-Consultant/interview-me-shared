@@ -1,6 +1,8 @@
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import axios from 'axios';
+import { attachUiLocale } from '../api/uiLocale';
+import { useTranslation } from 'react-i18next';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
 /**
@@ -19,9 +21,11 @@ const softClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(softClient);
 
 const LegacyJobRedirect: React.FC = () => {
   const { legacySlug } = useParams<{ legacySlug: string }>();
+  const { t } = useTranslation('public-job');
   const [target, setTarget] = React.useState<string | null>(null);
   const [notFound, setNotFound] = React.useState(false);
 
@@ -41,9 +45,9 @@ const LegacyJobRedirect: React.FC = () => {
   if (notFound) {
     return (
       <Box sx={{ p: 4, textAlign: 'center' }} data-testid="legacy-job-redirect-not-found">
-        <Typography variant="h5">Job not found</Typography>
+        <Typography variant="h5">{t('legacyRedirect.notFoundTitle')}</Typography>
         <Typography variant="body2" color="text.secondary">
-          This URL may have expired (30-day redirect window for renamed slugs).
+          {t('legacyRedirect.notFoundBody')}
         </Typography>
       </Box>
     );

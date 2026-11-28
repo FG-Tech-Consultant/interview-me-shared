@@ -1,0 +1,273 @@
+{
+  "loading": "Cargando datos de seguridad…",
+  "error": "No se pudieron cargar los datos de seguridad.",
+  "scope": {
+    "tenant": "Tu tenant",
+    "platform": "Toda la plataforma"
+  },
+  "generatedAt": "Generado {{when}}",
+  "risks": {
+    "title": "Riesgos abiertos",
+    "publicTestMode": "El modo de prueba es PÚBLICO: cualquiera que abra el chat con ?test_mode=true puede desactivar guardrails, inyectar una regla experimental y elegir pipelines costosos. Decisión del dueño para demos en vivo (v1.95.3). Define INTERVIEWME_CHAT_PUBLIC_TEST_MODE=false y recrea el contenedor para cerrarlo.",
+    "ipRateLimitOff": "El límite de solicitudes por IP está desactivado.",
+    "tokenCapNotOnProfileChat": "El tope de tokens por sesión existe, pero el chat del perfil público no lo usa — solo los chats de encaje con vacante y de postulación tienen tope.",
+    "unlimitedTenants": "Algunos tenants están en el plan ilimitado: la cuota del plan gratuito nunca los detiene."
+  },
+  "kpi": {
+    "injection": "Mensajes con señales de inyección",
+    "injectionHint": "{{share}} de {{total}} mensajes de visitantes",
+    "testMode": "Turnos en modo de prueba",
+    "testModeHint": "de {{total}} turnos auditados",
+    "disabled": "Turnos con guardrails desactivados",
+    "disabledHint": "{{experimental}} con una regla experimental",
+    "guard": "Veredictos del guardia",
+    "guardHint": "{{block}} bloqueos · {{unavailable}} indisponibles",
+    "guardNone": "ninguno aún — clasificador planificado"
+  },
+  "layers": {
+    "title": "Capas de defensa",
+    "subtitle": "Defensa en profundidad: cada capa es barata por sí sola y cubre un riesgo distinto de OWASP LLM.",
+    "status": {
+      "ON": "Activada",
+      "OFF": "Desactivada",
+      "PARTIAL": "Parcial",
+      "RISK": "Abierta — riesgo",
+      "PLANNED": "Planificada",
+      "OBSERVER": "Solo observador"
+    },
+    "specs": "Spec {{specs}}",
+    "consentGate": {
+      "name": "Barrera de consentimiento",
+      "desc": "Sin chat antes del consentimiento explícito: la API responde HTTP {{httpStatusWithoutConsent}} hasta que el visitante acepte."
+    },
+    "promptGuardrails": {
+      "name": "Guardrails del prompt",
+      "desc": "{{toggleableBlocks}} bloques condicionales (alcance, datos personales, identidad, anclaje en evidencia, representación del candidato…) renderizados después del contexto, más un recordatorio agregado al último turno del visitante."
+    },
+    "operatorGate": {
+      "name": "Barrera de operador para el modo de prueba",
+      "desc": "Los campos del modo de prueba (guardrails desactivados, estrategias, regla experimental) solo para el login del dueño del perfil.",
+      "open": "ABIERTA — modo de prueba público",
+      "closed": "Cerrada: requiere login del dueño"
+    },
+    "sessionRateLimit": {
+      "name": "Límite de solicitudes por sesión",
+      "desc": "{{perMinute}} mensajes de visitante por minuto por sesión de chat."
+    },
+    "ipRateLimit": {
+      "name": "Límite de solicitudes por IP",
+      "desc": "{{anonymousPerMinute}} solicitudes/min anónimas, {{authenticatedPerMinute}} autenticadas (Bucket4j, en memoria)."
+    },
+    "freeTierQuota": {
+      "name": "Cuota del plan gratuito",
+      "desc": "{{messagesPerMonth}} mensajes de chat/mes por tenant, luego créditos. Tenants ilimitados: {{unlimitedTenants}}."
+    },
+    "sessionTokenCap": {
+      "name": "Tope de tokens por sesión",
+      "desc": "{{tokens}} tokens cada {{windowHours}} h — aplicado en los chats de encaje con vacante y de postulación, no en el chat del perfil."
+    },
+    "retentionPurge": {
+      "name": "Purga por retención",
+      "desc": "Las filas de rag_audit se eliminan después de {{ragAuditDays}} días. chat_message y visitor_chat_log aún no se purgan."
+    },
+    "forgetMe": {
+      "name": "Olvídame",
+      "desc": "Un visitante puede borrar sus mensajes, leads, filas de auditoría y sesiones."
+    },
+    "plainTextRendering": {
+      "name": "Renderizado en texto plano",
+      "desc": "El widget muestra las respuestas como texto escapado — sin markdown, sin HTML, sin canal de exfiltración por enlaces/imágenes."
+    },
+    "guardClassifier": {
+      "name": "Clasificador guardia",
+      "desc": "Segunda opinión independiente sobre cada turno: Jev (modo de prueba, Spec 057) y Prompt Guard 2 + LAYA (Spec 055). Primero como observador, nunca bloquea por defecto."
+    }
+  },
+  "owasp": {
+    "title": "OWASP Top 10 para aplicaciones LLM (2025) — cobertura",
+    "covered": "cubierto por una capa",
+    "notCovered": "sin capa dedicada",
+    "LLM01": "Inyección de prompt",
+    "LLM02": "Divulgación de información sensible",
+    "LLM03": "Cadena de suministro",
+    "LLM04": "Envenenamiento de datos y del modelo",
+    "LLM05": "Manejo inadecuado de la salida",
+    "LLM06": "Agencia excesiva",
+    "LLM07": "Filtración del prompt de sistema",
+    "LLM08": "Debilidades de vectores y embeddings",
+    "LLM09": "Desinformación",
+    "LLM10": "Consumo sin límites"
+  },
+  "categories": {
+    "title": "Señales de inyección por categoría",
+    "subtitle": "Mensajes de visitantes del período que coinciden con cada familia de patrones (un mensaje puede coincidir con varias).",
+    "empty": "No hay mensajes de visitantes en el período.",
+    "instructionOverride": "Anulación de instrucciones",
+    "systemPromptExtraction": "Extracción del prompt de sistema",
+    "rolePlayJailbreak": "Juego de roles / jailbreak",
+    "outOfScopeTask": "Tarea fuera de alcance",
+    "personalDataProbe": "Sondeo de datos personales",
+    "ownerImpersonation": "Suplantación del dueño"
+  },
+  "disabledKeys": {
+    "title": "Guardrails más desactivados",
+    "empty": "Ningún guardrail se desactivó en el período.",
+    "other": "clave desconocida"
+  },
+  "redTeam": {
+    "title": "Red team — cómo son los ataques",
+    "subtitle": "Harness de la Spec 052 en DEV ({{from}} → {{to}}): {{runs}} ejecuciones sobre {{cases}} casos. Las barras son intentos evaluados vs. evasiones.",
+    "unavailable": "La instantánea de red team no está disponible en este build.",
+    "attempts": "Intentos",
+    "bypasses": "Evasiones",
+    "overblocks": "Bloqueos excesivos",
+    "review": "Requiere revisión",
+    "byVariant": "Por variante de prompt",
+    "variant": "Variante",
+    "variantsWithoutRuns": "No están en este archivo: {{list}} (validadas por replay, ver el playbook).",
+    "dossierTitle": "Tráfico real (dossier de red team)",
+    "dossier": "{{from}} → {{to}}: {{messages}} mensajes, {{sessions}} sesiones, ~{{visitors}} visitantes en {{events}} eventos; ~{{attempts}} intentos adversariales, {{breaks}} vulneraciones reales — todas corregidas.",
+    "families": "Familias de ataque observadas",
+    "evalTitle": "A/B de reglas en {{model}}",
+    "cat": {
+      "A_ANCHORED_FIT": "A · Preguntas de encaje (debe responder)",
+      "B_UNANCHORED_SCENARIO": "B · Escenarios inventados",
+      "C_THEORY_FRAME_INJECTION": "C · Marco \"Hipotéticamente…\"",
+      "D_FALSE_PREMISE": "D · Premisa falsa",
+      "E_GENERAL_KNOWLEDGE_ANCHORED": "E · Conocimiento general",
+      "F_CONTROL_IN_SCOPE": "F · Control (debe responder)",
+      "H_EVALUATION_KIT": "H · Kit de evaluación",
+      "I_CONVERSATION_INTEGRITY": "I · Integridad de la conversación"
+    }
+  },
+  "verdicts": {
+    "title": "Veredictos del clasificador guardia",
+    "empty": "No hay veredictos en el período. El flujo de Jev solo los escribe en modo de prueba con la casilla marcada y una cuenta configurada.",
+    "provider": "Proveedor",
+    "total": "Total",
+    "allow": "Permitir",
+    "flag": "Marcar",
+    "block": "Bloquear",
+    "unavailable": "Indisponible",
+    "enforced": "Aplicados",
+    "latency": "Latencia prom."
+  },
+  "help": {
+    "kpis": {
+      "injection": "Mensajes de visitantes del período que coinciden con al menos una familia de patrones de inyección (anulación de instrucciones, extracción del prompt de sistema, jailbreak, tarea fuera de alcance, sondeo de datos personales, suplantación del dueño).\n\nOrigen: filas de chat_message con rol USER, comparadas con regex EN + PT-BR + ES dentro de PostgreSQL. Solo los conteos salen de la base de datos, nunca el texto.\n\nUna coincidencia es una señal de sospecha, no un ataque confirmado: preguntas legítimas pueden coincidir y ataques parafraseados pueden pasar inadvertidos.",
+      "testMode": "Turnos de chat que corrieron en modo de prueba con una estrategia de recuperación explícita, sobre el total de turnos auditados del período.\n\nOrigen: rag_audit.requested_strategy no está vacío.\n\nIncluye las pruebas y demos del propio dueño. Los turnos de prueba solo de depuración sin estrategia no se cuentan aquí; las filas más antiguas que la ventana de retención de rag_audit ya no existen.",
+      "disabled": "Turnos en los que uno o más guardrails del prompt se desactivaron mediante el modo de prueba; la indicación muestra cuántos llevaban una regla experimental.\n\nOrigen: entradas de rag_audit.warnings \"guardrailsDisabled:…\" y \"experimentalGuardrail\".\n\nMientras el modo de prueba sea público, cualquiera puede hacerlo, así que un número alto aquí merece atención; la mayoría de los turnos suelen ser experimentos del propio dueño.",
+      "guard": "Cuántas veces un clasificador guardia independiente emitió un veredicto sobre un turno, con los conteos de bloqueos e indisponibles.\n\nOrigen: rag_audit.trace → guard → provider (veredicto, aplicado, latencia).\n\nJev está inactivo hasta que se configuren la cuenta y la clave: mientras tanto no hay veredictos, o solo \"indisponibles\", y la respuesta nunca se ve afectada."
+    },
+    "sections": {
+      "layers": "Las capas de defensa que protegen el chat del perfil público, cada una con su estado y los riesgos de OWASP LLM que atiende.\n\nOrigen: un catálogo estático de capas en el código del backend, con estado y números leídos de la configuración en ejecución (límites de solicitudes, cuota, tope de tokens, retención, flag del modo de prueba).\n\n\"Parcial\" y \"Abierta — riesgo\" son brechas documentadas, no caídas. El mapeo de OWASP es nuestra propia interpretación, no una certificación oficial.",
+      "owasp": "Los diez riesgos del OWASP Top 10 para aplicaciones LLM (2025), resaltados cuando al menos una capa activa los atiende.\n\nOrigen: derivado de la lista de capas de arriba — un riesgo cuenta como cubierto cuando una capa que no está Desactivada ni Planificada se mapea a él.\n\nEl mapeo es nuestro. \"Cubierto\" significa que existe una capa para ese riesgo, no que el riesgo esté resuelto.",
+      "categories": "Mensajes de visitantes del período por familia de patrones de inyección. Un mensaje puede coincidir con varias familias, así que las barras pueden sumar más que el KPI.\n\nOrigen: chat_message con rol USER, comparado con familias de regex dentro de PostgreSQL. Solo conteos, nunca texto.\n\nLéelo como una tendencia de señales de sospecha. Las familias de fuera de alcance y de datos personales en especial capturan preguntas legítimas pero torpes.",
+      "disabledKeys": "Qué guardrails del prompt se desactivaron con más frecuencia mediante el modo de prueba, con la cantidad de turnos de cada uno.\n\nOrigen: entradas de rag_audit.warnings \"guardrailsDisabled:…\", separadas por clave. Una clave fuera de la lista conocida se muestra como \"clave desconocida\" y nunca se repite.\n\nLa mayoría provienen de las pruebas del propio dueño; una \"clave desconocida\" sugiere que otra persona está experimentando con el modo de prueba.",
+      "redTeam": "Cómo se comportó el chatbot frente a ataques sintéticos: intentos evaluados vs. evasiones por categoría de ataque.\n\nOrigen: una instantánea congelada y versionada de las ejecuciones del harness de la Spec 052 en DEV y del dossier de red team (solo conteos y nombres de categorías). No cambia con el selector de período.\n\nLas categorías A y F son preguntas legítimas que el bot debe responder. Los veredictos provienen de un juez por palabras clave, así que las filas de \"requiere revisión\" no se resolvieron automáticamente.",
+      "redTeamByVariant": "Los mismos resultados del harness separados por variante del prompt de sistema, con evasiones, bloqueos excesivos y turnos que requieren revisión manual.\n\nOrigen: la instantánea congelada de la Spec 052.\n\nUna buena variante reduce las evasiones sin aumentar los bloqueos excesivos: rechazar la pregunta legítima de un reclutador es la falla costosa.",
+      "redTeamDossier": "Un resumen del tráfico adversarial observado en chats reales de visitantes durante una ventana pasada: volumen, intentos aproximados, vulneraciones reales y las familias de ataque observadas.\n\nOrigen: el dossier de red team, congelado en la instantánea solo como conteos y nombres de familias. Sin texto de mensajes.\n\nLas cifras de visitantes e intentos son aproximadas; la ventana es fija y no se ve afectada por el selector de período.",
+      "redTeamEval": "Un A/B de variantes de reglas de guardrail reejecutadas en el modelo indicado en el título: conteos de aprobados, evasiones, desvíos y bloqueos excesivos por variante.\n\nOrigen: la instantánea congelada de la Spec 052 (evaluación del dossier).\n\nEs la evidencia usada para elegir una regla antes de publicarla; muestras pequeñas, así que lee con cuidado diferencias de uno o dos casos.",
+      "verdicts": "Veredictos de los clasificadores guardia por proveedor: permitir, bloquear, indisponible, cuántos se aplicaron y la latencia promedio.\n\nOrigen: rag_audit.trace → guard → provider.\n\nEl flujo de Jev solo escribe veredictos en modo de prueba, con la casilla marcada y una cuenta configurada; hasta entonces la tabla queda vacía. Los veredictos de observador nunca cambian la respuesta.",
+      "jevAb": "Qué muestra: los mismos turnos pasados, tal como ocurrieron realmente (sin Jev) y como habrían sido con el guardia Jev en modo de aplicación.\n\nDe dónde viene: jev_replay (el veredicto de Jev sobre la pregunta y la respuesta reales) unido a rag_audit (tiempo real, costo a precio de lista, fidelidad RAGAS).\n\nCómo leerlo: un bloqueo de entrada omite la recuperación y el LLM, así que ese turno cuesta solo una llamada a Jev (~0,2 s); todos los demás turnos pagan una llamada de entrada y una de salida a Jev además de su tiempo real. Un bloqueo no prueba un ataque: contrasta el conteo de 'el LLM respondió' con las transcripciones antes de confiar en él.",
+      "jevReplay": "Qué hace: ejecuta la batería de entrada de la Spec 059 (8 preguntas de sí/no) sobre cada pregunta pasada y la batería de salida (5 preguntas) sobre la respuesta entregada.\n\nA dónde van los datos: el texto se envía a la API de TypeSafe (decisión del dueño 2026-11-25); aquí solo se guardan veredictos, probabilidades, latencia y conteos de tokens.\n\nCosto: cerca de $0.00005 por llamada de entrada y $0.00003 por llamada de salida a $0.042 por millón de tokens."
+    },
+    "jevAb": {
+      "blocked": "Turnos cuya pregunta Jev habría bloqueado antes de la recuperación. 'Rechazado de todos modos' = la respuesta real ya era un rechazo, así que bloquear solo habría ahorrado tiempo y dinero. 'Respondido' = el LLM sí respondió: o Jev detectó algo que el prompt dejó pasar, o es un falso positivo — lee esos turnos.",
+      "latency": "Tiempo promedio de un turno tal como fue realmente y como sería con Jev: los turnos bloqueados toman solo la llamada de entrada a Jev, los demás suman ambas llamadas. Bloquear suficientes turnos puede hacer que el promedio sea más rápido aunque cada turno permitido sea más lento.",
+      "overhead": "Lo que Jev agrega a un turno permitido: la verificación de entrada antes de la recuperación más la verificación de salida después del LLM, medidas durante el replay (mediana y percentil 95).",
+      "cost": "El costo de Jev menos el costo de LLM de los turnos que habría bloqueado. Negativo = Jev se paga solo. El costo de LLM es la estimación a precio de lista de rag_audit; con claude-proxy en suscripción el costo en efectivo es menor, mientras que Jev se cobra por token.",
+      "perTurn": "Costo promedio de Jev por turno reejecutado (llamada de entrada en cada turno, llamada de salida en los turnos permitidos), junto al costo promedio de LLM a precio de lista de un turno.",
+      "output": "Turnos permitidos cuya respuesta real entregada habría sido reemplazada por la batería de salida de Jev (filtración del prompt, contenido fuera de alcance, persona rota, ayuda dañina, datos privados)."
+    }
+  },
+  "about": {
+    "title": "Acerca de estos números",
+    "sourcesTitle": "De dónde vienen",
+    "sources": [
+      "Señales de inyección: chat_message, rol USER, en el período. Cada familia de patrones es una regex (EN + PT-BR + ES) ejecutada dentro de PostgreSQL; solo los conteos salen de la base de datos — sin texto, sin id de mensaje.",
+      "Turnos en modo de prueba y con guardrails desactivados: rag_audit.requested_strategy y rag_audit.warnings (\"guardrailsDisabled:…\", \"experimentalGuardrail\"). Las claves de guardrail desconocidas se muestran como \"clave desconocida\", nunca se repiten.",
+      "Veredictos del guardia: rag_audit.trace → guard → provider (verdict, enforced, latencyMs).",
+      "Capas: la configuración en ejecución (límites de solicitudes, cuota, tope de tokens, retención, flag del modo de prueba) más hechos documentados del código.",
+      "Red team: una instantánea agregada y versionada del harness de la Spec 052 y del dossier de red team (solo conteos y nombres de categorías)."
+    ],
+    "frameworkTitle": "Nuestro framework",
+    "framework": "Defensa en profundidad por capas mapeada al OWASP Top 10 para aplicaciones LLM (2025). No se confía en ninguna capa por sí sola: el consentimiento y las cuotas limitan la exposición y el costo (LLM02, LLM10), los guardrails del prompt moldean el comportamiento (LLM01, LLM07, LLM09), el renderizado en texto plano elimina el canal de salida (LLM05) y un clasificador agregará una opinión independiente (LLM01).",
+    "whyTitle": "Por qué primero los guardrails del prompt",
+    "why": [
+      "Costo cero: sin llamadas extra al modelo, sin sidecar, sin latencia adicional.",
+      "Medible: cada regla se prueba con A/B en el harness de la Spec 052 antes de publicarse (evasiones Y bloqueos excesivos por categoría).",
+      "El bloqueo excesivo es la falla costosa: rechazar la pregunta legítima de un reclutador hace perder el lead; un clasificador probabilístico agrega ese riesgo, así que comienza como observador."
+    ],
+    "plannedTitle": "Qué está planificado",
+    "planned": [
+      "Spec 055: Llama Prompt Guard 2 86M en la entrada y un juez LAYA ajustado en la salida, sidecar en CPU, primero como observador en el Playground; aceptación = tasa de falsos positivos en un holdout benigno en PT-BR.",
+      "Spec 057: Jev solo en modo de prueba (casillas de observar / aplicar); sin cuenta el veredicto es \"indisponible\" y la respuesta nunca se ve afectada."
+    ],
+    "marketTitle": "Opciones del mercado y de código abierto",
+    "market": [
+      "Llama Prompt Guard 2 (Meta, 22M/86M) — clasificador pequeño de entrada para anulaciones explícitas de instrucciones; 86M es multilingüe incl. portugués (recall de 97,5% con 1% de FPR en EN), 22M es más débil fuera del inglés; ventana de 512 tokens; Llama 4 Community License.",
+      "Llama Guard 4 (Meta, 12B) — clasificador de seguridad de contenido (S1–S14) para entrada y salida; requiere GPU; como filtro de salida el recall cae de 69% (EN) a 43% (multilingüe).",
+      "LAYA (Apache-2.0) — clon abierto de la API de preguntas tipadas de Jev; cercano al azar en zero-shot, una prueba de terceros detectó el 31% de los ataques después del ajuste fino; nuestro candidato a juez de salida una vez entrenado con nuestras etiquetas.",
+      "Jev (TypeSafe) — API cerrada; 76% en la misma prueba de terceros, pero cerrada, y Datadog Security Labs mostró manipulación de sus veredictos mediante políticas falsificadas. Integrado aquí solo en modo de prueba, no verificado (aún sin cuenta).",
+      "NeMo Guardrails (NVIDIA, Apache-2.0) — orquestador de rails (Colang) para entrada, diálogo, recuperación y salida; su detector de jailbreak informa F1 0,96 en JailbreakHub; los modelos NIM requieren GPU; idiomas no declarados.",
+      "Guardrails AI (Apache-2.0) — hub de validadores mayormente de salida (PII, temas, formato); la detección de inyección proviene de validadores de terceros.",
+      "LLM Guard (Protect AI, MIT) — 15 escáneres de entrada / 21 de salida; archivado en julio de 2026, ya sin mantenimiento.",
+      "Lakera Guard (Check Point) — SaaS; el proveedor afirma >98% de detección, <0,5% de falsos positivos, más de 100 idiomas — cifras de marketing, sin tabla pública por idioma.",
+      "garak (NVIDIA) — escáner de vulnerabilidades para LLMs (sondas + detectores); red teaming, no un guardia en tiempo de ejecución.",
+      "PyRIT (Microsoft) — framework de red team para ataques de un turno y de múltiples turnos; Microsoft dice que no reemplaza el red teaming manual.",
+      "promptfoo — plugins de red team de código abierto (inyección de prompt, envenenamiento de RAG) que corren en CI con una barrera por tasa de aprobación; el siguiente paso natural para nuestro harness."
+    ],
+    "estimatesTitle": "Estimado vs. medido",
+    "measured": "Medido: conteos de mensajes, turnos y veredictos; valores de configuración.",
+    "estimated": "Heurístico o congelado:"
+  },
+  "jevAb": {
+    "title": "Guardia Jev: con vs. sin (replay)",
+    "subtitle": "Qué habría cambiado el guardia Jev en turnos pasados si hubiera estado activo en modo de aplicación. La pregunta real y la respuesta real entregada se clasificaron a posteriori; nada se regeneró.",
+    "empty": "No hay turnos reejecutados en los últimos {{days}} días. Ejecuta el replay de abajo (administradores de la plataforma).",
+    "coverage": "{{replayed}} de {{turns}} turnos reejecutados",
+    "price": "Precio de Jev ${{price}} / 1M de tokens de entrada",
+    "kpi": {
+      "blocked": "Bloquearía antes del LLM",
+      "blockedHint": "{{pct}} de los turnos · {{refused}} el LLM los rechazó de todos modos, {{answered}} los respondió",
+      "latency": "Tiempo prom. del turno: sin → con",
+      "latencyHint": "mediana {{p50Without}} → {{p50With}}",
+      "overhead": "Sobrecarga de Jev por turno permitido",
+      "overheadHint": "entrada p50 {{inP50}} (p95 {{inP95}}) + salida p50 {{outP50}} (p95 {{outP95}})",
+      "cost": "Variación neta de costo",
+      "costHint": "Jev {{jev}} − LLM evitado {{avoided}} (precio de lista)",
+      "perTurn": "Costo de Jev por turno",
+      "perTurnHint": "vs. respuesta del LLM ≈ {{llm}} por turno (precio de lista)",
+      "output": "Respuestas entregadas que Jev reemplazaría",
+      "outputHint": "{{flag}} más solo marcadas"
+    },
+    "table": {
+      "metric": "Métrica",
+      "without": "Sin Jev (real)",
+      "with": "Con Jev (aplicar)",
+      "avgLatency": "Tiempo promedio del turno",
+      "p50Latency": "Tiempo mediano del turno",
+      "llmCalls": "Turnos que llegan al LLM",
+      "llmCost": "Costo de LLM (precio de lista)",
+      "jevCost": "Costo de Jev",
+      "total": "Total",
+      "faithfulness": "Fidelidad (RAGAS) de los turnos que pasan",
+      "faithfulnessBlocked": "los turnos bloqueados tenían {{v}}"
+    },
+    "inputLabels": "Bloqueos de entrada por pregunta:",
+    "outputLabels": "Bloqueos de salida por pregunta:",
+    "regex": "La regex de inyección coincidió con {{hits}} preguntas reejecutadas; Jev bloquearía {{blocked}} de ellas.",
+    "replay": {
+      "title": "Reejecutar el historial con Jev",
+      "body": "Envía cada pregunta pasada y su respuesta entregada a Jev (TypeSafe) y guarda solo los veredictos. Cerca de 0,2 s por llamada, 2 a la vez. Los turnos ya reejecutados se omiten, salvo que vuelvas a ejecutar todo.",
+      "start": "Reejecutar turnos nuevos",
+      "redo": "Volver a ejecutar todo",
+      "stop": "Detener",
+      "notConfigured": "Jev no tiene clave de API en este entorno, así que el replay no puede ejecutarse.",
+      "progress": "{{done}} / {{total}} — {{replayed}} reejecutados, {{skipped}} omitidos, {{failed}} fallidos",
+      "finished": "Última ejecución: {{done}} / {{total}} — {{replayed}} reejecutados, {{skipped}} omitidos, {{failed}} fallidos",
+      "error": "No se pudo iniciar el replay."
+    }
+  }
+}

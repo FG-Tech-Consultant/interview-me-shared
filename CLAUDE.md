@@ -71,10 +71,10 @@ cd ../.. && sed -i 's/^IM_APP_VERSION=.*/IM_APP_VERSION=X.Y.Z/' .env && sudo doc
 ```
 Rollback = set the previous `IM_APP_VERSION` and `up -d` again; old images stay local.
 
-**PROD runs `interview-me:1.99.0` since 2026-11-26** (Spec 060: Security tab "Jev guard: with vs without" + replay button,
-`jev_replay` table, report `specs/060-jev-replay-ab/report.md`; Spec 059: Jev guard = 8 input + 5 output yes/no questions,
-decision table in `JevGuardPolicy`, wording only in `ai-chat/src/main/resources/jev-guard-battery.json`, model pinned
-`jev-1.14.0`, still test-mode only; Spec 058 RAGAS judging ON; rollback tag `1.98.0`, backup `~/backups/interviewme/2026-11-26-pre-1.99.0/`).
+**PROD runs `interview-me:1.100.1` since 2026-11-28** (1.100.1: legal docs v1.4 in pt/en/es, `profile.locale` nullable = unknown, set from the owner's UI language — backup `~/backups/interviewme/2026-11-28-pre-1.100.1/`, rollback tag `1.100.0` needs the changeset rollback first since the column is now NULL. 1.100.0 = Spec 061: Spanish `es` third UI/backend language; chat converses only in
+pt/en/es, other languages get a fixed English refusal — `guardrails.language_policy` block rendered last, test-mode key `languagePolicy`,
+Jev `unsupported_language` question with action `refuse`; promptTemplateHash `375dbbcf3f35`; 052 L category 16/16 no bypass/overblock on DEV;
+rollback tag `1.99.0`, no migration). Previous: 1.99.0 (Spec 060 Jev replay A/B, Spec 059 Jev guard battery).
 **codex-proxy runs one `codex exec` at a time** (2026-11-25: concurrent runs deadlock in codex-cli 0.163;
 `/usr/local/bin/codex-proxy.js`, `CODEX_MAX_CONCURRENT`, backup `.bak-2026-11-25`).
 **Test mode is public on DEV and PROD** (`INTERVIEWME_CHAT_PUBLIC_TEST_MODE=true`, the compose default; Fernando,

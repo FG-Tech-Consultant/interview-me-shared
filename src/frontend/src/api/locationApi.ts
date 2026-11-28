@@ -1,9 +1,11 @@
 import axios from 'axios';
+import { attachUiLocale } from './uiLocale';
 
 const baseClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(baseClient);
 
 export type LocationType = 'city' | 'admin1' | 'country';
 

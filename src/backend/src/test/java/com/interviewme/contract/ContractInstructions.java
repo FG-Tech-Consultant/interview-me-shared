@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.interviewme.model.JobExperience;
 import com.interviewme.model.Profile;
+import com.interviewme.service.ChatLanguagePolicy;
 import com.interviewme.service.chat.ProfilePromptFacts;
 
 import java.io.IOException;
@@ -72,6 +73,27 @@ public final class ContractInstructions {
         } catch (IOException e) {
             throw new UncheckedIOException("rag-instructions.json not found from " + Path.of("").toAbsolutePath(), e);
         }
+    }
+
+    /**
+     * {@link #at(String)} with the Spec 061 placeholder replaced by the unsupported-language refusal,
+     * as the text reaches the prompt.
+     */
+    public static String filled(String pointer) {
+        return ChatLanguagePolicy.fill(at(pointer), at("/guardrails/language_policy/unsupported_language_response"));
+    }
+
+    /** Spec 061 — the language line of the sandwich reminder, as appended (refusal filled in). */
+    public static String languageReminder() {
+        return filled("/guardrails/language_policy/user_turn_reminder");
+    }
+
+    /**
+     * The full sandwich reminder with every guardrail on: the scope reminder, one space, then the
+     * Spec 061 language reminder.
+     */
+    public static String turnReminder() {
+        return at("/guardrails/user_turn_reminder") + " " + languageReminder();
     }
 
     /** One text value of the instructions, by JSON pointer (e.g. {@code /guardrails/off_topic_response}). */

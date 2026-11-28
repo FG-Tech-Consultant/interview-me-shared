@@ -146,7 +146,7 @@ test.describe('Public Profile Language Switching', () => {
     await langButton.click();
 
     // Select Portuguese from the dropdown menu
-    await page.getByText('Portugues (Brasil)').click();
+    await page.getByRole('menuitem', { name: /Portugu[eê]s \(Brasil\)/ }).click();
 
     // Wait for re-render
     await page.waitForTimeout(500);
@@ -176,7 +176,7 @@ test.describe('Public Profile Language Switching', () => {
     // Switch to Portuguese first
     const langButton = page.locator('button').filter({ hasText: 'EN' });
     await langButton.click();
-    await page.getByText('Portugues (Brasil)').click();
+    await page.getByRole('menuitem', { name: /Portugu[eê]s \(Brasil\)/ }).click();
     await page.waitForTimeout(500);
 
     // Click the "Iniciar Chat" CTA button to open visitor identification dialog

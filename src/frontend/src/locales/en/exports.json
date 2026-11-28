@@ -27,7 +27,12 @@
     "currentBalance": "Current balance: {{balance}} credits",
     "insufficientCredits": "Insufficient credits. You need {{amount}} more credits.",
     "generating": "Generating...",
-    "confirmGenerate": "Confirm & Generate"
+    "confirmGenerate": "Confirm & Generate",
+    "languages": {
+      "en": "English",
+      "pt": "Portuguese",
+      "es": "Spanish"
+    }
   },
   "progress": {
     "generating": "Generating your resume...",

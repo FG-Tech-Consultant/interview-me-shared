@@ -46,7 +46,7 @@ class EngineTurnContractTest {
         assertThat(outcome.retrievedContext()).isEqualTo(CONTEXT);
 
         EngineFixtures.LlmCall call = h.llmCalls().get(0);
-        String reminder = ContractInstructions.at("/guardrails/user_turn_reminder");
+        String reminder = ContractInstructions.turnReminder();
         assertThat(call.tenantId()).isEqualTo(1L);
         assertThat(call.userId()).isEqualTo(21L);
         assertThat(call.requestKind()).isEqualTo("PROFILE_CHAT");

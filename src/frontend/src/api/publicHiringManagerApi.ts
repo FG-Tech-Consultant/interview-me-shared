@@ -5,12 +5,14 @@
 // public pages MUST NOT trip the global 401-to-/login flow when the
 // candidate is anonymous.
 import axios from 'axios';
+import { attachUiLocale } from './uiLocale';
 import type { PublicHiringManager } from '../types/hiringManager';
 
 const publicClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(publicClient);
 
 export const publicHiringManagerApi = {
   getBySlugs: async (

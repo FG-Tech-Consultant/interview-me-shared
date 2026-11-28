@@ -1,0 +1,201 @@
+{
+  "applyCta": "Postularme ahora",
+  "notFound": "Esta vacante no está disponible.",
+  "loadError": "No pudimos cargar esta vacante. Inténtalo de nuevo.",
+  "section": {
+    "description": "Sobre esta vacante",
+    "requiredSkills": "Habilidades requeridas",
+    "niceToHaveSkills": "Deseables",
+    "requirements": "Requisitos",
+    "benefits": "Beneficios"
+  },
+  "chat": {
+    "title": "Entrevista la vacante: {{jobTitle}}",
+    "titleWithAgent": "Habla con {{agentName}}",
+    "subtitle": "Conversa con nuestra IA para saber qué necesita esta vacante y ver qué tan bien encajas. Tus respuestas son anónimas hasta que te postules.",
+    "placeholder": "Pregunta lo que quieras o describe tu trayectoria…",
+    "consentLocked": "Acepta para empezar a conversar…",
+    "send": "Enviar",
+    "thinking": "Pensando…",
+    "thinkingNamed": "{{agentName}} está pensando…",
+    "empty": "Cuéntale a la IA sobre tu trayectoria para obtener una evaluación de encaje personalizada.",
+    "error": "No pudimos conectar con el chat. Inténtalo de nuevo.",
+    "thisCompany": "esta empresa",
+    "quickPrompts": {
+      "role": "¿Qué hace el rol de {{jobTitle}} en el día a día?",
+      "company": "Cuéntame sobre {{companyName}}",
+      "fit": "Evalúa mi encaje — describiré mi trayectoria"
+    },
+    "minimizedBadge": "Job Fit Copilot",
+    "closeAriaLabel": "Cerrar chat",
+    "minimizeAriaLabel": "Minimizar chat",
+    "restoreAriaLabel": "Restaurar chat"
+  },
+  "fitScore": {
+    "label": "Puntaje de encaje",
+    "matched": "Habilidades que ya tienes",
+    "gaps": "Habilidades que busca la vacante"
+  },
+  "apply": {
+    "dialogTitle": "Postularte a {{jobTitle}}",
+    "dialogSubtitle": "Elige cómo quieres postularte. Te traeremos de vuelta a esta vacante después de iniciar sesión.",
+    "registerCta": "Crear una cuenta y postularme",
+    "registerHelp": "Crea tu perfil de Interview Me en pocos minutos — tu postulación se prepara automáticamente.",
+    "loginCta": "Ya tengo una cuenta",
+    "loginHelp": "Iniciaremos tu sesión y te traeremos de vuelta para postularte.",
+    "anonymousCta": "Continuar sin cuenta",
+    "anonymousHelp": "Envía tu LinkedIn (obligatorio) + correo para que el reclutador pueda contactarte. Sin registro.",
+    "orDivider": "o",
+    "loggedIn": {
+      "cta": "Postularme con mi perfil",
+      "submitting": "Enviando postulación…",
+      "help": "Enviaremos tu perfil de Interview Me al reclutador ahora mismo.",
+      "errorJobNotFound": "Esta vacante ya no acepta postulaciones.",
+      "errorGeneric": "No pudimos enviar tu postulación. Inténtalo de nuevo."
+    },
+    "cancel": "Ahora no"
+  },
+  "appliedBanner": {
+    "new": "¡Te postulaste! La empresa fue notificada y pronto recibirás novedades.",
+    "existing": "Ya te postulaste a esta vacante. Te mantendremos al tanto de cualquier novedad."
+  },
+  "aboutAssistant": {
+    "description": "Esta página cuenta con un Job Fit Copilot que conoce a fondo la vacante de {{jobTitle}}. Pregunta sobre el día a día, las habilidades requeridas, el equipo, o simplemente evalúa tu encaje.",
+    "learnMore": "Más información"
+  },
+  "cta": {
+    "title": "Entrevista la vacante con el Job Fit Copilot",
+    "subtitle": "Pregunta lo que quieras sobre la vacante, el equipo, la empresa — y descubre cómo encajas.",
+    "button": "Iniciar chat"
+  },
+  "fitFromProfile": {
+    "titleAuthed": "¿Ya tienes un perfil de Interview Me?",
+    "subtitleAuthed": "Evita escribir — deja que la IA calcule tu encaje con tus habilidades, experiencia y resumen guardados.",
+    "titleAnonymous": "¿Tienes una cuenta de Interview Me?",
+    "subtitleAnonymous": "Inicia sesión para evaluar tu encaje al instante con tu perfil guardado.",
+    "cta": "Evaluar encaje con mi perfil",
+    "computing": "Leyendo tu perfil…",
+    "loginCta": "Iniciar sesión",
+    "registerCta": "Crear cuenta",
+    "noScore": "La IA aún no pudo calcular un puntaje. Prueba con el chat.",
+    "noProfile": "Tu cuenta aún no tiene un perfil de candidato. Crea uno primero.",
+    "expired": "Tu sesión expiró. Vuelve a iniciar sesión para evaluar tu encaje.",
+    "degraded": "Puntaje no disponible temporalmente, inténtalo de nuevo en unos segundos.",
+    "error": "No se pudo calcular el encaje. Inténtalo de nuevo.",
+    "completeProfileCta": "Completar mi perfil"
+  },
+  "fitTest": {
+    "bannerTitle": "Evalúa tu encaje con esta vacante",
+    "bannerSubtitleAnonymous": "Prueba rápida en pocos pasos — sin registro.",
+    "bannerSubtitleAuthed": "Usa tu perfil guardado o personaliza los datos para esta evaluación.",
+    "cta": "Evaluar mi encaje",
+    "ctaRetest": "Evaluar de nuevo",
+    "scoreCalculated": "¡Puntaje calculado! Cerrando…",
+    "buckets": {
+      "high": {
+        "title": "Gran encaje — postúlate",
+        "subtitle": "Tu perfil se alinea bien con esta vacante."
+      },
+      "medium": {
+        "title": "Buen encaje — afina tu ventaja",
+        "subtitle": "Puedes postularte, pero mejorar tu perfil aumenta tus posibilidades."
+      },
+      "low": {
+        "title": "Algunas brechas — prepárate antes de postularte",
+        "subtitle": "Cubre primero las habilidades que faltan; tu perfil se fortalece y los reclutadores lo notan."
+      }
+    },
+    "ctas": {
+      "anonHighPrimary": "Crear cuenta y postularme ahora",
+      "anonHighSecondary": "Solo crear mi cuenta (con vacantes similares sugeridas)",
+      "anonMediumPrimary": "Crear cuenta y mejorar mi perfil",
+      "anonMediumSecondary": "Postularme de todos modos",
+      "anonLowPrimary": "Crear cuenta — prepararme primero con un mentor",
+      "anonLowSecondary": "Postularme de todos modos",
+      "authedHighPrimary": "Postularme ahora",
+      "authedMediumPrimary": "Mejorar mi perfil",
+      "authedMediumSecondary": "Postularme de todos modos",
+      "authedLowPrimary": "Mejorar mi perfil y prepararme para esta vacante",
+      "authedLowSecondary": "Postularme de todos modos"
+    },
+    "ctaHelpAnon": "Cuenta gratuita — recibe vacantes según tu encaje, prepárate para entrevistas y más beneficios.",
+    "ctaHelpAuthed": "Mejora tu perfil para subir el puntaje en vacantes similares.",
+    "title": "Evalúa tu encaje",
+    "close": "Cerrar",
+    "or": "o",
+    "chooseSubtitle": "¿Ya tienes una cuenta? Inicia sesión para usar tu perfil guardado. O haz una prueba anónima rápida abajo.",
+    "haveAccount": "Ya tengo una cuenta — iniciar sesión",
+    "createAccount": "Crear una cuenta",
+    "anonymousFit": "Hacer una prueba rápida de encaje (sin registro)",
+    "anonymousHint": "Toma ~1 minuto. Te mostraremos tu puntaje de encaje y luego decides si te postulas.",
+    "chooseAuthedSubtitle": "Elige cómo quieres calcular tu encaje:",
+    "fromProfile": "Usar mi perfil guardado",
+    "customize": "Personalizar los datos para esta vacante",
+    "back": "Volver",
+    "next": "Siguiente",
+    "calculate": "Calcular encaje",
+    "computing": "Procesando los números…",
+    "steps": {
+      "skills": {
+        "label": "Habilidades",
+        "title": "¿Qué habilidades tienes?",
+        "help": "Enumera las principales — separadas por comas o saltos de línea.",
+        "placeholder": "react, typescript, node, postgres"
+      },
+      "experience": {
+        "label": "Experiencia",
+        "title": "Tu experiencia",
+        "help": "Ambos campos son opcionales — hacen más preciso el puntaje de encaje.",
+        "years": "Años de experiencia",
+        "role": "Cargo actual o más reciente"
+      },
+      "summary": {
+        "label": "Sobre ti",
+        "title": "Cuéntanos sobre ti",
+        "help": "Un párrafo corto ayuda a la IA a ponderar tu encaje — opcional.",
+        "placeholder": "ej.: Ingeniero frontend senior, 8 años, fintech, lideré un equipo de 4 en la reconstrucción del sistema de pagos…"
+      }
+    },
+    "result": {
+      "applyHook": "¿Te gusta lo que ves? Postúlate ahora — o guarda tu perfil para futuras vacantes afines.",
+      "applyAndRegister": "Crear una cuenta y postularme",
+      "registerOnly": "Crear una cuenta (con vacantes similares sugeridas)",
+      "registerBenefit": "Cuenta gratuita — recibe en tu bandeja vacantes según tu encaje, sin spam."
+    },
+    "error": {
+      "noScore": "No pudimos calcular un puntaje con esos datos. Prueba agregando más habilidades o un resumen más completo.",
+      "network": "No pudimos conectar con el servicio de encaje. Inténtalo de nuevo.",
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "back": "Intentar de nuevo"
+    }
+  },
+  "leaveContact": {
+    "openCta": "Dejar mi contacto para el reclutador",
+    "title": "Deja tu contacto para {{jobTitle}}",
+    "subtitle": "Adjuntaremos tu sesión de chat y tu último puntaje de encaje para que el equipo de contratación pueda priorizar.",
+    "fitPreview": "Tu último puntaje de encaje es {{score}}% — lo enviaremos al reclutador junto con tu contacto.",
+    "name": "Nombre completo",
+    "email": "Correo electrónico",
+    "phone": "Teléfono (opcional)",
+    "linkedin": "URL de LinkedIn (opcional)",
+    "otherLinks": "Otras referencias (opcional)",
+    "otherLinksPlaceholder": "GitHub, portafolio, referencias — una por línea.",
+    "otherLinksHelp": "Pega los enlaces que el reclutador debería ver. Uno por línea o separados por comas.",
+    "notes": "Algo más (opcional)",
+    "shareConversation": {
+      "label": "Compartir mi conversación y mi puntaje de encaje con el reclutador",
+      "help": "Recomendado — le da al equipo de contratación el contexto del chat detrás de tu contacto. Desmárcalo para enviar solo tus datos de contacto."
+    },
+    "submit": "Enviar mi contacto",
+    "submitting": "Enviando…",
+    "cancel": "Cancelar",
+    "feedback": {
+      "sent": "¡Enviado! El equipo de contratación recibió tu contacto y el contexto del chat.",
+      "error": "No se pudo enviar. Inténtalo de nuevo."
+    }
+  },
+  "legacyRedirect": {
+    "notFoundTitle": "Vacante no encontrada",
+    "notFoundBody": "Es posible que esta URL haya expirado (la redirección de slugs renombrados dura 30 días)."
+  }
+}

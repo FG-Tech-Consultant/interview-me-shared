@@ -1,0 +1,31 @@
+{
+  "title": "Generar borrador de publicación para LinkedIn",
+  "subtitle": "{{jobTitle}} — cuesta 2 monedas por generación",
+  "contactEmail": "Correo de contacto (aparecerá en la publicación)",
+  "jobUrl": "Enlace de la vacante (completado automáticamente)",
+  "tone": {
+    "label": "Tono",
+    "professional": "Profesional",
+    "casual": "Informal",
+    "direct": "Directo"
+  },
+  "length": {
+    "label": "Extensión",
+    "short": "Corta (~80 palabras)",
+    "standard": "Estándar (~150 palabras)",
+    "long": "Larga (~250 palabras)"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "draftLabel": "Borrador generado (editable)",
+  "generate": "Generar (2 monedas)",
+  "regenerate": "Regenerar (2 monedas)",
+  "generating": "Generando…",
+  "copy": "Copiar",
+  "copied": "Copiado al portapapeles",
+  "close": "Cerrar",
+  "openButton": "Generar borrador de publicación para LinkedIn",
+  "errorInsufficientBalance": "Monedas insuficientes. Recarga tu billetera.",
+  "errorGeneric": "No se pudo generar el borrador. Inténtalo de nuevo."
+}

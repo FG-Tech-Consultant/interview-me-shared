@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, normalizeLocale } from './constants/locales';
 
 import commonEn from './locales/en/common.json';
 import authEn from './locales/en/auth.json';
@@ -73,6 +74,42 @@ import linkedinDraftPtBR from './locales/pt-BR/linkedinDraft.json';
 import hiringManagerPtBR from './locales/pt-BR/hiringManager.json';
 import aiPromptsPtBR from './locales/pt-BR/aiPrompts.json';
 import legalPtBR from './locales/pt-BR/legal.json';
+
+import commonEs from './locales/es/common.json';
+import authEs from './locales/es/auth.json';
+import profileEs from './locales/es/profile.json';
+import skillsEs from './locales/es/skills.json';
+import experienceEs from './locales/es/experience.json';
+import billingEs from './locales/es/billing.json';
+import exportsEs from './locales/es/exports.json';
+import linkedinEs from './locales/es/linkedin.json';
+import chatEs from './locales/es/chat.json';
+import dashboardEs from './locales/es/dashboard.json';
+import publicProfileEs from './locales/es/public-profile.json';
+import errorsEs from './locales/es/errors.json';
+import settingsEs from './locales/es/settings.json';
+import visitorsEs from './locales/es/visitors.json';
+import adminEs from './locales/es/admin.json';
+import aiDashboardEs from './locales/es/aiDashboard.json';
+import aiDashboardCostsEs from './locales/es/aiDashboardCosts.json';
+import aiDashboardQualityEs from './locales/es/aiDashboardQuality.json';
+import aiDashboardSecurityEs from './locales/es/aiDashboardSecurity.json';
+import aboutEs from './locales/es/about.json';
+import landingEs from './locales/es/landing.json';
+import publicJobEs from './locales/es/public-job.json';
+import recruiterContactEs from './locales/es/recruiter-contact.json';
+import publicCompanyEs from './locales/es/public-company.json';
+import companyEs from './locales/es/company.json';
+import oauth2Es from './locales/es/oauth2.json';
+import locationEs from './locales/es/location.json';
+import jobsEs from './locales/es/jobs.json';
+import jobWizardEs from './locales/es/jobWizard.json';
+import agentsEs from './locales/es/agents.json';
+import reverseFitEs from './locales/es/reverseFit.json';
+import linkedinDraftEs from './locales/es/linkedinDraft.json';
+import hiringManagerEs from './locales/es/hiringManager.json';
+import aiPromptsEs from './locales/es/aiPrompts.json';
+import legalEs from './locales/es/legal.json';
 
 const resources = {
   en: {
@@ -149,6 +186,43 @@ const resources = {
     aiPrompts: aiPromptsPtBR,
     legal: legalPtBR,
   },
+  es: {
+    aiDashboard: aiDashboardEs,
+    aiDashboardCosts: aiDashboardCostsEs,
+    aiDashboardQuality: aiDashboardQualityEs,
+    aiDashboardSecurity: aiDashboardSecurityEs,
+    common: commonEs,
+    auth: authEs,
+    profile: profileEs,
+    skills: skillsEs,
+    experience: experienceEs,
+    billing: billingEs,
+    exports: exportsEs,
+    linkedin: linkedinEs,
+    chat: chatEs,
+    dashboard: dashboardEs,
+    'public-profile': publicProfileEs,
+    errors: errorsEs,
+    settings: settingsEs,
+    visitors: visitorsEs,
+    admin: adminEs,
+    about: aboutEs,
+    landing: landingEs,
+    'public-job': publicJobEs,
+    'recruiter-contact': recruiterContactEs,
+    'public-company': publicCompanyEs,
+    company: companyEs,
+    oauth2: oauth2Es,
+    location: locationEs,
+    jobs: jobsEs,
+    jobWizard: jobWizardEs,
+    agents: agentsEs,
+    reverseFit: reverseFitEs,
+    linkedinDraft: linkedinDraftEs,
+    hiringManager: hiringManagerEs,
+    aiPrompts: aiPromptsEs,
+    legal: legalEs,
+  },
 };
 
 i18n
@@ -156,8 +230,8 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'en',
-    supportedLngs: ['en', 'pt-BR'],
+    fallbackLng: DEFAULT_LOCALE,
+    supportedLngs: [...SUPPORTED_LOCALES],
     ns: [
       'aiDashboard',
       'aiDashboardCosts',
@@ -193,12 +267,15 @@ i18n
       'linkedinDraft',
       'hiringManager',
       'aiPrompts',
+      'legal',
     ],
     defaultNS: 'common',
     detection: {
       order: ['localStorage', 'navigator'],
       lookupLocalStorage: 'i18nextLng',
       caches: ['localStorage'],
+      // Browser tags like es-MX / es-419 / pt-PT / en-GB collapse to a supported locale.
+      convertDetectedLanguage: (lng: string) => normalizeLocale(lng),
     },
     interpolation: {
       // React already escapes rendered strings; escaping here too showed "/" as "&#x2F;"

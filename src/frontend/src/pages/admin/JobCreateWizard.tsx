@@ -6,6 +6,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { UiLocale } from '../../constants/locales';
 import { useSnackbar } from 'notistack';
 import { jobPostingApi } from '../../api/jobPostingApi';
 import type { CreateJobPostingRequest, JobPosting } from '../../types/jobPosting';
@@ -189,10 +190,11 @@ export const JobCreateWizard: React.FC = () => {
                 labelId="output-locale-label"
                 label={t('step1.outputLocaleLabel') as string}
                 value={state.outputLocale}
-                onChange={(e) => update({ outputLocale: e.target.value as 'pt-BR' | 'en' })}
+                onChange={(e) => update({ outputLocale: e.target.value as UiLocale })}
               >
                 <MenuItem value="pt-BR">{t('step1.outputLocale.ptBR')}</MenuItem>
                 <MenuItem value="en">{t('step1.outputLocale.en')}</MenuItem>
+                <MenuItem value="es">{t('step1.outputLocale.es')}</MenuItem>
               </Select>
               <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, ml: 1 }}>
                 {t('step1.outputLocaleHelp')}

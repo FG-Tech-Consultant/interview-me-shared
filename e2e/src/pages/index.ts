@@ -31,3 +31,6 @@ export { AdminLeadsPage } from './AdminLeadsPage';
 export { AdminOauthAuditPage } from './AdminOauthAuditPage';
 export { LegalPage } from './LegalPage';
 export { AdminTelemetryPage } from './AdminTelemetryPage';
+export { LanguageSelector } from './LanguageSelector';
+export type { UiLocale } from './LanguageSelector';
+export { PublicProfileViewPage } from './PublicProfileViewPage';

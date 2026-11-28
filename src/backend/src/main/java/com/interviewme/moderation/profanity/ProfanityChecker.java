@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 /**
  * Word-boundary + Levenshtein-1 profanity gate for public-facing name-like
  * fields (Company.name, Company.tagline, Company.agentName, Profile.agentName,
- * Profile.headline). Loads en + pt-BR lists from classpath at startup; reads
+ * Profile.headline). Loads en + pt-BR + es lists from classpath at startup; reads
  * admin overrides from the profanity_whitelist table on startup and on a
  * 5-minute schedule (plus synchronous flush via {@link #flushWhitelistCache}).
  *
@@ -33,6 +33,8 @@ public class ProfanityChecker {
 
     private static final String EN_PATH = "moderation/profanity-en.txt";
     private static final String PT_BR_PATH = "moderation/profanity-pt-BR.txt";
+    /** Spec 061 — short, Levenshtein-safe Spanish list (see the header of the file). */
+    private static final String ES_PATH = "moderation/profanity-es.txt";
     /** Split on chars that are neither letter, digit, apostrophe, nor a
      *  l33t-substitution char ('@' for 'a', '$' for 's', '!' for 'i'), AND
      *  on lower-to-upper boundaries ("FuckYou" -> "Fuck","You"). The l33t
@@ -49,8 +51,9 @@ public class ProfanityChecker {
         Set<String> combined = new HashSet<>();
         combined.addAll(loadList(EN_PATH));
         combined.addAll(loadList(PT_BR_PATH));
+        combined.addAll(loadList(ES_PATH));
         this.wordList = Collections.unmodifiableSet(combined);
-        log.info("ProfanityChecker loaded {} terms (en + pt-BR combined)", combined.size());
+        log.info("ProfanityChecker loaded {} terms (en + pt-BR + es combined)", combined.size());
         refreshWhitelist();
     }
 

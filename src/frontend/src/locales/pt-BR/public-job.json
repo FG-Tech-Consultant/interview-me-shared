@@ -193,5 +193,9 @@
       "sent": "Enviado! A equipe de recrutamento recebeu seu contato e o contexto do chat.",
       "error": "Não foi possível enviar. Tente novamente."
     }
+  },
+  "legacyRedirect": {
+    "notFoundTitle": "Vaga não encontrada",
+    "notFoundBody": "Este link pode ter expirado (o redirecionamento de slugs renomeados vale por 30 dias)."
   }
 }

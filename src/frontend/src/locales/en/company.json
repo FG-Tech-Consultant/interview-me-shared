@@ -155,5 +155,15 @@
       "transcriptError": "Couldn't load the chat transcript.",
       "transcriptEmpty": "No transcript yet — the chat session is attached but the messages haven't been captured. The recruiter can read the candidate context above instead."
     }
+  },
+  "dashboard": {
+    "title": "{{companyName}} Dashboard",
+    "titleFallback": "Company Dashboard",
+    "loadError": "Failed to load dashboard",
+    "activeJobs": "Active Jobs",
+    "candidates": "Candidates",
+    "profileViews": "Profile Views",
+    "manageJobs": "Manage Jobs",
+    "editProfile": "Edit Company Profile"
   }
 }

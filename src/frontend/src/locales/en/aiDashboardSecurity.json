@@ -154,7 +154,7 @@
   },
   "help": {
     "kpis": {
-      "injection": "Visitor messages in the period that match at least one injection pattern family (instruction override, system-prompt extraction, jailbreak, out-of-scope task, personal-data probing, owner impersonation).\n\nSource: chat_message rows with role USER, matched by EN + PT-BR regexes inside PostgreSQL. Only counts leave the database, never the text.\n\nA hit is a suspicion signal, not a confirmed attack: legitimate questions can match and paraphrased attacks can slip through.",
+      "injection": "Visitor messages in the period that match at least one injection pattern family (instruction override, system-prompt extraction, jailbreak, out-of-scope task, personal-data probing, owner impersonation).\n\nSource: chat_message rows with role USER, matched by EN + PT-BR + ES regexes inside PostgreSQL. Only counts leave the database, never the text.\n\nA hit is a suspicion signal, not a confirmed attack: legitimate questions can match and paraphrased attacks can slip through.",
       "testMode": "Chat turns that ran in test mode with an explicit retrieval strategy, out of all audited turns in the period.\n\nSource: rag_audit.requested_strategy is not empty.\n\nIncludes the owner's own tests and demos. Debug-only test turns without a strategy are not counted here; rows older than the rag_audit retention window are gone.",
       "disabled": "Turns where one or more prompt guardrails were switched off through test mode; the hint shows how many carried an experimental rule.\n\nSource: rag_audit.warnings entries \"guardrailsDisabled:…\" and \"experimentalGuardrail\".\n\nWhile test mode is public, anyone can do this, so a high number here is worth a look; most turns are usually the owner's own experiments.",
       "guard": "How many times an independent guard classifier gave a verdict on a turn, with the block and unavailable counts.\n\nSource: rag_audit.trace → guard → provider (verdict, enforced, latency).\n\nJev is inert until the account and key are configured: until then there are no verdicts, or only \"unavailable\" ones, and the answer is never affected."
@@ -185,7 +185,7 @@
     "title": "About these numbers",
     "sourcesTitle": "Where they come from",
     "sources": [
-      "Injection signals: chat_message, role USER, in the period. Each pattern family is a regex (EN + PT-BR) run inside PostgreSQL; only counts leave the database — no text, no message id.",
+      "Injection signals: chat_message, role USER, in the period. Each pattern family is a regex (EN + PT-BR + ES) run inside PostgreSQL; only counts leave the database — no text, no message id.",
       "Test-mode and guardrail-disabled turns: rag_audit.requested_strategy and rag_audit.warnings (\"guardrailsDisabled:…\", \"experimentalGuardrail\"). Unknown guardrail keys are shown as \"unknown key\", never echoed.",
       "Guard verdicts: rag_audit.trace → guard → provider (verdict, enforced, latencyMs).",
       "Layers: the running configuration (rate limits, quota, token cap, retention, test-mode flag) plus documented code facts.",

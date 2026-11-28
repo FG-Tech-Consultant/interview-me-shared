@@ -8,6 +8,7 @@ import com.interviewme.aichat.model.ContentType;
 import com.interviewme.aichat.telemetry.PromptHash;
 import com.interviewme.model.JobExperience;
 import com.interviewme.lc4j.chat.Lc4jPromptAssemblerDelegate;
+import com.interviewme.service.ChatLanguagePolicy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -57,7 +58,8 @@ public class ProfileChatPromptAssembler {
         JsonNode parsed = parse(raw);
         this.ragInstructions = parsed;
         this.templateHash = parsed == null ? null : PromptHash.of(raw);
-        this.delegate = new Lc4jPromptAssemblerDelegate(RagInstructionsTemplates.of(parsed));
+        this.delegate = new Lc4jPromptAssemblerDelegate(RagInstructionsTemplates.of(parsed,
+                ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE));
         if (parsed != null) {
             log.info("Loaded RAG instructions from rag-instructions.json promptTemplateHash={}", templateHash);
         }
@@ -66,7 +68,8 @@ public class ProfileChatPromptAssembler {
     private ProfileChatPromptAssembler(JsonNode ragInstructions, String templateHash) {
         this.ragInstructions = ragInstructions;
         this.templateHash = templateHash;
-        this.delegate = new Lc4jPromptAssemblerDelegate(RagInstructionsTemplates.of(ragInstructions));
+        this.delegate = new Lc4jPromptAssemblerDelegate(RagInstructionsTemplates.of(ragInstructions,
+                ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE));
     }
 
     /**
@@ -109,6 +112,24 @@ public class ProfileChatPromptAssembler {
         if (ragInstructions == null) return null;
         String text = ragInstructions.at("/guardrails/off_topic_response").asText();
         return text == null || text.isBlank() ? null : text;
+    }
+
+    /**
+     * Spec 061 — the fixed refusal for a message in a language other than Portuguese, English or
+     * Spanish ({@code /guardrails/language_policy/unsupported_language_response}); the
+     * {@link ChatLanguagePolicy} copy when the JSON did not load or lacks it.
+     */
+    public String unsupportedLanguageResponse() {
+        return delegate.unsupportedLanguageResponse();
+    }
+
+    /**
+     * Sandwich reminder text for this turn (scope reminder, then the Spec 061 language reminder),
+     * or {@code null} when none applies (same contract as impl/spring-ai).
+     * {@link #withTurnReminder(List, Set)} appends exactly this.
+     */
+    public String turnReminder(Set<String> disabledGuardrails) {
+        return delegate.reminderFor(disabledGuardrails);
     }
 
     /**
@@ -163,7 +184,8 @@ public class ProfileChatPromptAssembler {
      * PROD (geography answered, redirect appended). The proxy inlines the system prompt
      * as leading text, so the strongest position is AFTER the visitor's question: append
      * a platform policy reminder to the LAST user message of the OUTGOING copy only
-     * (nothing stored changes). Same Spec 045 gating as the blocks it reinforces.
+     * (nothing stored changes). Same Spec 045 gating as the blocks it reinforces; Spec 061 adds
+     * the language policy line after the scope one (its own key, {@code languagePolicy}).
      *
      * @return {@code history} itself when nothing is appended, otherwise a new list
      */

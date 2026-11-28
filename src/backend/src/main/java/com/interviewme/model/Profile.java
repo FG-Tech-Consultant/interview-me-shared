@@ -100,12 +100,18 @@ public class Profile {
     private String defaultVisibility = "private";
 
     /**
-     * PM Gap B — locale used as the source-of-truth for AI-generated text
-     * output. Set on registration / language switcher and read by the
-     * {@code LocaleResolverService} fallback chain. Defaults to 'en'.
+     * PM Gap B — the owner's language preference ({@code en | pt-BR | es}), read first by the
+     * {@code LocaleResolverService} chain for owner-facing output (emails to the owner, AI text
+     * the owner generates).
+     *
+     * <p>Spec 061 follow-up (1.100.1): {@code null} means "unknown" and the resolver falls
+     * through to {@code Accept-Language}. Written when the profile is created (UI language of
+     * the create request / partner provisioning hint), on account claim, and whenever the
+     * signed-in owner switches UI language ({@code PUT /api/profiles/me/locale}). It used to
+     * default to {@code 'en'} and was never written, which pinned every signed-in user to English.
      */
-    @Column(name = "locale", nullable = false, length = 10)
-    private String locale = "en";
+    @Column(name = "locale", length = 10)
+    private String locale;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

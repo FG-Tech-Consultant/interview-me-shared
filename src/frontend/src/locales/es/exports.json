@@ -1,0 +1,64 @@
+{
+  "title": "Exportaciones",
+  "newExport": "Nueva exportación de currículum",
+  "failedToCreate": "No se pudo crear la exportación",
+  "exportHistory": "Historial de exportaciones",
+  "noExports": "Aún no hay exportaciones. Genera tu primer currículum para comenzar.",
+  "tableHeaders": {
+    "date": "Fecha",
+    "template": "Plantilla",
+    "targetRole": "Cargo objetivo",
+    "status": "Estado",
+    "credits": "Créditos",
+    "actions": "Acciones"
+  },
+  "hoverForDetails": "pasa el cursor para ver detalles",
+  "refunded": "(reembolsado)",
+  "form": {
+    "title": "Nueva exportación de currículum",
+    "template": "Plantilla",
+    "targetRole": "Cargo objetivo",
+    "targetRolePlaceholder": "ej.: Ingeniero Backend Senior",
+    "location": "Ubicación",
+    "locationPlaceholder": "ej.: Berlín, Alemania",
+    "seniorityLevel": "Nivel de seniority",
+    "language": "Idioma",
+    "costMessage": "Esto costará {{cost}} créditos.",
+    "currentBalance": "Saldo actual: {{balance}} créditos",
+    "insufficientCredits": "Créditos insuficientes. Necesitas {{amount}} créditos más.",
+    "generating": "Generando...",
+    "confirmGenerate": "Confirmar y generar",
+    "languages": {
+      "en": "Inglés",
+      "pt": "Portugués",
+      "es": "Español"
+    }
+  },
+  "progress": {
+    "generating": "Generando tu currículum...",
+    "queued": "En cola para procesamiento",
+    "processing": "Procesando...",
+    "attempt": "(intento {{count}})",
+    "success": "¡Currículum generado correctamente!",
+    "downloadPdf": "Descargar PDF",
+    "failed": "Falló la exportación del currículum. Tus créditos fueron reembolsados."
+  },
+  "status": {
+    "pending": "Pendiente",
+    "inProgress": "En progreso",
+    "completed": "Completado",
+    "failed": "Fallido"
+  },
+  "coverLetter": {
+    "title": "Nueva carta de presentación",
+    "template": "Plantilla",
+    "targetCompany": "Empresa objetivo",
+    "targetCompanyPlaceholder": "ej.: Google, Stripe, Spotify",
+    "targetRole": "Cargo objetivo",
+    "targetRolePlaceholder": "ej.: Ingeniero Backend Senior",
+    "jobDescription": "Descripción de la vacante (opcional)",
+    "jobDescriptionPlaceholder": "Pega aquí la descripción de la vacante para adaptar la carta de presentación...",
+    "market": "Mercado"
+  },
+  "newCoverLetter": "Nueva carta de presentación"
+}

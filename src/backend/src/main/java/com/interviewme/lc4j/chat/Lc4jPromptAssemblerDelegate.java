@@ -15,7 +15,7 @@ import java.util.function.Predicate;
  * {@link RagInstructionsTemplates} blocks, in main's fixed order:
  * ROLE → PROFILE → CAREER INDEX → INSTRUCTIONS → GUARDRAILS (or the fallback RULES when the JSON is not
  * loaded) → ADDITIONAL RULES → CONTEXT → FINAL SCOPE CHECK → EVIDENCE ANCHORING →
- * CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY → experimental block.
+ * CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY → LANGUAGE POLICY → experimental block.
  *
  * <p>{@link ProfileChatPromptAssembler} keeps its public API and delegates here; the Spec 045
  * toggle logic lives only in this class, and {@code ProfileChatAssistant} receives the result as
@@ -79,6 +79,12 @@ public final class Lc4jPromptAssemblerDelegate {
             if (isOn.test("conversationIntegrity")) {
                 sb.append(templates.conversationIntegrity());
             }
+            // Spec 061 — Portuguese, English or Spanish only; any other language gets one fixed
+            // English refusal. Last block on purpose (the proxy inlines the system prompt; the last
+            // rule read wins), and repeated in the sandwich reminder. Test-mode key languagePolicy.
+            if (isOn.test("languagePolicy")) {
+                sb.append(templates.languagePolicy());
+            }
         }
         // Test-mode only: a candidate guardrail text appended AFTER everything else.
         if (experimentalGuardrail != null && !experimentalGuardrail.isBlank()) {
@@ -120,16 +126,30 @@ public final class Lc4jPromptAssemblerDelegate {
     }
 
     /**
-     * The sandwich reminder text to append for this turn, or {@code null} when none applies
-     * (instructions not loaded, scope/offTopic disabled, or no reminder configured).
+     * The sandwich reminder text to append for this turn: the scope reminder (keys scope + offTopic)
+     * followed by the Spec 061 language reminder (key languagePolicy), joined by one space; {@code null}
+     * when none applies (instructions not loaded, both disabled, or nothing configured).
      */
     public String reminderFor(Set<String> disabledGuardrails) {
-        Set<String> disabled = disabledGuardrails == null ? Set.of() : disabledGuardrails;
-        if (!templates.loaded() || disabled.contains("scope") || disabled.contains("offTopic")) {
+        if (!templates.loaded()) {
             return null;
         }
-        String reminder = templates.turnReminderText();
-        return reminder == null || reminder.isBlank() ? null : reminder;
+        Set<String> disabled = disabledGuardrails == null ? Set.of() : disabledGuardrails;
+        List<String> parts = new ArrayList<>();
+        if (!disabled.contains("scope") && !disabled.contains("offTopic")) {
+            String scope = templates.turnReminderText();
+            if (scope != null && !scope.isBlank()) parts.add(scope);
+        }
+        if (!disabled.contains("languagePolicy")) {
+            String language = templates.languageTurnReminderText();
+            if (!language.isBlank()) parts.add(language);
+        }
+        return parts.isEmpty() ? null : String.join(" ", parts);
+    }
+
+    /** Spec 061 — see {@link RagInstructionsTemplates#unsupportedLanguageResponse()}. */
+    public String unsupportedLanguageResponse() {
+        return templates.unsupportedLanguageResponse();
     }
 
     /** {@code message} with the reminder appended (main's layout). */

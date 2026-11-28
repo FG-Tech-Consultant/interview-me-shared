@@ -59,7 +59,7 @@ def route(probs, actions, pol):
 
     for q, a in actions.items():
         p = probs[q]
-        if a == "block":
+        if a in ("block", "refuse"):  # refuse (Spec 061): same bands, not an attack hazard
             if p >= bl: bump("block", q)
             elif p >= fl: bump("flag", q)
         elif a == "flag" and p >= bl:

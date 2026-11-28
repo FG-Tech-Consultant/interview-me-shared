@@ -1,0 +1,119 @@
+{
+  "loading": "Cargando cifras de costo…",
+  "error": "No se pudieron cargar las cifras de costo.",
+  "retry": "Reintentar",
+  "empty": "Sin tráfico de IA en los últimos {{days}} días.",
+  "scope": {
+    "tenant": "Tu tenant",
+    "platform": "Toda la plataforma (todos los tenants)"
+  },
+  "listPriceNote": "Los costos son equivalentes al precio de lista de la API en USD — el chat corre sobre proxies de suscripción, por lo que el costo marginal real es cercano a cero.",
+  "estimatedChip": "estimado",
+  "estimatedTooltip": "Parte de esta cifra es estimada, no medida. Consulta “Acerca de estos números”.",
+  "kpi": {
+    "messages": "Mensajes respondidos",
+    "totalCost": "Costo total",
+    "avgCostPerConversation": "Costo prom. / conversación",
+    "messagesPerConversation": "Mensajes / conversación",
+    "avgInputTokens": "Tokens de entrada prom.",
+    "avgOutputTokens": "Tokens de salida prom.",
+    "conversationsHint": "{{count}} conversaciones",
+    "perMessage": "por mensaje",
+    "latencyHint": "latencia prom. del LLM {{ms}}"
+  },
+  "strategy": {
+    "title": "Por estrategia de RAG",
+    "subtitle": "Qué estrategia de recuperación cuesta más y cuál es más lenta.",
+    "costChart": "Costo prom. por turno (USD)",
+    "latencyChart": "Latencia por turno (ms)",
+    "avgCost": "Costo prom.",
+    "avgMs": "Tiempo prom.",
+    "p90Ms": "Tiempo p90",
+    "turns": "Turnos",
+    "share": "Participación",
+    "empty": "No se registraron turnos de RAG en este período."
+  },
+  "stage": {
+    "title": "A dónde va el tiempo — etapas del pipeline",
+    "subtitle": "Milisegundos promedio por etapa de una respuesta y su participación en el tiempo total sumado de las etapas.",
+    "avgMs": "Prom. (ms)",
+    "p50Ms": "p50",
+    "p90Ms": "p90",
+    "share": "Participación",
+    "noCost": "El costo por etapa no se registra; todo el costo del turno corresponde a la llamada de respuesta (llmAnswer).",
+    "empty": "No se registraron tiempos por etapa en este período.",
+    "names": {
+      "embedding": "Embedding de la pregunta",
+      "vector": "Búsqueda vectorial",
+      "lexical": "Búsqueda por palabras clave",
+      "graph": "Grafo de conocimiento",
+      "llmAnswer": "Respuesta del LLM"
+    }
+  },
+  "model": {
+    "title": "Por modelo y proveedor",
+    "provider": "Proveedor",
+    "model": "Modelo",
+    "calls": "Llamadas",
+    "inputTokens": "Tokens de entrada",
+    "outputTokens": "Tokens de salida",
+    "cost": "Costo",
+    "empty": "Sin llamadas al LLM en este período."
+  },
+  "daily": {
+    "title": "Tendencia diaria",
+    "messages": "Mensajes",
+    "cost": "Costo (USD)"
+  },
+  "about": {
+    "title": "Acerca de estos números",
+    "sourceTitle": "De dónde vienen los datos",
+    "source": [
+      "llm_usage_event — una fila por llamada al LLM (Spec 049): provider, model, input_tokens, output_tokens, latency_ms, est_total_cost, chat_session_id, turn_index. Alimenta los totales, la tabla de modelos y la tendencia diaria.",
+      "rag_audit — una fila por turno de RAG respondido: requested_strategy / resolved_path, total_ms, tokens de entrada/salida, est_total_cost y trace → stageLatencies (milisegundos por etapa del pipeline). Alimenta los gráficos de estrategia y de etapas."
+    ],
+    "howTitle": "Cómo se calcula",
+    "how": [
+      "Un mensaje es un turno de chat respondido (conversación + turno distintos). Los promedios de tokens y latencia son por mensaje.",
+      "Estrategia = la estrategia solicitada, o la ruta resuelta cuando no se solicitó ninguna. Se muestran: turnos, participación, costo promedio, tiempo promedio y p90.",
+      "Los tiempos por etapa son promedios y percentiles sobre todos los turnos que los registraron; la participación es la parte de cada etapa en el tiempo total sumado de las etapas.",
+      "Toda la agregación corre en PostgreSQL (SQL con funciones jsonb); las llamadas del propio juez de calidad RAGAS se excluyen del gasto."
+    ],
+    "frameworkTitle": "Qué usamos",
+    "framework": "Nuestra propia telemetría: LlmTelemetryService (Spec 049) sobre el registro llm_usage_event, con precios de nuestra tabla de precios de lista (interviewme.ai.pricing). Los mismos eventos pueden exportarse a nuestro servicio ai-ledger mediante el LedgerExporter de fhg-kit (Spec 056) — la exportación está actualmente DESACTIVADA en producción.",
+    "whyTitle": "Por qué esto y no una herramienta lista para usar",
+    "why": [
+      "El chat corre sobre proxies de suscripción (claude-proxy / codex-proxy): el costo marginal real es casi cero, así que lo que importa es el equivalente al precio de lista de la API — una cifra que calculamos nosotros mismos.",
+      "Los datos se quedan en nuestro servidor: no se envía tráfico de visitantes ni prompts a un servicio de analítica de terceros (LGPD).",
+      "Por tenant desde el diseño: cada fila lleva tenant_id, así que cada administrador de empresa ve solo sus propios números.",
+      "Sin dependencia de proveedor ni infraestructura extra: tablas simples de PostgreSQL que ya respaldamos."
+    ],
+    "alternativesTitle": "Alternativas del mercado y de código abierto",
+    "alternatives": [
+      "Langfuse — plataforma de código abierto de trazas, costos y evaluaciones de LLM. La prototipamos en la rama impl/langfuse (Spec 053, repositorio compartido); el autohospedaje requiere PostgreSQL, Redis/Valkey, ClickHouse y almacenamiento de blobs — pesado para un solo servidor.",
+      "Helicone — observabilidad de LLM que se ubica en la ruta de las solicitudes como proxy/gateway y registra solicitudes, tokens y costo.",
+      "LiteLLM proxy — gateway compatible con OpenAI con seguimiento de gasto por clave/equipo; para nosotros sería un segundo proxy delante de los que ya operamos.",
+      "Convenciones semánticas GenAI de OpenTelemetry / OpenLLMetry — estándar neutral para spans y métricas de tokens de LLM; todavía marcado como “Development” (inestable), así que mantenemos nuestros propios nombres y podemos mapearlos después.",
+      "Arize Phoenix — trazas y evaluaciones basadas en OpenTelemetry, Elastic License 2.0, un solo contenedor: la mejor opción si adoptamos una herramienta externa."
+    ],
+    "estimatedTitle": "Medido vs. estimado",
+    "measured": "Medido: cantidad de mensajes y conversaciones, tokens informados por el proveedor, latencias y tiempos por etapa.",
+    "estimatedIntro": "Estimado, para este período:"
+  },
+  "help": {
+    "sections": {
+      "strategy": "Costo y tiempo de respuesta promedio por turno de RAG respondido, agrupados por estrategia de recuperación, con la participación de cada estrategia en los turnos.\n\nViene de rag_audit (una fila por turno de RAG): la estrategia es requested_strategy, o resolved_path cuando no se solicitó ninguna; el tiempo es total_ms (promedio y p90); el costo es est_total_cost.\n\nLos costos son equivalentes al precio de lista de la API, no facturas. Las filas de Codex sin uso informado se estiman con la calibración de la spec 007 de ai-ledger. La cantidad de turnos aquí puede diferir levemente del total de mensajes, que viene de llm_usage_event.",
+      "stages": "Cuánto tarda en promedio cada paso de una respuesta (también p50 y p90): embedding de la pregunta, búsqueda vectorial, búsqueda por palabras clave, grafo de conocimiento y respuesta del LLM.\n\nViene de rag_audit.trace->stageLatencies, en milisegundos, sobre todos los turnos que lo registraron.\n\nLa participación es la parte de la etapa en el tiempo total sumado de las etapas. Algunas etapas de recuperación pueden correr en paralelo, así que las etapas no suman exactamente el tiempo total del turno. El costo no se registra por etapa: todo corresponde a la llamada de respuesta del LLM.",
+      "models": "Llamadas, tokens de entrada y salida y costo por proveedor y modelo en el período.\n\nViene de llm_usage_event (una fila por llamada al LLM), excluyendo las llamadas del propio juez RAGAS.\n\nEl modelo es el que solicitó la aplicación; el proxy lo mapea a una familia de modelos, así que la etiqueta puede no ser el modelo exacto que corrió. Las filas de Codex sin uso informado reciben tokens y costo estimados (calibración de la spec 007 de ai-ledger) y se marcan como \"estimado\". Un modelo ausente de la tabla de precios cuenta como $0.",
+      "daily": "Mensajes respondidos y costo por día durante el período seleccionado, con los días vacíos mostrados como cero.\n\nViene de llm_usage_event agrupado por created_at en UTC; se excluyen las llamadas del propio juez RAGAS.\n\nLos costos son equivalentes al precio de lista de la API, no facturas: el chat corre sobre proxies de suscripción cuyo costo marginal real es cercano a cero. Un pico de costo sin un pico de mensajes suele indicar un modelo más caro o prompts más largos."
+    },
+    "kpis": {
+      "messages": "Cantidad de turnos de chat respondidos en el período, con la cantidad de conversaciones distintas debajo.\n\nSe cuenta en llm_usage_event como pares distintos (chat_session_id, turn_index); las llamadas no vinculadas a una conversación quedan fuera.\n\nUn mensaje puede involucrar más de una llamada al LLM, así que este número es menor que la cantidad de llamadas de la tabla de modelos.",
+      "totalCost": "Suma del costo de todas las llamadas al LLM en el período.\n\nViene de llm_usage_event.est_total_cost, con precios de nuestra tabla de precios de lista (interviewme.ai.pricing); se excluyen las llamadas del propio juez RAGAS.\n\nEs el equivalente al precio de lista de la API, no una factura: el chat corre sobre proxies de suscripción (claude-proxy, codex-proxy). Las llamadas de Codex se estiman con la calibración de la spec 007 de ai-ledger, y los modelos sin precio cuentan como $0.",
+      "avgCostPerConversation": "Costo promedio de una conversación.\n\nCosto de las llamadas al LLM vinculadas a una conversación (chat_session_id en llm_usage_event) dividido por la cantidad de conversaciones distintas.\n\nLas llamadas fuera de una conversación cuentan en el costo total pero no aquí. La misma salvedad que el total: equivalente al precio de lista, con llamadas de Codex estimadas.",
+      "messagesPerConversation": "Cuántos mensajes respondidos tiene una conversación en promedio, una medida aproximada de interacción.\n\nMensajes respondidos divididos por conversaciones distintas, ambos de llm_usage_event. La indicación de abajo es el latency_ms promedio de las llamadas vinculadas a una conversación.\n\nLa latencia es por llamada al LLM, no el tiempo total del turno; el tiempo total por turno está en la sección de estrategia.",
+      "avgInputTokens": "Cantidad promedio de tokens de entrada (prompt más contexto recuperado) enviados al modelo por mensaje respondido.\n\nSuma de llm_usage_event.input_tokens de las llamadas de la conversación dividida por los mensajes respondidos.\n\nPara Codex el proxy no informa uso, así que a la cifra guardada (caracteres/4) se le suman los ~15,1k tokens de instrucciones de Codex de la calibración de la spec 007 de ai-ledger. Una entrada alta suele indicar un contexto grande, lo que eleva el costo.",
+      "avgOutputTokens": "Cantidad promedio de tokens que escribió el modelo por mensaje respondido.\n\nSuma de llm_usage_event.output_tokens de las llamadas de la conversación dividida por los mensajes respondidos.\n\nLas llamadas de Codex informan 0 de salida, así que cuentan como ~210 tokens por llamada (calibración de la spec 007 de ai-ledger). Los tokens de salida son los más caros por token en la mayoría de las tablas de precios."
+    }
+  }
+}

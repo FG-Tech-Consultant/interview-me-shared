@@ -1,4 +1,6 @@
 import React from 'react';
+import i18n from '../../i18n';
+import { intlLocale } from '../../constants/locales';
 import { useTranslation } from 'react-i18next';
 import {
   Box,
@@ -13,9 +15,10 @@ interface PublicWorkTimelineProps {
   jobs: PublicJobResponse[];
 }
 
+// Month/year in the visitor's UI language (was hardcoded en-US).
 const formatDate = (date: string): string => {
   const d = new Date(date);
-  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(intlLocale(i18n.language), { month: 'short', year: 'numeric' });
 };
 
 export const PublicWorkTimeline: React.FC<PublicWorkTimelineProps> = ({ jobs }) => {

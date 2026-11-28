@@ -154,7 +154,7 @@
   },
   "help": {
     "kpis": {
-      "injection": "Mensagens de visitantes no período que batem com pelo menos uma família de padrões de injeção (sobrescrever instruções, extrair o prompt do sistema, jailbreak, tarefa fora do escopo, sondagem de dados pessoais, se passar pelo dono).\n\nOrigem: linhas de chat_message com role USER, comparadas com regex em inglês e português dentro do PostgreSQL. Só a contagem sai do banco, nunca o texto.\n\nUm acerto é sinal de suspeita, não ataque confirmado: perguntas legítimas podem bater e ataques reescritos podem passar.",
+      "injection": "Mensagens de visitantes no período que batem com pelo menos uma família de padrões de injeção (sobrescrever instruções, extrair o prompt do sistema, jailbreak, tarefa fora do escopo, sondagem de dados pessoais, se passar pelo dono).\n\nOrigem: linhas de chat_message com role USER, comparadas com regex em inglês, português e espanhol dentro do PostgreSQL. Só a contagem sai do banco, nunca o texto.\n\nUm acerto é sinal de suspeita, não ataque confirmado: perguntas legítimas podem bater e ataques reescritos podem passar.",
       "testMode": "Turnos de chat que rodaram em modo de teste com uma estratégia de busca explícita, sobre o total de turnos auditados no período.\n\nOrigem: rag_audit.requested_strategy preenchido.\n\nInclui os testes e demos do próprio dono. Turnos de teste só com debug, sem estratégia, não entram aqui; linhas mais antigas que a retenção do rag_audit já foram apagadas.",
       "disabled": "Turnos em que um ou mais guardrails do prompt foram desligados pelo modo de teste; a dica mostra quantos levaram uma regra experimental.\n\nOrigem: entradas \"guardrailsDisabled:…\" e \"experimentalGuardrail\" em rag_audit.warnings.\n\nCom o modo de teste público, qualquer pessoa consegue fazer isso, então um número alto merece atenção; em geral a maioria é experimento do próprio dono.",
       "guard": "Quantas vezes um classificador de guarda independente deu um veredito sobre um turno, com os totais de bloqueio e de indisponível.\n\nOrigem: rag_audit.trace → guard → provedor (veredito, aplicado, latência).\n\nO Jev fica inerte até a conta e a chave serem configuradas: até lá não há vereditos, ou só \"indisponível\", e a resposta nunca é afetada."
@@ -185,7 +185,7 @@
     "title": "Sobre estes números",
     "sourcesTitle": "De onde vêm",
     "sources": [
-      "Sinais de injeção: chat_message, role USER, no período. Cada família de padrão é uma regex (EN + PT-BR) executada dentro do PostgreSQL; só contagens saem do banco — nenhum texto, nenhum id de mensagem.",
+      "Sinais de injeção: chat_message, role USER, no período. Cada família de padrão é uma regex (EN + PT-BR + ES) executada dentro do PostgreSQL; só contagens saem do banco — nenhum texto, nenhum id de mensagem.",
       "Turnos em modo de teste e com guardrail desligado: rag_audit.requested_strategy e rag_audit.warnings (\"guardrailsDisabled:…\", \"experimentalGuardrail\"). Chaves de guardrail desconhecidas aparecem como \"chave desconhecida\", nunca ecoadas.",
       "Veredictos do classificador: rag_audit.trace → guard → provedor (verdict, enforced, latencyMs).",
       "Camadas: a configuração em execução (rate limits, cota, teto de tokens, retenção, flag do modo de teste) mais fatos documentados do código.",

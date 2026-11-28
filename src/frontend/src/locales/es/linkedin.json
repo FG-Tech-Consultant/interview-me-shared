@@ -1,0 +1,212 @@
+{
+  "title": "Analizador de perfil",
+  "description": "Analiza tu perfil profesional con IA para obtener puntajes y sugerencias de mejora para cada sección. Elige entre subir un PDF, la exportación ZIP de LinkedIn o analizar tu perfil registrado.",
+  "uploadFailed": "Falló la carga. Inténtalo de nuevo.",
+  "analyzing": "Analizando tu perfil...",
+  "analyzingWait": "Esto suele tardar entre 15 y 45 segundos. Espera un momento.",
+  "analysisFailed": "Falló el análisis",
+  "analysisFailedDefault": "Ocurrió un error durante el análisis. Inténtalo de nuevo.",
+  "overallScore": "Puntaje general del perfil",
+  "outOf100": "de 100",
+  "analyzed": "Analizado: {{filename}}",
+  "analyzedSource": "Origen: {{source}}",
+  "sectionBreakdown": "Desglose por sección",
+  "suggestions": "Sugerencias",
+  "getMoreSuggestions": "Obtener más sugerencias ({{cost}} créditos)",
+  "generatingSuggestions": "Generando...",
+  "sourceSelector": {
+    "title": "Elige el origen del análisis",
+    "pdf": "Archivo PDF",
+    "zip": "Archivo ZIP",
+    "profile": "Mi perfil",
+    "pdfDescription": "Sube cualquier archivo PDF que contenga tu perfil profesional o currículum.",
+    "zipDescription": "Sube un archivo ZIP de exportación de datos de LinkedIn para un análisis detallado.",
+    "profileDescription": "Analiza los datos de tu perfil registrado directamente desde el sistema."
+  },
+  "uploader": {
+    "dropHere": "Suelta aquí tu PDF de LinkedIn",
+    "dropHereFile": "Suelta aquí tu archivo {{type}}",
+    "orBrowse": "o haz clic para buscar (máx. {{size}}MB)",
+    "onlyPdf": "Solo se aceptan archivos PDF",
+    "onlyZip": "Solo se aceptan archivos ZIP",
+    "fileTooLarge": "El archivo supera el tamaño máximo de {{size}}MB",
+    "analyzeProfile": "Analizar perfil",
+    "analyzingButton": "Analizando..."
+  },
+  "profileAnalyzer": {
+    "title": "Analiza tu perfil",
+    "description": "Obtén un análisis con IA de los datos de tu perfil registrado, incluidos tu experiencia, educación, habilidades e historias. No necesitas subir ningún archivo.",
+    "analyzeButton": "Analizar mi perfil",
+    "analyzingButton": "Analizando..."
+  },
+  "suggestion": {
+    "free": "Gratis",
+    "paid": "Pago",
+    "applied": "Aplicada",
+    "apply": "Aplicar"
+  },
+  "sections": {
+    "HEADLINE": "Titular",
+    "ABOUT": "Acerca de",
+    "EXPERIENCE": "Experiencia",
+    "EDUCATION": "Educación",
+    "SKILLS": "Habilidades",
+    "RECOMMENDATIONS": "Recomendaciones",
+    "OTHER": "Otros"
+  },
+  "history": {
+    "title": "Historial de análisis",
+    "newAnalysis": "Nuevo análisis",
+    "noHistory": "Aún no hay historial de análisis. Elige un origen arriba para comenzar.",
+    "date": "Fecha",
+    "source": "Origen",
+    "file": "Archivo",
+    "score": "Puntaje",
+    "trend": "Tendencia",
+    "status": "Estado",
+    "actions": "Acciones"
+  },
+  "import": {
+    "title": "Importar de LinkedIn",
+    "subtitle": "Importa tus datos de carrera desde LinkedIn — un PDF rápido del perfil o el ZIP completo de exportación de datos",
+    "existingDataWarning": "Ya tienes datos en tu perfil ({{jobs}} empleos, {{education}} registros de educación, {{skills}} habilidades). Durante la importación puedes elegir combinar los datos nuevos o reemplazar los existentes.",
+    "currentProfile": "Tu perfil actual",
+    "source": {
+      "label": "Elige el origen de la importación",
+      "simplePdf": "Simple (PDF)",
+      "fullZip": "Completa (ZIP)",
+      "simplePdfHint": "Rápida — tu perfil guardado como PDF. Menos campos, lista en segundos.",
+      "fullZipHint": "Completa — el archivo completo de datos de LinkedIn. Todos los campos, pero tarda más en obtenerse."
+    },
+    "step1Pdf": {
+      "title": "Guarda tu perfil como PDF",
+      "description": "La exportación en PDF es instantánea — sin espera. Contiene tu titular, resumen, experiencia, educación, principales habilidades e idiomas.",
+      "desktopOnlyMessage": "La opción \"Guardar en PDF\" solo está disponible en la versión web de escritorio de LinkedIn, no en la aplicación móvil.",
+      "instruction1": "Abre tu propio perfil de LinkedIn en la web (escritorio)",
+      "instruction2": "Haz clic en el botón \"Más\" justo debajo de tu titular/foto",
+      "instruction3": "Elige \"Guardar en PDF\" en el menú",
+      "instruction4": "Vuelve aquí y sube el PDF descargado en el siguiente paso",
+      "note": "Consejo: el PDF solo incluye las secciones públicas de tu perfil. Para una importación completa (proyectos, certificaciones, todos los cargos), usa la exportación Completa (ZIP)."
+    },
+    "step2Pdf": {
+      "title": "Subir archivo PDF",
+      "dropzone": "Arrastra y suelta aquí tu PDF de LinkedIn, o haz clic para buscar",
+      "onlyPdf": "Solo se aceptan archivos PDF"
+    },
+    "step1": {
+      "title": "Descarga tus datos",
+      "description": "El archivo ZIP no se genera al instante. LinkedIn necesita tiempo para preparar tu archivo de datos. Recibirás un correo cuando esté listo para descargar.",
+      "instruction1": "Ve a Configuración de LinkedIn > Privacidad de datos > Descargar tus datos",
+      "instruction1Link": "https://www.linkedin.com/mypreferences/d/download-my-data",
+      "instruction2": "En la página de exportación DEBES seleccionar TODOS los campos/casillas disponibles. Así te aseguras de que tus experiencias, educación, habilidades y otros detalles se incluyan en el archivo exportado.",
+      "instruction3": "Haz clic en \"Solicitar archivo\" y espera el correo de LinkedIn",
+      "instruction4": "Cuando recibas el correo, descarga el archivo ZIP",
+      "instruction5": "Vuelve aquí y sube el archivo ZIP en el siguiente paso",
+      "note": "Nota: LinkedIn puede tardar desde unos minutos hasta varias horas en preparar tus datos. Recibirás un correo en tu dirección de LinkedIn cuando la descarga esté lista.",
+      "desktopOnlyTitle": "Solo escritorio",
+      "desktopOnlyMessage": "La exportación de datos de LinkedIn SOLO está disponible en la versión web de escritorio de LinkedIn. No puedes exportar tus datos desde la aplicación móvil de LinkedIn.",
+      "selectAllFieldsTitle": "Selecciona todos los campos",
+      "selectAllFieldsMessage": "Al solicitar la exportación de tus datos, asegúrate de seleccionar TODAS las casillas/campos disponibles. Si omites alguno, tus experiencias, educación o habilidades pueden faltar en el archivo exportado."
+    },
+    "step2": {
+      "title": "Subir archivo ZIP",
+      "dropzone": "Arrastra y suelta aquí tu archivo ZIP de LinkedIn, o haz clic para buscar",
+      "maxSize": "Tamaño máximo del archivo: 50MB",
+      "upload": "Subir",
+      "uploading": "Subiendo...",
+      "uploadFailed": "Falló la carga. Inténtalo de nuevo.",
+      "onlyZip": "Solo se aceptan archivos ZIP",
+      "fileTooLarge": "El archivo supera el tamaño máximo de {{size}}MB"
+    },
+    "step3": {
+      "title": "Revisar e importar",
+      "profileInfo": "Información del perfil",
+      "jobs": "Empleos",
+      "education": "Educación",
+      "skills": "Habilidades",
+      "languages": "Idiomas",
+      "projects": "Proyectos",
+      "certifications": "Certificaciones",
+      "warnings": "Advertencias",
+      "strategy": "Estrategia de importación",
+      "merge": "Combinar (recomendado)",
+      "mergeDesc": "Agrega ítems nuevos y conserva tus datos existentes",
+      "overwrite": "Sobrescribir",
+      "overwriteDesc": "Reemplaza todos los datos existentes con los datos importados",
+      "mergeInfo": "Se agregarán los ítems nuevos. Tus datos existentes se conservarán intactos.",
+      "overwriteWarning": "¡Esto eliminará los datos existentes de tu perfil!",
+      "overwriteWarningDetailed": "ADVERTENCIA: Esto ELIMINARÁ todos los datos existentes de tu perfil ({{jobs}} empleos, {{education}} registros de educación, {{skills}} habilidades) y los reemplazará con los datos importados. Esta acción no se puede deshacer.",
+      "overwriteConfirm": "Entiendo que mis datos existentes se reemplazarán de forma permanente"
+    },
+    "step4": {
+      "title": "Resultado",
+      "success": "¡Importación completada!",
+      "imported": "Tus datos de LinkedIn se importaron correctamente",
+      "viewProfile": "Ver perfil",
+      "importAnother": "Importar otro",
+      "error": "Falló la importación",
+      "retry": "Intentar de nuevo"
+    },
+    "history": {
+      "title": "Historial de importaciones",
+      "empty": "Aún no hay importaciones",
+      "date": "Fecha",
+      "filename": "Archivo",
+      "strategy": "Estrategia",
+      "status": "Estado",
+      "counts": "Ítems"
+    }
+  },
+  "inbox": {
+    "title": "Asistente de la bandeja de LinkedIn",
+    "subtitle": "Pega un mensaje de LinkedIn para recibir un borrador de respuesta categorizado. Plan gratuito: 10 borradores/mes.",
+    "generateTitle": "Generar respuesta",
+    "messagePlaceholder": "Pega aquí un mensaje de LinkedIn...",
+    "tone": "Tono",
+    "generate": "Generar respuesta",
+    "generating": "Generando...",
+    "generateError": "No se pudo generar el borrador. Inténtalo de nuevo.",
+    "generatedDraft": "Borrador generado",
+    "copyReply": "Copiar respuesta",
+    "markSent": "Marcar como enviado",
+    "archive": "Archivar",
+    "delete": "Eliminar",
+    "originalMessage": "Mensaje original:",
+    "suggestedReply": "Respuesta sugerida ({{tone}}):",
+    "historyTitle": "Historial de borradores",
+    "empty": "Aún no hay borradores. Pega un mensaje de LinkedIn arriba para comenzar.",
+    "columns": {
+      "date": "Fecha",
+      "category": "Categoría",
+      "preview": "Vista previa del mensaje",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "snackbar": {
+      "generated": "Borrador generado correctamente",
+      "copied": "Copiado al portapapeles",
+      "deleted": "Borrador eliminado",
+      "markedSent": "Borrador marcado como enviado",
+      "markedArchived": "Borrador archivado"
+    },
+    "tones": {
+      "professional": "Profesional",
+      "friendly": "Amigable",
+      "enthusiastic": "Entusiasta",
+      "concise": "Conciso",
+      "formal": "Formal"
+    },
+    "categories": {
+      "RECRUITER": "Reclutador",
+      "AGENCY": "Agencia",
+      "FOUNDER": "Fundador",
+      "SPAM": "Spam",
+      "OTHER": "Otro"
+    },
+    "statuses": {
+      "DRAFT": "Borrador",
+      "SENT": "Enviado",
+      "ARCHIVED": "Archivado"
+    }
+  }
+}

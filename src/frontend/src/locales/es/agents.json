@@ -1,0 +1,50 @@
+{
+  "seo": {
+    "title": "Interview Me — Capa de talento nativa para agentes | API OAuth2 + MCP",
+    "description": "La primera capa de talento nativa para agentes. OAuth2 + API pública + servidor MCP. 10 herramientas disponibles. Diseñada para agentes de IA desde el primer día."
+  },
+  "hero": {
+    "eyebrow": "Para creadores de agentes, agencias y equipos de herramientas para desarrolladores",
+    "title": "La primera capa de talento nativa para agentes.",
+    "subtitle": "OAuth2 + API pública + servidor MCP. Datos de talento basados en historias reales, listos para agentes desde el primer día — sin scraping, sin la fragilidad de LinkedIn.",
+    "ctaPrimary": "Ver las herramientas",
+    "ctaSecondary": "Sé un design partner"
+  },
+  "whyUs": {
+    "title": "Por qué los agentes eligen Interview Me",
+    "card1": {
+      "title": "Nativo para agentes desde el diseño",
+      "body": "OAuth2 client_credentials, errores RFC-7807, payloads en snake_case, servidor MCP incluido — no agregado a la fuerza. Cada endpoint existe porque un agente lo necesitó."
+    },
+    "card2": {
+      "title": "Datos basados en historias",
+      "body": "Los perfiles son historias en formato STAR indexadas vía RAG, no biografías alucinadas por un LLM. Tu agente obtiene respuestas basadas en artefactos reales de carrera."
+    },
+    "card3": {
+      "title": "Liquidez bilateral",
+      "body": "Lado del candidato (búsqueda, revelación, entrevista) y lado de la empresa (vacantes, pipeline, postulaciones) — tu agente puede actuar en cualquiera de los dos lados del marketplace."
+    }
+  },
+  "tools": {
+    "title": "Catálogo de herramientas MCP",
+    "subtitle": "Diez herramientas de primera clase publicadas como @interview-me/mcp. Conecta Claude Code, CrewAI o cualquier agente compatible con MCP a este servidor.",
+    "comingSoon": "Próximamente",
+    "available": "Disponible",
+    "free": "Gratis",
+    "coinDebited": "Monedas: {{cost}}",
+    "phaseLabel": "Fase {{phase}}",
+    "scopeLabel": "Scope",
+    "outputLabel": "Devuelve",
+    "connectCta": "Conectar con Claude",
+    "mailto": {
+      "subject": "[Interview Me MCP] Conectar con Claude — {{tool}}",
+      "body": "Hola Fernando,%0D%0A%0D%0AMe gustaría conectar Claude al servidor MCP de Interview Me y usar la herramienta {{tool}} ({{description}}).%0D%0A%0D%0AEste es mi caso de uso: ...%0D%0A%0D%0A¡Gracias!"
+    }
+  },
+  "footer": {
+    "back": "Volver a Interview Me",
+    "github": "GitHub",
+    "docs": "Documentación de la API",
+    "smitheryComingSoon": "Próximamente en Smithery"
+  }
+}

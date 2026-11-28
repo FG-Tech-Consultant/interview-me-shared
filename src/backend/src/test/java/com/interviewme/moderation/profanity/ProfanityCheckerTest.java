@@ -58,6 +58,26 @@ class ProfanityCheckerTest {
     }
 
     @Test
+    @DisplayName("Spec 061 — literal Spanish profanity is detected")
+    void literalSpanishHit() {
+        ProfanityCheckResult result = checker.check("Pendejo Bot");
+        assertThat(result.clean()).isFalse();
+        assertThat(result.detectedTerms()).contains("pendejo");
+        assertThat(checker.check("gilipollas inc").clean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Spec 061 — common words next to the words left out of the Spanish list stay clean")
+    void spanishListAvoidsNearMisses() {
+        // "coder" and "como" are left out: pre-existing Levenshtein-1 hits of pt-BR "foder" and en "homo".
+        for (String ok : new String[] {"Pinch Labs", "Dollar Shave", "Polly's Helper", "Vega Tech",
+            "Pluton Labs", "Huevos Rancheros", "Zorro Talent", "Maria Concha",
+            "Desarrolladora de software", "Ingeniera de datos en Madrid"}) {
+            assertThat(checker.check(ok).clean()).as(ok).isTrue();
+        }
+    }
+
+    @Test
     @DisplayName("Scunthorpe must NOT trigger on substring 'cunt'")
     void scunthorpeProtection() {
         assertThat(checker.check("Scunthorpe").clean()).isTrue();

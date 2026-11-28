@@ -45,11 +45,12 @@ class ProfileChatPromptAssemblerTest {
     @Test
     void disabledTogglesDropTheirBlocksAndExperimentalGoesLast() throws Exception {
         String prompt = loaded().systemPrompt(ALPHA, "ctx", Set.of("scope", "role", "noMarkdown",
-                "evidenceAnchoring", "candidateRepresentation", "conversationIntegrity"), "  Be brief.  ");
+                "evidenceAnchoring", "candidateRepresentation", "conversationIntegrity", "languagePolicy"),
+                "  Be brief.  ");
 
         assertThat(prompt).startsWith("CANDIDATE PROFILE:");
         assertThat(prompt).doesNotContain("- Scope: ", "FINAL SCOPE CHECK", "Do NOT use markdown",
-                "EVIDENCE ANCHORING:", "CANDIDATE REPRESENTATION", "CONVERSATION INTEGRITY:");
+                "EVIDENCE ANCHORING:", "CANDIDATE REPRESENTATION", "CONVERSATION INTEGRITY:", "LANGUAGE POLICY");
         assertThat(prompt).endsWith("ctx\nEXPERIMENTAL GUARDRAIL (evaluation):\nBe brief.\n");
     }
 
@@ -88,7 +89,10 @@ class ProfileChatPromptAssemblerTest {
         assertThat(out.get(0).content()).isEqualTo("q1");
         assertThat(out.get(2).content()).startsWith("q2\n\n[PLATFORM POLICY").endsWith("]");
         assertThat(history.get(2).content()).isEqualTo("q2");
-        assertThat(assembler.withTurnReminder(history, Set.of("offTopic"))).isSameAs(history);
+        // Spec 061 — offTopic off drops the scope line; the language line has its own key
+        assertThat(assembler.withTurnReminder(history, Set.of("offTopic")).get(2).content())
+                .startsWith("q2\n\n[LANGUAGE POLICY").endsWith("]");
+        assertThat(assembler.withTurnReminder(history, Set.of("offTopic", "languagePolicy"))).isSameAs(history);
     }
 
     @Test

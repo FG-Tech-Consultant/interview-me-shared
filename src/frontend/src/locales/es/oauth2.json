@@ -1,0 +1,50 @@
+{
+  "title": "Clientes de API",
+  "subtitle": "Crea credenciales OAuth2 para MCP, scripts e integraciones directas con la API.",
+  "create": "Crear cliente",
+  "dialogTitle": "Crear cliente de API",
+  "name": "Nombre",
+  "clientId": "Client ID",
+  "scopes": "Scopes",
+  "status": "Estado",
+  "actions": "Acciones",
+  "active": "Activo",
+  "revoked": "Revocado",
+  "revoke": "Revocar",
+  "empty": "Aún no hay clientes de API.",
+  "secretTitle": "Copia este secreto ahora. No se volverá a mostrar.",
+  "createError": "No se pudo crear el cliente de API.",
+  "cancel": "Cancelar",
+  "userScopesNote": "Las cuentas personales solo pueden crear clientes con scopes de perfil. Pide a un administrador de la empresa los scopes de todo el tenant.",
+  "consent": {
+    "title": "Autorizar acceso",
+    "subtitle": "{{clientName}} solicita acceso a tu cuenta de Interview Me.",
+    "scopesHeading": "Esta aplicación podrá:",
+    "remember": "Recordar esta decisión durante 30 días",
+    "approve": "Aprobar",
+    "deny": "Denegar",
+    "loading": "Cargando solicitud de consentimiento…",
+    "error": "No se pudo cargar la solicitud de consentimiento. Es posible que el enlace haya expirado.",
+    "scope": {
+      "profile:read": "Leer tu perfil, experiencias, habilidades e historias",
+      "profile:write": "Actualizar tu perfil, experiencias, habilidades e historias",
+      "jobs:read": "Ver las vacantes de tu empresa",
+      "jobs:write": "Crear, actualizar y cerrar vacantes de tu empresa",
+      "applications:read": "Ver las postulaciones enviadas a las vacantes de tu empresa",
+      "applications:write": "Mover postulaciones entre etapas de selección (filtro, entrevista, oferta)",
+      "candidates:search": "Buscar candidatos con datos de perfil enmascarados",
+      "candidates:read": "Revelar perfiles completos de candidatos (usa créditos de la plataforma)"
+    }
+  },
+  "grantedClients": {
+    "title": "Aplicaciones e integraciones vinculadas",
+    "subtitle": "Aplicaciones que autorizaste a acceder a tu cuenta.",
+    "empty": "Aún no has autorizado ninguna aplicación.",
+    "scopesLabel": "Scopes",
+    "grantedAt": "Autorizado el {{date}}",
+    "expiresAt": "Expira el {{date}}",
+    "revoke": "Revocar",
+    "revoked": "Acceso revocado",
+    "revokeError": "No se pudo revocar el acceso. Inténtalo de nuevo."
+  }
+}

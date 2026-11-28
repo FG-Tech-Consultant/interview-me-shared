@@ -1,5 +1,6 @@
 import axios from 'axios';
 import i18n from '../i18n';
+import { normalizeLocale } from '../constants/locales';
 
 const apiClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
@@ -19,7 +20,7 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    const lang = i18n.language || 'en';
+    const lang = normalizeLocale(i18n.language);
     config.headers['Accept-Language'] = lang;
     return config;
   },

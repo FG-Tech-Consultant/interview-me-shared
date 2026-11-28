@@ -19,7 +19,8 @@ public class WelcomeEmailListener {
     @EventListener
     public void onUserRegistered(UserRegisteredEvent event) {
         log.info("User registered event: userId={} email={}", event.userId(), event.email());
-        // Default to English since we don't know the user's locale at registration time
-        emailNotificationService.sendWelcomeEmail(event.email(), event.tenantName(), "en");
+        // Spec 061 follow-up — the register request carries the UI language; English when absent.
+        emailNotificationService.sendWelcomeEmail(event.email(), event.tenantName(),
+                event.locale() != null ? event.locale() : "en");
     }
 }
