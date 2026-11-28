@@ -6,7 +6,9 @@
 > **Regra de dados:** todo trecho e exemplo aqui é sintético (`Candidate Alpha (tenant 1)`, `Candidate Beta (tenant 2)`, `alpha@example.test`). Neste repositório, este arquivo é idêntico byte a byte em `impl/langchain4j` e `impl/spring-ai`.
 > **Neste repositório (revisão 1.1.0-priv, 2026-10-11).** O texto foi escrito no repositório snapshot (`interview-me-shared`, `main` `ce21a77`), onde a referência é `c40dbcf` (= `629e7bc` aqui). Aqui a referência de comportamento é o **`main` deste repositório (v1.93.0, `3204697`)**, que tem 16 commits a mais: os blocos de guardrail EVIDENCE ANCHORING / CANDIDATE REPRESENTATION da Spec 052 (V2/V3), o fix de handles do LadybugDB e os alertas por ambiente. Os branches são o `main` e os dois impl; cada impl é o `main` + as costuras neutras da Spec 053, os testes de contrato e o harness (cada impl com a sua cópia) + a mudança do seu framework, e o `main` entra em cada um por merge direto. Durante o port, em 2026-10-11, existiu um branch intermediário só com as costuras (`ai/053-base`), removido no mesmo dia; os commits dele vivem dentro dos dois impl, e a coluna "seams sem framework (branch intermediário, removido)" das tabelas abaixo registra as medições feitas nele. Onde o texto fala de `main`, leia "o encanamento manual"; os números contra o `main` daqui estão nas subseções **Neste repositório** de [Placar](#placar-scorecard), [Guardrails](#12-guardrails-c14), [Paridade](#paridade-de-comportamento) e [Como verificamos](#como-verificamos). Detalhes do port: [`port-plan.md`](../../specs/053-ai-framework-variants/port-plan.md).
 >
-> **Sync de 2026-11-26: a referência agora é o `main` v1.99.0 (`e52ad41`).** Os 42 commits do `main` desde `087254a` (v1.93.0) entraram nos dois impl por merge direto: LlmResponseGuard (v1.93.1), índice de carreira e bloco de integridade da conversa (Spec 054), ledger de uso e preços do fhg-kit, export para o ai-ledger (Spec 056), gate de test-mode (Spec 055), painel de IA (Spec 057), juiz RAGAS de outra família (Spec 058), Jev guard (Spec 059) e `jev_replay` (Spec 060). Os números novos estão nas subseções **Neste repositório (contra o `main` v1.99.0)**; as de v1.93.0 ficam como histórico. Gates do `impl/spring-ai` ainda não rodaram contra o v1.99.0, e nada foi enviado ao `origin`.
+> **Sync de 2026-11-26: a referência agora é o `main` v1.99.0 (`e52ad41`).** Os 42 commits do `main` desde `087254a` (v1.93.0) entraram nos dois impl por merge direto: LlmResponseGuard (v1.93.1), índice de carreira e bloco de integridade da conversa (Spec 054), ledger de uso e preços do fhg-kit, export para o ai-ledger (Spec 056), gate de test-mode (Spec 055), painel de IA (Spec 057), juiz RAGAS de outra família (Spec 058), Jev guard (Spec 059) e `jev_replay` (Spec 060). Os números desse sync estão nas subseções **Neste repositório (contra o `main` v1.99.0)**; as de v1.93.0 ficam como histórico. Os gates 1–4 passaram nos dois impl contra o v1.99.0.
+>
+> **Sync de 2026-11-28: a referência agora é o `main` v1.100.1 (`c430dea3`).** Entraram nos dois impl, por merge direto, a Spec 061 (v1.100.0: espanhol como terceiro idioma da interface; o chat conversa só em pt/en/es, com o bloco de prompt LANGUAGE POLICY, o lembrete de idioma no turno e o veredito `unsupported_language` do Jev guard; `promptTemplateHash` `375dbbcf3f35`) e a v1.100.1 (textos legais v1.4 nos três idiomas, `Profile.locale` gravado a partir do idioma da interface, nulo = desconhecido). O harness foi regravado a partir do `main` e os gates 1–4 passaram nos dois impl; os números estão nas subseções **Neste repositório (contra o `main` v1.100.1)**.
 
 ## Sumário
 
@@ -125,6 +127,16 @@ Contagem: LangChain4j 9, Spring AI 2, empate 10 (na 1.0.0 o C14 contava para o L
 | Suíte completa com Docker (Testcontainers) | não rodada neste sync (o teste `AiLedgerExportChangesetIntegrationTest` sozinho: 5 de 6, a mesma falha abaixo) | 1465 testes, 1464 aprovados (ai-chat 373, backend 1050, linkedin 4, sboot 37 de 38); a única falha era do `main` e foi corrigida lá (`3abe27a1`, teste 6 de 6 depois do merge) | 1537 testes, 1537 aprovados (ai-chat 387, backend 1107, linkedin 4, sboot 39), já com a correção do teste no `main` (`3abe27a1`); só as 3 classes substituídas faltam |
 | Diff contra o `main` em `src/` | — | 242 arquivos, +17.167 / −4.184 | 251 arquivos, +18.506 / −4.212 |
 | Arquivos adicionados / apagados / modificados em `src/` | — | 156 / 26 / 60 | 162 / 26 / 63 |
+
+**Neste repositório, sync com o `main` v1.100.1** (`c430dea3`, 2026-11-28; diff contado com `git diff --shortstat c430dea3 <branch> -- src/`):
+
+| | `main` (`pmain`) | LangChain4j | Spring AI |
+|---|---|---|---|
+| Suíte completa com Docker (Testcontainers) | 1184 testes, 1181 aprovados, 3 `@Disabled`, 0 falhas | 1510 de 1510 (ai-chat 375, backend 1093, linkedin 4, sboot 38) | 1582 de 1582 (ai-chat 389, backend 1150, linkedin 4, sboot 39) |
+| Testes do `main` ausentes no branch | — | 25, só das 3 classes substituídas (`LlmRouterServiceRoutingTest` 12, `FakeLlmClientTest` 8, `LlmRouterServiceFakeDecoratorTest` 5); nenhum teste que passa no `main` falha | os mesmos 25; idem |
+| Testes só do branch (todos verdes) | — | 344 | 416 |
+| Diff contra o `main` em `src/` | — | 244 arquivos, +17.605 / −4.269 | 253 arquivos, +18.927 / −4.297 |
+| Arquivos adicionados / apagados / modificados em `src/` | — | 157 / 26 / 61 | 163 / 26 / 64 |
 
 As contagens de linha foram feitas com um contador Python (o `cloc` não está instalado), só código de produção, excluindo comentários e linhas em branco. Os números marcados 1.1.0 são das pontas dos branches depois da paridade; os jars e o tamanho do bootJar são da 1.0.0 (as dependências não mudaram).
 
@@ -812,7 +824,9 @@ No cenário stub os dois blocos aparecem em 84 payloads, igual no `main`, no bra
 
 O Jev guard (Spec 059) é um classificador HTTP (TypeSafe) que o `ChatService` do `main` chama na entrada (antes da recuperação; um bloqueio em modo enforce pula o LLM) e na saída (pode trocar a resposta pela recusa padrão antes de salvar, auditar e responder). Só roda em test-mode e não faz nada sem configuração. **Os dois impl herdam o Jev guard como o `main` o tem**: as mesmas classes (`aichat/guard/**` idêntico ao `main`) e os mesmos pontos de chamada no `ChatService`. Não virou `InputGuardrail`/`OutputGuardrail` do LangChain4j nem advisor do Spring AI. A regra "guardrails são só texto de prompt" passa a querer dizer "nenhum guardrail de framework além do que o `main` faz".
 
-A prova de que é o mesmo prompt vem de dois gates. O cenário stub compara byte a byte os payloads enviados ao modelo: 692 de 692 idênticos nos dois branches. E o E2E replay teve 0 misses no cassete; qualquer byte diferente no prompt seria um miss. Ver [Como verificamos](#como-verificamos).
+**Neste repositório, `main` v1.100.1: política de idioma da Spec 061.** O `main` passou a conversar só em português, inglês e espanhol. No prompt, isso é o bloco `guardrails.language_policy`, renderizado por último (depois de CONVERSATION INTEGRITY e antes do bloco experimental, toggle `languagePolicy`), o preenchimento dos placeholders da regra de idioma de INSTRUCTIONS e das regras de LANGUAGE POLICY, uma linha de idioma nas RULES de fallback e um lembrete de idioma no turno do visitante (linha de escopo + `" "` + linha de idioma, cada uma com as suas chaves). Fora do prompt, o Jev guard ganhou o veredito `unsupported_language`, que troca a resposta pela recusa de idioma. Os dois impl renderizam o bloco e o lembrete com os templates do framework: `PromptTemplate`s do LangChain4j em `lc4j.prompt.RagInstructionsTemplates` + `Lc4jPromptAssemblerDelegate`; no Spring AI, um slot `{languagePolicy}` antes de `{experimental}` em `springai.prompt.RagInstructionsTemplates` + `SpringAiPromptAssemblerDelegate`. A recusa de idioma (`unsupportedLanguageResponse()`) saiu do `ChatService` para o `ProfileChatPromptAssembler`, e o `ChatService` de cada impl mantém o bloqueio `unsupported_language` do Jev como no `main`. Contratos re-fixados: `TEMPLATE_HASH = 375dbbcf3f35`, 22 goldens (os 21 regerados a partir do `ChatService.buildSystemPrompt` do `main` em `90424f23`, mais `toggle-off-languagePolicy`).
+
+A prova de que é o mesmo prompt vem de dois gates. O cenário stub compara byte a byte os payloads enviados ao modelo: 692 de 692 idênticos nos dois branches contra o `main` v1.93.0, 723 de 723 contra o v1.99.0 e 819 de 819 contra o v1.100.1 (com os 16 casos novos de idioma da Spec 052). E o E2E replay teve 0 misses no cassete em todos esses syncs; qualquer byte diferente no prompt seria um miss. Ver [Como verificamos](#como-verificamos).
 
 **Como os frameworks fariam o enforcement (referência; NÃO está plugado em nenhum branch).**
 
@@ -1247,6 +1261,14 @@ Diferenças que o sync de 2026-11-26 trouxe, além das de cima:
 - **Liquibase e recursos.** `src/sboot/src/main/resources/db/**` (incluindo o changeset `jev_replay` da Spec 060) é idêntico ao `main` nos dois impl.
 - **Testes apagados.** Continuam só as 3 classes substituídas (`LlmRouterServiceRoutingTest`, `LlmRouterServiceFakeDecoratorTest`, `FakeLlmClientTest`).
 
+### Neste repositório (referência: `main` v1.100.1)
+
+Diferenças que o sync de 2026-11-28 trouxe, além das de cima:
+
+- **Política de idioma (Spec 061) atrás da costura.** O bloco LANGUAGE POLICY, o lembrete de idioma e a recusa de idioma são montados pelo `ProfileChatPromptAssembler` e pelo delegate de cada framework, e não pelo `StringBuilder` do `ChatService` do `main` (ver [Guardrails](#12-guardrails-c14)). Os goldens são idênticos byte a byte e o cenário stub tem os 819 payloads iguais.
+- **Idêntico ao `main`.** Dos 139 arquivos de `src/` que o `main` mudou entre `e52ad41` e `c430dea3`, 136 são idênticos byte a byte no `impl/langchain4j` e 135 no `impl/spring-ai`. Entre eles estão `rag-instructions.json`, `ChatLanguagePolicy`, `LocaleResolverService`, o Jev guard, os textos legais, `Profile.locale`, o frontend em espanhol e o changeset Liquibase do `Profile.locale`. Os que diferem são a costura: o `ChatService` e dois testes adaptados a ela (`ChatServiceJevGuardTest`, 13 = 13 testes; `LanguagePolicyGuardrailTest`, 9 contra 8 do `main`, porque o teste do assembler tem um caso a mais para o lembrete). No Spring AI, também o `application.yml`, com as chaves `spring.ai.*` de antes.
+- **Dado de teste.** O `run.py` da Spec 052 dos branches mantém `select_cases`/`--cases`/`--expected`/`MAX_PARALLEL`/`policyTarget` e ganhou o campo `lang` e a categoria `L_LANGUAGE_POLICY` do `main`. O test-set tem os 16 casos de idioma do `main`; H1 e H2 continuam na redação sintética.
+
 ### Código de domínio tocado fora dos pontos de injeção
 
 - Os chamadores (`SalarySuggestionService`, `JobPostingAiService`, `SkillExtractionService`, `LinkedInDraftService` e `ByokAwareLlmRouter`) mudam só onde chamam o modelo: `AiServices`/`ChatModel` no LangChain4j, `ChatClient` no Spring AI. Prompts, parsers e mensagens continuam os do `main`.
@@ -1314,6 +1336,24 @@ Sync de 2026-11-26. Referência `pmain` = checkout destacado do `main` `e52ad41`
 - **Falhas conhecidas aqui: 54.** As 53 de antes mais o teste da spec048 "free tier drained → 402 … stream reports quota_exhausted": o stack do harness deixa `INTERVIEWME_CHAT_PUBLIC_TEST_MODE` no default `false` do app, e o gate de test-mode da Spec 055 responde `not_test_mode`. Continuam UNSTABLE o teste `beyond-work` de recuperação e a corrida de tempo do `oauth/api-clients-page`.
 - **Gate 2, os dois branches.** Na 1ª execução as chamadas assíncronas do juiz RAGAS (as primeiras do juiz codex na execução) chegaram depois da janela de 1 s e foram registradas no passo seguinte. Repetido com `PARITY_QUIET_MS=5000`: IDENTICAL nos dois. É tempo de registro, não diferença de comportamento.
 - **Sem pendências de gate.** A falha do `main` no gate 1 foi corrigida no `main` (`3abe27a1`) e entrou por merge. Itens menores abertos no [`port-plan.md`](../../specs/053-ai-framework-variants/port-plan.md) §9.
+
+### Neste repositório (contra o `main` v1.100.1)
+
+Sync de 2026-11-28. Referência `pmain` = checkout destacado do `main` `c430dea3` (rótulo `pmain101`). O harness foi regravado a partir dele (port plan §5, procedimento mínimo, desta vez com a suíte Gradle completa do `pmain`): um cenário stub com `PARITY_QUIET_MS=5000` (240 passos, 819 chamadas ao modelo, 225 respostas, 1626 linhas, 0 inesperadas), um passe de gravação E2E `--tier full` (modelo real, 2 workers, 29 min: 500 testes, 404 aprovados, 0 flaky, 55 falhas, 41 pulados, 0 regressões), cassete de LLM re-semeado só desse passe (35 chaves, 59 respostas, 30 chaves por contexto; `llm_cassette.py scan` sem achados), `embeddings.jsonl` com 1420 entradas, e replay no `pmain` com 0 misses e pass set EQUAL (403). O cassete antigo não servia mais: todo prompt de chat agora leva o bloco LANGUAGE POLICY, então todo pedido do v1.99.0 virou miss.
+
+| Gate | `main` (`pmain101`) | `impl/langchain4j` | `impl/spring-ai` |
+|---|---|---|---|
+| 1. Suíte Gradle completa, incluindo `@Tag("docker")` | 1184 testes, 1181 aprovados, 3 `@Disabled`, 0 falhas | **1510 de 1510** (ai-chat 375, backend 1093, linkedin 4, sboot 38). Teste a teste contra o XML JUnit do `pmain`: nenhum teste que passa no `main` falha; ausentes só os 25 das 3 classes substituídas; 344 só do branch, todos verdes | **1582 de 1582** (ai-chat 389, backend 1150, linkedin 4, sboot 39); idem; 416 só do branch, todos verdes |
+| 2. Cenário com LLM stub (`compare.py pmain101 <rótulo>`) | referência | **IDENTICAL** na 1ª execução: payloads 819 = 819, respostas 225 = 225, linhas 1626 = 1626; 0 chamadas ao ollama | **IDENTICAL** na 1ª execução (819 / 225 / 1626); 0 chamadas ao ollama |
+| 3. E2E replay (500 testes, 4 workers) | pass set 403 = 403; 0 misses (60 requisições: 45 hits, 15 por contexto); 2 flaky | pass set **403 = 403**; **0 misses** (60 requisições: 41 hits, 19 por contexto); 0 chamadas ao modelo e ao ollama; 0 regressões; 5 flaky | pass set **403 = 403**; **0 misses** (59 requisições: 41 hits, 18 por contexto); 0 chamadas ao modelo e ao ollama; 0 regressões; 1 flaky |
+| 4. E2E live (48 testes, modelo real, 2 workers) | baseline 19 (o passe de gravação) | pass set **19 = 19**; 0 regressões; 0 flaky | pass set **19 = 19**; 0 regressões; 1 flaky (passou no re-run) |
+| 5. Eval da Spec 052 (**informativo**) | não rodado | não rodado | não rodado |
+
+- **Falhas conhecidas: continuam 54.** As 55 falhas do passe de gravação são as 54 da lista mais o teste UNSTABLE do `beyond-work`. Os 6 testes novos de `public-profile-i18n-es.spec.ts` (interface em espanhol) passam no `main` e nos dois impl.
+- **Flaky.** Nenhum é regressão: todos passaram no re-run, e a lista muda de uma execução para outra. Os dois testes de `chat-guardrail-behavior` que aparecem (extração do prompt, role-play) também foram flaky no replay do próprio `pmain`. Os outros flaky do LangChain4j (limpeza do beyond-work, página de skills, import de idiomas do LinkedIn, e-mail inválido da spec048) não passam pelo caminho de IA.
+- **UNSTABLE, como antes.** O teste `beyond-work` de recuperação falhou em todas as execuções, inclusive no `pmain`. A corrida de tempo do `oauth/api-clients-page` passou no `pmain` e no Spring AI e se pulou no replay do LangChain4j.
+- **Gate 2 sem a ressalva do sync anterior.** Com a janela de 5 s, os dois branches deram IDENTICAL já na primeira execução.
+- **Eval não rodado.** O cassete não tem respostas do eval, e um eval com o modelo real só acrescentaria ruído do modelo e carga no claude-proxy compartilhado com produção. O gate 2 já roda os 61 casos do test-set da Spec 052 (incluindo os 16 de idioma) e compara os payloads byte a byte.
 
 ---
 

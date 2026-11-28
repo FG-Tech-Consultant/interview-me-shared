@@ -126,6 +126,39 @@ class AccountDeletionIntegrationTest extends AbstractIntegrationTest {
         assertThat(tenantRepository.findById(tenantId)).isEmpty();
     }
 
+    /**
+     * Regression (DEV, 2026-11-28): DELETE /api/v1/account returned 500 for any account that
+     * had made an LLM call — {@code fk_llm_usage_event_user} / {@code fk_llm_usage_event_tenant}
+     * are NO ACTION in the Liquibase schema. The integration schema is Hibernate create-drop
+     * (no FKs for plain Long columns), so the test re-creates both FKs as in production;
+     * Postgres DDL is transactional, so they roll back with the test.
+     */
+    @Test
+    @Transactional
+    void deleteAccount_removesLlmUsageEventsThatReferenceUserAndTenant() {
+        entityManager.flush();
+        entityManager.createNativeQuery("ALTER TABLE llm_usage_event ADD CONSTRAINT fk_llm_usage_event_user_it "
+                + "FOREIGN KEY (user_id) REFERENCES users(id)").executeUpdate();
+        entityManager.createNativeQuery("ALTER TABLE llm_usage_event ADD CONSTRAINT fk_llm_usage_event_tenant_it "
+                + "FOREIGN KEY (tenant_id) REFERENCES tenant(id)").executeUpdate();
+        for (int i = 0; i < 2; i++) {
+            entityManager.createNativeQuery("INSERT INTO llm_usage_event (tenant_id, user_id, source, provider, model, "
+                    + "request_kind, input_tokens, output_tokens, total_tokens, est_input_cost, est_output_cost, "
+                    + "est_total_cost, priced, created_at) VALUES (:t, :u, 'PLATFORM', 'openai', 'claude-sonnet-5', "
+                    + "'CHAT', 10, 5, 15, 0, 0, 0, false, now())")
+                    .setParameter("t", tenantId).setParameter("u", userId).executeUpdate();
+        }
+
+        Map<String, Integer> counts = accountDeletionService.deleteAccount(tenantId, userId);
+
+        assertThat(counts.get("llmUsageEvents")).isEqualTo(2);
+        assertThat(counts.get("users")).isEqualTo(1);
+        assertThat(counts.get("tenants")).isEqualTo(1);
+        Number left = (Number) entityManager.createNativeQuery(
+                "SELECT count(*) FROM llm_usage_event WHERE tenant_id = :t").setParameter("t", tenantId).getSingleResult();
+        assertThat(left.longValue()).isZero();
+    }
+
     @Test
     @Transactional
     void deleteAccount_handlesEmptyAccount() {

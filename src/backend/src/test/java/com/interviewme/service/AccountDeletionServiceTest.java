@@ -57,20 +57,24 @@ class AccountDeletionServiceTest {
             when(deletionRepository.deleteCoinTransactionsByTenantId(tenantId)).thenReturn(5);
             when(deletionRepository.deleteFreeTierUsagesByTenantId(tenantId)).thenReturn(4);
             when(deletionRepository.deleteCoinWalletsByTenantId(tenantId)).thenReturn(1);
+            when(deletionRepository.deleteLlmUsageEventsByTenantId(tenantId)).thenReturn(9);
             when(deletionRepository.deleteProfilesByTenantId(tenantId)).thenReturn(1);
             when(deletionRepository.deleteUsersByTenantId(tenantId)).thenReturn(1);
             when(deletionRepository.deleteTenantById(tenantId)).thenReturn(1);
 
             Map<String, Integer> counts = accountDeletionService.deleteAccount(tenantId, userId);
 
-            assertThat(counts).hasSize(24);
+            assertThat(counts).hasSize(25);
             assertThat(counts.get("packageStories")).isEqualTo(2);
             assertThat(counts.get("tenants")).isEqualTo(1);
             assertThat(counts.get("chatMessages")).isEqualTo(10);
+            assertThat(counts.get("llmUsageEvents")).isEqualTo(9);
 
             // Verify leaf tables deleted before root tables
             var inOrder = inOrder(deletionRepository);
             inOrder.verify(deletionRepository).deletePackageStoriesByTenantId(tenantId);
+            // llm_usage_event has NO ACTION FKs to users and tenant (DEV 500, 2026-11-28)
+            inOrder.verify(deletionRepository).deleteLlmUsageEventsByTenantId(tenantId);
             inOrder.verify(deletionRepository).deleteProfilesByTenantId(tenantId);
             inOrder.verify(deletionRepository).deleteUsersByTenantId(tenantId);
             inOrder.verify(deletionRepository).deleteTenantById(tenantId);
