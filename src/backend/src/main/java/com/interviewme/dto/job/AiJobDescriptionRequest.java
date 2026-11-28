@@ -45,7 +45,7 @@ public record AiJobDescriptionRequest(
      * When present, overrides {@code LocaleResolverService} (which falls
      * back to {@code 'en'} when company.locale is null — the case Fernando
      * hit on 2026-05-08 where a PT-BR recruiter got an EN description).
-     * Accepted: {@code pt-BR}, {@code en}.
+     * Accepted: {@code pt-BR}, {@code en}, {@code es} (Spec 061).
      */
-    @Pattern(regexp = "(pt-BR|en)") String outputLocale
+    @Pattern(regexp = "(pt-BR|en|es)") String outputLocale
 ) {}

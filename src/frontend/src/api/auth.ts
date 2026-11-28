@@ -14,7 +14,7 @@ export interface RegisterRequest {
   turnstileToken?: string;
   /** Spec 039 — explicit Terms of Use + Privacy Policy acceptance. Must be true. */
   termsAccepted: boolean;
-  /** Spec 039 — locale recorded on the consent audit row ("en" | "pt-BR"). */
+  /** Spec 039 — locale recorded on the consent audit row ("en" | "pt-BR" | "es"). */
   locale?: string;
 }
 

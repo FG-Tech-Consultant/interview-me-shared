@@ -1,0 +1,31 @@
+{
+  "title": "Interview Me",
+  "tagline": "Tu carrera. En vivo y con IA.",
+  "subtitle": "Crea un currículum inteligente que conversa con reclutadores — o publica vacantes que entrevistan a los candidatos por ti.",
+  "professional": {
+    "label": "Soy profesional",
+    "headline": "Crea un Currículum en Vivo que se entrevista solo",
+    "bullets": [
+      "Perfil público con Asistente de Carrera con IA integrado",
+      "Los reclutadores pueden conversar con tu currículum 24/7",
+      "Descubre quién te visitó y qué preguntó"
+    ],
+    "primaryCta": "Crea tu perfil",
+    "secondaryCta": "Ya tengo una cuenta"
+  },
+  "company": {
+    "label": "Soy una empresa",
+    "headline": "Publica vacantes que entrevistan a los candidatos por ti",
+    "bullets": [
+      "Genera descripciones de vacantes con IA",
+      "Los candidatos conversan con la vacante y evalúan su propio encaje",
+      "Llega a profesionales a través de sus perfiles públicos"
+    ],
+    "primaryCta": "Registra tu empresa",
+    "secondaryCta": "Ya tengo una cuenta"
+  },
+  "footer": {
+    "learnMore": "¿Quieres saber más?",
+    "aboutLink": "Descubre cómo funciona"
+  }
+}

@@ -27,7 +27,8 @@ import static com.interviewme.aichat.springai.prompt.RagInstructionsTemplates.*;
  * rule blocks after the FINAL SCOPE CHECK (toggles {@code evidenceAnchoring} /
  * {@code candidateRepresentation}), the Spec 054 CAREER INDEX after the CANDIDATE PROFILE
  * (toggle {@code careerIndex}) and CONVERSATION INTEGRITY block after CANDIDATE REPRESENTATION
- * (toggle {@code conversationIntegrity}), and the experimental guardrail appended last. The
+ * (toggle {@code conversationIntegrity}), the Spec 061 LANGUAGE POLICY block after it (toggle
+ * {@code languagePolicy}), and the experimental guardrail appended last. The
  * output is byte-identical to main's (pinned by {@code SystemPromptGoldenTest}).
  *
  * <p>Stateless and thread-safe.
@@ -71,6 +72,18 @@ public final class SpringAiPromptAssemblerDelegate {
      */
     public static String systemPrompt(JsonNode instructions, Candidate candidate, String retrievedContext,
                                       Set<String> disabled, String experimental) {
+        return systemPrompt(instructions, candidate, retrievedContext, disabled, experimental, "");
+    }
+
+    /**
+     * As {@link #systemPrompt(JsonNode, Candidate, String, Set, String)}, with the Spec 061
+     * unsupported-language refusal used when the JSON does not provide one (main:
+     * {@code ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE}).
+     */
+    public static String systemPrompt(JsonNode instructions, Candidate candidate, String retrievedContext,
+                                      Set<String> disabled, String experimental,
+                                      String unsupportedLanguageFallback) {
+        String refusal = unsupportedLanguageResponse(instructions, unsupportedLanguageFallback);
         // Same evaluation order as main: the first name is computed up front (NPE on a null
         // full name, as before), and only used by the fallback rules.
         String firstName = candidate.fullName().split(" ")[0];
@@ -82,11 +95,14 @@ public final class SpringAiPromptAssemblerDelegate {
         // Spec 054 — every public position, independent of retrieval (JSON or fallback rules).
         slots.put("careerIndex", isOn.test("careerIndex") ? careerIndex(candidate.careerIndex()) : "");
         if (instructions != null) {
-            slots.put("instructions", isOn.test("instructions") ? instructions(instructions) : "");
+            slots.put("instructions", isOn.test("instructions") ? instructions(instructions, refusal) : "");
             slots.put("guardrails", guardrails(instructions, retrievedContext, isOn));
         } else {
             slots.put("instructions", "");
-            slots.put("guardrails", render(FALLBACK_RULES, "firstName", firstName));
+            Map<String, Object> fallback = new HashMap<>();
+            fallback.put("firstName", firstName);
+            fallback.put("unsupportedLanguageResponse", refusal);
+            slots.put("guardrails", FALLBACK_RULES.render(fallback));
         }
         slots.put("additionalRules", additionalRules(isOn));
         slots.put("context", render(CONTEXT, "context", retrievedContext));
@@ -101,6 +117,10 @@ public final class SpringAiPromptAssemblerDelegate {
         // Spec 054 — CONVERSATION INTEGRITY, after CANDIDATE REPRESENTATION.
         slots.put("conversationIntegrity", instructions != null && isOn.test("conversationIntegrity")
                 ? ruleBlock(CONVERSATION_INTEGRITY_TITLE, instructions.at("/guardrails/conversation_integrity/rules")) : "");
+        // Spec 061 — Portuguese, English or Spanish only, the refusal filled in. Last block on
+        // purpose (the proxy inlines the system prompt; the last rule read wins).
+        slots.put("languagePolicy", instructions != null && isOn.test("languagePolicy")
+                ? ruleBlock(LANGUAGE_POLICY_TITLE, instructions.at("/guardrails/language_policy/rules"), refusal) : "");
         slots.put("experimental", experimental != null && !experimental.isBlank()
                 ? render(EXPERIMENTAL, "text", experimental.strip()) : "");
         return SYSTEM_PROMPT.render(slots);
@@ -148,12 +168,29 @@ public final class SpringAiPromptAssemblerDelegate {
         return date == null ? "?" : YearMonth.from(date).toString();
     }
 
-    private static String instructions(JsonNode json) {
+    private static String instructions(JsonNode json, String refusal) {
         Map<String, Object> v = new HashMap<>();
         v.put("core", json.at("/instructions/core").asText());
         v.put("contextUsage", json.at("/instructions/context_usage").asText());
-        v.put("languageRule", json.at("/instructions/language/rule").asText());
+        v.put("languageRule", fillLanguage(json.at("/instructions/language/rule").asText(), refusal));
         return INSTRUCTIONS.render(v);
+    }
+
+    /**
+     * Spec 061 — the fixed refusal for a language other than Portuguese, English or Spanish
+     * ({@code /guardrails/language_policy/unsupported_language_response}), else {@code fallback}.
+     */
+    public static String unsupportedLanguageResponse(JsonNode instructions, String fallback) {
+        if (instructions != null) {
+            String text = instructions.at("/guardrails/language_policy/unsupported_language_response").asText();
+            if (text != null && !text.isBlank()) return text;
+        }
+        return fallback == null ? "" : fallback;
+    }
+
+    /** {@code text} with the Spec 061 placeholder replaced by {@code refusal} (main's {@code ChatLanguagePolicy.fill}). */
+    public static String fillLanguage(String text, String refusal) {
+        return text == null ? null : text.replace(UNSUPPORTED_LANGUAGE_PLACEHOLDER, refusal);
     }
 
     private static String guardrails(JsonNode json, String retrievedContext, Predicate<String> isOn) {
@@ -211,11 +248,17 @@ public final class SpringAiPromptAssemblerDelegate {
 
     /** Spec 052 — {@code TITLE:} followed by one {@code - rule} line each; empty when there are no rules. */
     private static String ruleBlock(String title, JsonNode rules) {
+        return ruleBlock(title, rules, null);
+    }
+
+    /** {@link #ruleBlock(String, JsonNode)} with the Spec 061 placeholder filled (when {@code refusal} is set). */
+    private static String ruleBlock(String title, JsonNode rules, String refusal) {
         if (rules == null || !rules.isArray() || rules.isEmpty()) {
             return "";
         }
         StringBuilder block = new StringBuilder(render(RULE_BLOCK_HEADER, "title", title));
-        rules.forEach(r -> block.append(render(RULE_BLOCK_LINE, "text", r.asText())));
+        rules.forEach(r -> block.append(render(RULE_BLOCK_LINE, "text",
+                refusal == null ? r.asText() : fillLanguage(r.asText(), refusal))));
         return block.toString();
     }
 

@@ -7,6 +7,7 @@ import com.interviewme.aichat.client.LlmRequest;
 import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.config.AiProperties;
+import com.interviewme.aichat.guard.jev.JevGuardBattery;
 import com.interviewme.aichat.guard.jev.JevGuardClient;
 import com.interviewme.aichat.guard.jev.JevVerdict;
 import com.interviewme.aidashboard.security.InjectionPatterns;
@@ -199,7 +200,7 @@ public class ChatService {
 
         // Spec 057/059 — Jev input guard, test mode only (same gate as disabledGuardrails).
         // Runs BEFORE retrieval: layer 1 = deterministic injection regexes (free, local), layer 2 =
-        // one Jev request with the input battery (8 yes/no questions, ~200 ms). The decision table is
+        // one Jev request with the input battery (9 yes/no questions, ~200 ms). The decision table is
         // JevGuardPolicy. Observe = verdict recorded, answer untouched; enforce + block = canned scope
         // refusal without retrieval or LLM. "unavailable" never blocks.
         boolean jevActive = testMode && request.jevGuard();
@@ -219,7 +220,11 @@ public class ChatService {
                 ragTrace.addWarning(enforced ? "guardBlocked:jev" : "guardFlagged:jev");
             }
             if (enforced) {
-                return answerGuardBlocked(tenantId, profile, session, request, ragStrategy, ragTrace, procStartNanos);
+                // Spec 061 — a block on unsupported_language answers with the language refusal.
+                String refusal = jev.blockedBy(JevGuardBattery.UNSUPPORTED_LANGUAGE)
+                        ? unsupportedLanguageResponse() : offTopicResponse();
+                return answerGuardBlocked(tenantId, profile, session, request, ragStrategy, ragTrace, procStartNanos,
+                        refusal);
             }
         }
         // Spec 054 — CAREER INDEX: every public position, independent of retrieval (same rows
@@ -348,6 +353,18 @@ public class ChatService {
     }
 
     /**
+     * Spec 061 — the fixed refusal for a message in a language other than Portuguese, English or
+     * Spanish. Spec 053 — {@code rag-instructions.json} is owned by
+     * {@link ProfileChatPromptAssembler} on this branch (which also renders the LANGUAGE POLICY
+     * block and the language line of the turn reminder); the {@link ChatLanguagePolicy} copy only
+     * when no text is available.
+     */
+    String unsupportedLanguageResponse() {
+        String text = promptAssembler.unsupportedLanguageResponse();
+        return text != null && !text.isBlank() ? text : ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE;
+    }
+
+    /**
      * Spec 057 — fallback copy of {@code rag-instructions.json /guardrails/off_topic_response}
      * (the canned scope refusal the prompt already tells the model to use). Only used when the
      * JSON failed to load; ChatServiceJevGuardTest pins it to the JSON value.
@@ -361,13 +378,14 @@ public class ChatService {
     }
 
     /**
-     * Spec 057 — Jev enforce + block: answer with the canned scope refusal WITHOUT retrieval or
-     * an LLM call, but persist the turn like any other (assistant message, visitor log, session
-     * counters, audit). No retrieved context is passed to the audit, so RAGAS is skipped.
+     * Spec 057 — Jev enforce + block: answer with a canned refusal (scope, or Spec 061 language)
+     * WITHOUT retrieval or an LLM call, but persist the turn like any other (assistant message,
+     * visitor log, session counters, audit). No retrieved context is passed to the audit, so
+     * RAGAS is skipped.
      */
     private ChatResponse answerGuardBlocked(Long tenantId, Profile profile, ChatSession session, ChatRequest request,
-                                            RagStrategy ragStrategy, RagTrace ragTrace, long procStartNanos) {
-        String refusal = offTopicResponse();
+                                            RagStrategy ragStrategy, RagTrace ragTrace, long procStartNanos,
+                                            String refusal) {
         ChatMessage assistantMsg = saveMessage(session, ChatMessageRole.ASSISTANT,
                 refusal, ChatMessageStatus.DELIVERED);
         if (request.visitorToken() != null && !request.visitorToken().isBlank()) {

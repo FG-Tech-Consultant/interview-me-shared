@@ -1,5 +1,5 @@
 import axios from 'axios';
-import i18n from '../i18n';
+import { attachUiLocale } from './uiLocale';
 import apiClient from './client';
 import type {
   PublicJobPosting,
@@ -18,12 +18,7 @@ const publicClient = axios.create({
 // otherwise omit from CORS-style requests; for same-origin POSTs the
 // browser also sets one but i18next.language is the source of truth
 // after a manual language toggle.
-publicClient.interceptors.request.use((config) => {
-  const lang = i18n.language || 'en';
-  config.headers = config.headers ?? {};
-  config.headers['Accept-Language'] = lang;
-  return config;
-});
+attachUiLocale(publicClient);
 
 export const publicJobApi = {
   getJob: async (slug: string): Promise<PublicJobPosting> => {

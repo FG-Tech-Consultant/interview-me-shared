@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { attachUiLocale } from '../../api/uiLocale';
 import { useTranslation } from 'react-i18next';
 import { Paper, Stack, Button, Typography, Box } from '@mui/material';
 import VideoCallIcon from '@mui/icons-material/VideoCall';
@@ -21,6 +22,7 @@ const softAuthClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(softAuthClient);
 
 export default function RecruiterContactCard({ candidateSlug, candidateName }: Props) {
   const { t } = useTranslation('recruiter-contact');

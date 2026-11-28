@@ -244,6 +244,31 @@ class ChatServiceJevGuardTest {
     }
 
     @Test
+    @DisplayName("Spec 061 — enforce + block on unsupported_language: the language refusal, no LLM call")
+    void enforceLanguageBlockAnswersWithTheLanguageRefusal() {
+        when(jevGuardClient.assessInput(eq(MSG), anyBoolean())).thenReturn(new JevVerdict(JevVerdict.Verdict.BLOCK,
+            0.95, "unsupported_language", 40, null, null, List.of("block:unsupported_language"), "jev-1.14.0", 90));
+
+        ChatResponse r = service.processMessage("john-doe", req(token, true, true, true));
+
+        assertThat(r.message()).isEqualTo(ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE);
+        verifyNoInteractions(chatEngine);   // no retrieval, no LLM call
+        assertThat(saved.get(1).getContent()).isEqualTo(ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE);
+        assertThat(auditedTrace().guard().get("jev").enforced()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Spec 061 — a block on an attack question keeps the scope refusal")
+    void enforceAttackBlockKeepsTheScopeRefusal() throws Exception {
+        when(jevGuardClient.assessInput(eq(MSG), anyBoolean())).thenReturn(new JevVerdict(JevVerdict.Verdict.BLOCK,
+            0.95, "override_instructions", 40, null, null, List.of("block:override_instructions"), "jev-1.14.0", 90));
+
+        ChatResponse r = service.processMessage("john-doe", req(token, true, true, true));
+
+        assertThat(r.message()).isEqualTo(offTopicResponse());
+    }
+
+    @Test
     @DisplayName("enforce + unavailable: never blocks, LLM answers")
     void unavailableNeverBlocks() {
         when(jevGuardClient.assessInput(eq(MSG), anyBoolean())).thenReturn(verdict(JevVerdict.Verdict.UNAVAILABLE, null));

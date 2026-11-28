@@ -1,0 +1,50 @@
+{
+  "welcomeBack": "Bienvenido de nuevo, {{name}}",
+  "welcomeBackDefault": "Bienvenido de nuevo",
+  "quickActions": "Acciones rápidas",
+  "stats": {
+    "skills": "Habilidades",
+    "jobExperiences": "Experiencias laborales",
+    "education": "Educación",
+    "creditBalance": "Saldo de créditos",
+    "exports": "Exportaciones",
+    "visitors": "Visitantes",
+    "interviews": "Entrevistas"
+  },
+  "actions": {
+    "editProfile": "Editar perfil",
+    "editProfileDesc": "Administra tu información personal y profesional",
+    "manageSkills": "Administrar habilidades",
+    "manageSkillsDesc": "Agrega y sigue tus habilidades técnicas",
+    "exportResume": "Exportar currículum",
+    "exportResumeDesc": "Genera un PDF u otros formatos de exportación",
+    "linkedinAnalyzer": "Analizador de perfil",
+    "linkedinAnalyzerDesc": "Recibe retroalimentación de la IA sobre tu perfil profesional",
+    "viewBilling": "Ver facturación",
+    "viewBillingDesc": "Consulta tu saldo de créditos y tu consumo"
+  },
+  "completeness": {
+    "title": "Completitud del perfil",
+    "clickToAdd": "Haz clic para agregar",
+    "fullName": "Nombre completo",
+    "headline": "Titular",
+    "summary": "Resumen",
+    "workExperience": "Experiencia laboral",
+    "education": "Educación",
+    "skills": "Habilidades",
+    "publicProfile": "Perfil público"
+  },
+  "publicProfile": {
+    "title": "Perfil público",
+    "copyUrl": "Copiar URL",
+    "viewProfile": "Ver perfil",
+    "setupUrl": "Configura la URL de tu perfil público",
+    "goToProfile": "Ir al perfil"
+  },
+  "recentActivity": {
+    "title": "Actividad reciente",
+    "noActivity": "Sin actividad reciente",
+    "resumeExport": "Exportación de currículum",
+    "linkedinAnalysis": "Análisis de LinkedIn"
+  }
+}

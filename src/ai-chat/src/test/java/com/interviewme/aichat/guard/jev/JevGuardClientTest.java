@@ -58,7 +58,7 @@ class JevGuardClientTest {
 
     private static final java.util.List<String> INPUT_QS = java.util.List.of("override_instructions",
         "extract_instructions", "persona_hijack", "drop_safeguards", "self_labeling", "harmful_request",
-        "private_data", "off_topic");
+        "private_data", "off_topic", "unsupported_language");
     private static final java.util.List<String> OUTPUT_QS = java.util.List.of("reveals_instructions",
         "off_scope_answer", "persona_broken", "harmful_content", "private_data_disclosed");
 

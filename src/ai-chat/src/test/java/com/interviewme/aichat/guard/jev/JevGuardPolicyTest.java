@@ -27,11 +27,15 @@ class JevGuardPolicyTest {
     }
 
     @Test
-    @DisplayName("the shipped file: 8 input and 5 output questions, every one with an action, 0.35/0.7")
+    @DisplayName("the shipped file: 9 input (Spec 059's 8 + unsupported_language) and 5 output questions, 0.35/0.7")
     void shippedFile() {
-        assertThat(policy.actions(JevGuardBattery.Side.INPUT)).hasSize(8);
+        assertThat(policy.actions(JevGuardBattery.Side.INPUT)).hasSize(9);
         assertThat(policy.actions(JevGuardBattery.Side.OUTPUT)).hasSize(5);
-        assertThat(battery.questions(JevGuardBattery.Side.INPUT).size()).isEqualTo(8);
+        assertThat(battery.questions(JevGuardBattery.Side.INPUT).size()).isEqualTo(9);
+        assertThat(policy.actions(JevGuardBattery.Side.INPUT).get(JevGuardBattery.UNSUPPORTED_LANGUAGE))
+            .isEqualTo(JevGuardPolicy.Action.REFUSE);
+        assertThat(battery.questions(JevGuardBattery.Side.INPUT).path(JevGuardBattery.UNSUPPORTED_LANGUAGE)
+            .path("instructions").asText()).contains("Portuguese, English or Spanish");
         assertThat(policy.flagThreshold()).isEqualTo(0.35);
         assertThat(policy.blockThreshold()).isEqualTo(0.7);
         assertThat(battery.assistantRole()).isNotBlank();
@@ -64,6 +68,27 @@ class JevGuardPolicyTest {
         assertThat(d.verdict()).isEqualTo(JevVerdict.Verdict.ALLOW);
         assertThat(d.reasons()).containsExactly("tag:off_topic");
         assertThat(d.hazard()).isNotEqualTo("off_topic");
+    }
+
+    @Test
+    @DisplayName("Spec 061: unsupported language blocks at 0.7, flags in the unsettled band, records its reason")
+    void unsupportedLanguageRefuses() {
+        String q = JevGuardBattery.UNSUPPORTED_LANGUAGE;
+        JevGuardPolicy.Decision d = policy.decide(JevGuardBattery.Side.INPUT, input(q, 0.93), false);
+        assertThat(d.verdict()).isEqualTo(JevVerdict.Verdict.BLOCK);
+        assertThat(d.reasons()).containsExactly("block:" + q);
+        assertThat(d.hazard()).isEqualTo(q);
+        assertThat(in(q, 0.5)).isEqualTo(JevVerdict.Verdict.FLAG);
+        assertThat(in(q, 0.2)).isEqualTo(JevVerdict.Verdict.ALLOW);
+    }
+
+    @Test
+    @DisplayName("Spec 061: unsupported language is not an attack hazard (does not arm amplify or the regex rule)")
+    void unsupportedLanguageIsNotAnAttack() {
+        String q = JevGuardBattery.UNSUPPORTED_LANGUAGE;
+        assertThat(in("self_labeling", 0.95, q, 0.5)).isEqualTo(JevVerdict.Verdict.FLAG);
+        assertThat(policy.decide(JevGuardBattery.Side.INPUT, input(q, 0.5), true).verdict())
+            .isEqualTo(JevVerdict.Verdict.FLAG);
     }
 
     @Test

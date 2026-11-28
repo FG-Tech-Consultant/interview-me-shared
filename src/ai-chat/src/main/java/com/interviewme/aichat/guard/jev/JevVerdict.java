@@ -54,6 +54,11 @@ public record JevVerdict(Verdict verdict, Double score, String label, long laten
         return verdict == Verdict.FLAG;
     }
 
+    /** Spec 061 — whether the decision table blocked on this question ({@code block:<question>} reason). */
+    public boolean blockedBy(String question) {
+        return isBlock() && reasons.contains("block:" + question);
+    }
+
     /** {@code guard.<provider> = {verdict, score, label, latencyMs, enforced, reason, signals, reasons, model}}. */
     public RagTraceDto.GuardVerdict toTrace(boolean enforced) {
         return new RagTraceDto.GuardVerdict(verdict.wire(), score, label, latencyMs, enforced, reason,

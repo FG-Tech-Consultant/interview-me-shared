@@ -115,7 +115,8 @@ public class AiDashboardQualityService {
         out.add("Answer relevancy depends on the embedding model as well as the judge.");
         out.add("Context precision / recall need a reference answer; live turns never carry one, so they are normally empty.");
         out.add("Groundedness is the legacy pre-Spec-050 self-rating and is no longer written.");
-        out.add("Refusal rate is a heuristic: substring match of the Spec 052 pt-BR refusal phrases; English refusals "
+        out.add("Refusal rate is a heuristic: substring match of the Spec 052 pt-BR + Spanish refusal phrases and the "
+            + "fixed unsupported-language refusal; other English refusals "
             + "are missed and honest \"not in the profile\" answers are counted.");
         out.add(harness
             ? "Harness verdicts are heuristic (run.py) and were read by a human only in the Spec 052 report; the snapshot is a frozen copy, not live."

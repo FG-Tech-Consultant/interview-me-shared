@@ -156,5 +156,57 @@
       "status": "Status",
       "counts": "Items"
     }
+  },
+  "inbox": {
+    "title": "LinkedIn Inbox Assistant",
+    "subtitle": "Paste a LinkedIn message to get a categorized draft reply. Free tier: 10 drafts/month.",
+    "generateTitle": "Generate Reply",
+    "messagePlaceholder": "Paste a LinkedIn message here...",
+    "tone": "Tone",
+    "generate": "Generate Reply",
+    "generating": "Generating...",
+    "generateError": "Failed to generate draft. Please try again.",
+    "generatedDraft": "Generated Draft",
+    "copyReply": "Copy reply",
+    "markSent": "Mark as sent",
+    "archive": "Archive",
+    "delete": "Delete",
+    "originalMessage": "Original Message:",
+    "suggestedReply": "Suggested Reply ({{tone}}):",
+    "historyTitle": "Draft History",
+    "empty": "No drafts yet. Paste a LinkedIn message above to get started.",
+    "columns": {
+      "date": "Date",
+      "category": "Category",
+      "preview": "Message Preview",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "snackbar": {
+      "generated": "Draft generated successfully",
+      "copied": "Copied to clipboard",
+      "deleted": "Draft deleted",
+      "markedSent": "Draft marked as sent",
+      "markedArchived": "Draft archived"
+    },
+    "tones": {
+      "professional": "Professional",
+      "friendly": "Friendly",
+      "enthusiastic": "Enthusiastic",
+      "concise": "Concise",
+      "formal": "Formal"
+    },
+    "categories": {
+      "RECRUITER": "Recruiter",
+      "AGENCY": "Agency",
+      "FOUNDER": "Founder",
+      "SPAM": "Spam",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "ARCHIVED": "Archived"
+    }
   }
 }

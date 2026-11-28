@@ -75,7 +75,7 @@ class RagInstructionsTemplatesTest {
         assertThat(message).isInstanceOf(SystemMessage.class);
         assertThat(message.getText()).isEqualTo("<role><profile><careerIndex><instructions><guardrails><additionalRules>"
                 + "<context><finalScopeCheck><evidenceAnchoring><candidateRepresentation><conversationIntegrity>"
-                + "<experimental>");
+                + "<languagePolicy><experimental>");
     }
 
     @Test

@@ -156,5 +156,57 @@
       "status": "Status",
       "counts": "Itens"
     }
+  },
+  "inbox": {
+    "title": "Assistente da Caixa de Entrada do LinkedIn",
+    "subtitle": "Cole uma mensagem do LinkedIn para receber um rascunho de resposta categorizado. Plano gratuito: 10 rascunhos/mês.",
+    "generateTitle": "Gerar resposta",
+    "messagePlaceholder": "Cole aqui uma mensagem do LinkedIn...",
+    "tone": "Tom",
+    "generate": "Gerar resposta",
+    "generating": "Gerando...",
+    "generateError": "Falha ao gerar o rascunho. Tente novamente.",
+    "generatedDraft": "Rascunho gerado",
+    "copyReply": "Copiar resposta",
+    "markSent": "Marcar como enviado",
+    "archive": "Arquivar",
+    "delete": "Excluir",
+    "originalMessage": "Mensagem original:",
+    "suggestedReply": "Resposta sugerida ({{tone}}):",
+    "historyTitle": "Histórico de rascunhos",
+    "empty": "Nenhum rascunho ainda. Cole uma mensagem do LinkedIn acima para começar.",
+    "columns": {
+      "date": "Data",
+      "category": "Categoria",
+      "preview": "Prévia da mensagem",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "snackbar": {
+      "generated": "Rascunho gerado com sucesso",
+      "copied": "Copiado para a área de transferência",
+      "deleted": "Rascunho excluído",
+      "markedSent": "Rascunho marcado como enviado",
+      "markedArchived": "Rascunho arquivado"
+    },
+    "tones": {
+      "professional": "Profissional",
+      "friendly": "Amigável",
+      "enthusiastic": "Entusiasmado",
+      "concise": "Conciso",
+      "formal": "Formal"
+    },
+    "categories": {
+      "RECRUITER": "Recrutador",
+      "AGENCY": "Agência",
+      "FOUNDER": "Fundador",
+      "SPAM": "Spam",
+      "OTHER": "Outro"
+    },
+    "statuses": {
+      "DRAFT": "Rascunho",
+      "SENT": "Enviado",
+      "ARCHIVED": "Arquivado"
+    }
   }
 }

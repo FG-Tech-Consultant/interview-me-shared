@@ -112,7 +112,7 @@ class ProfileControllerTest {
                 null
         );
 
-        when(profileService.createProfile(any(), any(CreateProfileRequest.class)))
+        when(profileService.createProfile(any(), any(CreateProfileRequest.class), any()))
                 .thenReturn(mockProfileResponse("John Doe", "Senior Developer"));
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -204,5 +204,65 @@ class ProfileControllerTest {
         mockMvc.perform(get("/api/profiles/exists").principal(auth))
                 .andExpect(status().isOk())
                 .andExpect(content().string("false"));
+    }
+
+    // ── Spec 061 follow-up: owner locale ─────────────────────────────────────
+
+    @Test
+    void createProfile_passesTheRequestUiLanguageAsLocaleHint() throws Exception {
+        CreateProfileRequest request = new CreateProfileRequest(
+                "John Doe", "Senior Developer", null, null, null, null, null, null);
+        when(profileService.createProfile(any(), any(CreateProfileRequest.class), any()))
+                .thenReturn(mockProfileResponse("John Doe", "Senior Developer"));
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        mockMvc.perform(post("/api/profiles")
+                        .principal(auth)
+                        .header("Accept-Language", "es")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+
+        org.mockito.Mockito.verify(profileService)
+                .createProfile(org.mockito.ArgumentMatchers.eq(USER_ID), any(CreateProfileRequest.class),
+                        org.mockito.ArgumentMatchers.eq("es"));
+    }
+
+    @Test
+    void updateOwnLocale_usesThePrincipalUserId() throws Exception {
+        when(profileService.updateOwnLocale(USER_ID, "pt-BR")).thenReturn("pt-BR");
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        mockMvc.perform(put("/api/profiles/me/locale")
+                        .principal(auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locale\":\"pt-BR\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.locale").value("pt-BR"))
+                .andExpect(jsonPath("$.updated").value(true));
+    }
+
+    @Test
+    void updateOwnLocale_noProfileYet_reportsNotUpdated() throws Exception {
+        when(profileService.updateOwnLocale(USER_ID, "es")).thenReturn(null);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        mockMvc.perform(put("/api/profiles/me/locale")
+                        .principal(auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locale\":\"es\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updated").value(false));
+    }
+
+    @Test
+    void updateOwnLocale_blankLocale_isBadRequest() throws Exception {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        mockMvc.perform(put("/api/profiles/me/locale")
+                        .principal(auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locale\":\"\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

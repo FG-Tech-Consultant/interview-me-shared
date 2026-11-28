@@ -11,6 +11,7 @@ import com.interviewme.common.util.CpfValidator;
 import com.interviewme.event.UserRegisteredEvent;
 import com.interviewme.model.Tenant;
 import com.interviewme.model.User;
+import com.interviewme.repository.ProfileRepository;
 import com.interviewme.repository.TenantRepository;
 import com.interviewme.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -40,19 +41,22 @@ public class AuthService implements UserDetailsService {
     private final JwtIssuanceService jwtIssuanceService;
     private final AuthenticationManager authenticationManager;
     private final ApplicationEventPublisher eventPublisher;
+    private final ProfileRepository profileRepository;
 
     public AuthService(UserRepository userRepository,
                        TenantRepository tenantRepository,
                        PasswordEncoder passwordEncoder,
                        JwtIssuanceService jwtIssuanceService,
                        @Lazy AuthenticationManager authenticationManager,
-                       ApplicationEventPublisher eventPublisher) {
+                       ApplicationEventPublisher eventPublisher,
+                       ProfileRepository profileRepository) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtIssuanceService = jwtIssuanceService;
         this.authenticationManager = authenticationManager;
         this.eventPublisher = eventPublisher;
+        this.profileRepository = profileRepository;
     }
 
     @Transactional
@@ -100,7 +104,8 @@ public class AuthService implements UserDetailsService {
 
         // Publish registration event for welcome email
         eventPublisher.publishEvent(new UserRegisteredEvent(
-                user.getId(), tenant.getId(), user.getEmail(), tenant.getName(), Instant.now()));
+                user.getId(), tenant.getId(), user.getEmail(), tenant.getName(), Instant.now(),
+                LocaleResolverService.normalize(request.locale())));
 
         return new AuthResponse(token, user.getEmail(), user.getTenantId(), user.getRole());
     }
@@ -129,7 +134,17 @@ public class AuthService implements UserDetailsService {
         user.setClaimTokenExpiresAt(null);
         user = userRepository.save(user);
         String token = jwtIssuanceService.issueForUser(user);
-        log.info("account_claimed user_id={} tenant_id={}", user.getId(), user.getTenantId());
+        // Spec 061 follow-up — the professional's own UI language at claim time replaces the
+        // partner's provisioning hint on the profile (unsupported/blank hint: keep what is there).
+        String claimLocale = LocaleResolverService.normalize(request.locale());
+        if (claimLocale != null) {
+            final Long claimedUserId = user.getId();
+            profileRepository.findByUserIdAndDeletedAtIsNull(claimedUserId).ifPresent(profile -> {
+                profile.setLocale(claimLocale);
+                profileRepository.save(profile);
+            });
+        }
+        log.info("account_claimed user_id={} tenant_id={} locale={}", user.getId(), user.getTenantId(), claimLocale);
         return new AuthResponse(token, user.getEmail(), user.getTenantId(), user.getRole());
     }
 

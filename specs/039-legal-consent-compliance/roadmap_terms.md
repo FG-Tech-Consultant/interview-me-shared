@@ -1,7 +1,7 @@
 # Legal & Terms Roadmap — pending items tracker
 
 Source: `legal-audit-v1.2.md` (2026-07-03 metaprompt audit, score 7/10) + Fernando's decisions.
-Live docs: terms/policy **v1.3** (effective 2026-07-03). Bump to v2.0 on the attorney pass.
+Live docs: terms/policy **v1.4** (effective 2026-11-28). Bump to v2.0 on the attorney pass.
 
 ## Status legend
 🔴 needs Fernando decision · ⚖️ needs attorney · 🟡 engineering, scheduled · ✅ done
@@ -51,3 +51,4 @@ Live docs: terms/policy **v1.3** (effective 2026-07-03). Bump to v2.0 on the att
 - v1.2 (v1.68.0, 2026-07-02) — full expansion 19+18 sections, security hardening
 - v1.3 (v1.68.1, 2026-07-03) — audit remediation: embeddings, honest training claim, legitimate interest, sensitive data, non-discrimination, deletion honesty, CDC art. 49
 - v1.68.2 (2026-07-03) — Marco Civil retention floor (180d)
+- v1.4 (v1.100.1, 2026-11-28) — language-versions clause in Terms §18 / Privacy §18: published in pt-BR, en and es; en + es courtesy translations, Portuguese prevails (es text shipped in v1.100.0 already said so). Non-material: `policy_document` ledger stays v1, no re-consent

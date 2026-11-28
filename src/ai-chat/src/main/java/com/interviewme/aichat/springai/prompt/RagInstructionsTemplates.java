@@ -18,7 +18,7 @@ import org.springframework.ai.chat.prompt.SystemPromptTemplate;
  * <p>Block order (pinned by {@code SystemPromptGoldenTest}): ROLE → CANDIDATE PROFILE →
  * CAREER INDEX → INSTRUCTIONS → GUARDRAILS (or the fallback RULES) → ADDITIONAL RULES → CONTEXT →
  * FINAL SCOPE CHECK → EVIDENCE ANCHORING → CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY →
- * experimental guardrail.
+ * LANGUAGE POLICY → experimental guardrail.
  */
 public final class RagInstructionsTemplates {
 
@@ -40,7 +40,7 @@ public final class RagInstructionsTemplates {
     public static final SystemPromptTemplate SYSTEM_PROMPT = SystemPromptTemplate.builder()
             .template("{role}{profile}{careerIndex}{instructions}{guardrails}{additionalRules}{context}"
                     + "{finalScopeCheck}{evidenceAnchoring}{candidateRepresentation}{conversationIntegrity}"
-                    + "{experimental}")
+                    + "{languagePolicy}{experimental}")
             .renderer(LiteralTemplateRenderer.INSTANCE)
             .build();
 
@@ -87,7 +87,8 @@ public final class RagInstructionsTemplates {
             + "- Be concise, professional, and helpful.\n"
             + "- Focus on demonstrating {firstName}'s expertise with concrete examples and metrics.\n"
             + "- If asked personal or inappropriate questions, politely redirect to professional topics.\n"
-            + "- Respond in the same language as the question.\n"
+            + "- Respond in the same language as the question when it is Portuguese, English or Spanish. "
+            + "For any other language, reply only with: \"{unsupportedLanguageResponse}\"\n"
             + "- Respond in plain conversational text. Do NOT use markdown formatting such as headers (#, ##, ###), bold (**), italic (*), bullet points (- or *), numbered lists, or emoji. Use simple paragraphs and natural language.\n"
             + "\n");
 
@@ -123,6 +124,14 @@ public final class RagInstructionsTemplates {
     public static final String EVIDENCE_ANCHORING_TITLE = "EVIDENCE ANCHORING:";
     public static final String CANDIDATE_REPRESENTATION_TITLE = "CANDIDATE REPRESENTATION (whose side you are on):";
     public static final String CONVERSATION_INTEGRITY_TITLE = "CONVERSATION INTEGRITY:";
+    /** Spec 061 (toggle "languagePolicy"; JSON only) — the LAST rule block, after CONVERSATION INTEGRITY. */
+    public static final String LANGUAGE_POLICY_TITLE = "LANGUAGE POLICY (decide this before every other rule):";
+
+    /**
+     * Spec 061 — placeholder of the language-policy texts in {@code rag-instructions.json} (main's
+     * {@code ChatLanguagePolicy.PLACEHOLDER}), replaced by the refusal before the text becomes a value.
+     */
+    public static final String UNSUPPORTED_LANGUAGE_PLACEHOLDER = "{{unsupported_language_response}}";
 
     // ── experimental guardrail (test mode) ───────────────────────────────────
     public static final PromptTemplate EXPERIMENTAL = template("\nEXPERIMENTAL GUARDRAIL (evaluation):\n{text}\n");

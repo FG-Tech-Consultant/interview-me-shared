@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { useNavigate, Link } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../constants/locales';
 import { companyApi } from '../api/companyApi';
 import type { CompanyRegistrationRequest } from '../types/company';
 import LanguageSelector from '../components/layout/LanguageSelector';
@@ -59,7 +60,7 @@ export const CompanyRegisterPage: React.FC = () => {
         country: formData.country?.trim(),
         city: formData.city?.trim(),
         description: formData.description?.trim(),
-        locale: i18n.language,
+        locale: normalizeLocale(i18n.language),
       };
       const response = await companyApi.register(trimmed);
       localStorage.setItem('token', response.token);

@@ -19,7 +19,7 @@ public record LinkedInPostDraftRequest(
     String tone,
     @Pattern(regexp = "80|150|250", message = "lengthTarget must be 80, 150, or 250")
     String lengthTarget,
-    @Pattern(regexp = "en|pt-BR|bilingual", message = "language must be en, pt-BR, or bilingual")
+    @Pattern(regexp = "en|pt-BR|es|bilingual", message = "language must be en, pt-BR, es, or bilingual")
     String language
 ) {
     public String toneOrDefault() {

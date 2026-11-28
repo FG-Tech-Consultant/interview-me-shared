@@ -155,5 +155,15 @@
       "transcriptError": "Não foi possível carregar o transcript.",
       "transcriptEmpty": "Sem transcript ainda — a sessão de chat está anexada mas as mensagens não foram capturadas. O recrutador pode ver o contexto do candidato acima."
     }
+  },
+  "dashboard": {
+    "title": "Painel da {{companyName}}",
+    "titleFallback": "Painel da empresa",
+    "loadError": "Falha ao carregar o painel",
+    "activeJobs": "Vagas ativas",
+    "candidates": "Candidatos",
+    "profileViews": "Visualizações do perfil",
+    "manageJobs": "Gerenciar vagas",
+    "editProfile": "Editar perfil da empresa"
   }
 }

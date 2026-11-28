@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { attachUiLocale } from '../../api/uiLocale';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -57,6 +58,7 @@ const softAuthClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(softAuthClient);
 
 const STEP_KEYS = ['skills', 'experience', 'summary'] as const;
 

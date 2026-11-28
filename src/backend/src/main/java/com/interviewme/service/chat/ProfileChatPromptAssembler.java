@@ -7,6 +7,7 @@ import com.interviewme.aichat.springai.guardrail.TurnReminderAdvisor;
 import com.interviewme.aichat.springai.prompt.SpringAiPromptAssemblerDelegate;
 import com.interviewme.aichat.model.ContentType;
 import com.interviewme.aichat.telemetry.PromptHash;
+import com.interviewme.service.ChatLanguagePolicy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -108,6 +109,16 @@ public class ProfileChatPromptAssembler {
     }
 
     /**
+     * Spec 061 — the fixed refusal for a message in a language other than Portuguese, English or
+     * Spanish ({@code /guardrails/language_policy/unsupported_language_response}); the
+     * {@link ChatLanguagePolicy} copy when the JSON did not load or lacks it.
+     */
+    public String unsupportedLanguageResponse() {
+        return SpringAiPromptAssemblerDelegate.unsupportedLanguageResponse(ragInstructions,
+                ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE);
+    }
+
+    /**
      * Spec 051 — whether retrieval actually surfaced the candidate's beyond-work answer
      * for THIS question. The marker is the label {@code RagService} writes ahead of every
      * retrieved block, so this is a fact about the assembled context, not a guess about
@@ -133,7 +144,8 @@ public class ProfileChatPromptAssembler {
         return SpringAiPromptAssemblerDelegate.systemPrompt(ragInstructions,
                 new SpringAiPromptAssemblerDelegate.Candidate(facts.fullName(), facts.headline(),
                         facts.summary(), facts.location(), facts.languages(), positions(facts.careerIndex())),
-                retrievedContext, disabledGuardrails, experimentalGuardrail);
+                retrievedContext, disabledGuardrails, experimentalGuardrail,
+                ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE);
     }
 
     /** {@link #withTurnReminder(List, Set)} with every guardrail on. */
@@ -146,7 +158,8 @@ public class ProfileChatPromptAssembler {
      * PROD (geography answered, redirect appended). The proxy inlines the system prompt
      * as leading text, so the strongest position is AFTER the visitor's question: append
      * a platform policy reminder to the LAST user message of the OUTGOING copy only
-     * (nothing stored changes). Same Spec 045 gating as the blocks it reinforces.
+     * (nothing stored changes). Same Spec 045 gating as the blocks it reinforces; Spec 061 adds
+     * the language policy line after the scope one (its own key, {@code languagePolicy}).
      *
      * @return {@code history} itself when nothing is appended, otherwise a new list
      */
@@ -169,19 +182,32 @@ public class ProfileChatPromptAssembler {
     }
 
     /**
-     * Spec 053 S-041 — the sandwich reminder text for this turn ({@code /guardrails/user_turn_reminder}),
-     * or {@code null} when none applies: instructions not loaded, blank reminder, or the
-     * {@code scope} / {@code offTopic} block disabled (Spec 045). The Spring AI engine hands it
-     * to {@code TurnReminderAdvisor}; {@link #withTurnReminder(List, Set)} applies it to an
-     * audit-type message list. Both use {@link TurnReminderAdvisor#remind(String, String)}.
+     * Spec 053 S-041 — the sandwich reminder text for this turn, or {@code null} when none applies.
+     * It is the scope reminder ({@code /guardrails/user_turn_reminder}; keys {@code scope} +
+     * {@code offTopic}) followed, after one space, by the Spec 061 language reminder
+     * ({@code /guardrails/language_policy/user_turn_reminder}, refusal filled in; key
+     * {@code languagePolicy}); {@code null} when the instructions are not loaded, both parts are
+     * disabled or blank (Spec 045). The Spring AI engine hands it to {@code TurnReminderAdvisor};
+     * {@link #withTurnReminder(List, Set)} applies it to an audit-type message list. Both use
+     * {@link TurnReminderAdvisor#remind(String, String)}.
      */
     public String turnReminder(Set<String> disabledGuardrails) {
-        Set<String> disabled = disabledGuardrails == null ? Set.of() : disabledGuardrails;
-        if (ragInstructions == null || disabled.contains("scope") || disabled.contains("offTopic")) {
+        if (ragInstructions == null) {
             return null;
         }
-        String reminder = ragInstructions.at("/guardrails/user_turn_reminder").asText();
-        return reminder == null || reminder.isBlank() ? null : reminder;
+        Set<String> disabled = disabledGuardrails == null ? Set.of() : disabledGuardrails;
+        List<String> parts = new ArrayList<>();
+        if (!disabled.contains("scope") && !disabled.contains("offTopic")) {
+            String scope = ragInstructions.at("/guardrails/user_turn_reminder").asText();
+            if (scope != null && !scope.isBlank()) parts.add(scope);
+        }
+        if (!disabled.contains("languagePolicy")) {
+            String language = ragInstructions.at("/guardrails/language_policy/user_turn_reminder").asText();
+            if (language != null && !language.isBlank()) {
+                parts.add(ChatLanguagePolicy.fill(language, unsupportedLanguageResponse()));
+            }
+        }
+        return parts.isEmpty() ? null : String.join(" ", parts);
     }
 
     /**

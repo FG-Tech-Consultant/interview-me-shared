@@ -1,0 +1,31 @@
+{
+  "card": {
+    "title": "Contacta a este candidato",
+    "subtitle": "{{name}} está abierto a oportunidades. Envía un mensaje o invítalo a una llamada — lo verá en su bandeja de Interview Me y por correo electrónico.",
+    "messageCta": "Enviar un mensaje",
+    "callCta": "Invitar a una llamada"
+  },
+  "dialog": {
+    "title": "Contactar a {{name}}",
+    "subtitle": "Elige el canal adecuado y agrega una nota personal. El nombre de tu empresa se comparte con el candidato.",
+    "typeLabel": "Tipo de contacto",
+    "subject": "Asunto",
+    "body": "Mensaje",
+    "videoLink": "Enlace de videollamada (opcional)",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "cancel": "Cancelar"
+  },
+  "type": {
+    "message": "Mensaje",
+    "callInvite": "Invitación a llamada"
+  },
+  "feedback": {
+    "sent": "¡Enviado! El candidato fue notificado.",
+    "error": "No pudimos enviar. Inténtalo de nuevo."
+  },
+  "inbox": {
+    "tag": "Reclutador",
+    "replyEmail": "Responder por correo"
+  }
+}

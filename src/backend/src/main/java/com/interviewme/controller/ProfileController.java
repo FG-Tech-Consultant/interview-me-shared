@@ -7,8 +7,11 @@ import com.interviewme.service.ProfileService;
 import com.interviewme.dto.publicprofile.SlugCheckResponse;
 import com.interviewme.service.PublicProfileService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -54,11 +57,13 @@ public class ProfileController {
     @Transactional
     public ResponseEntity<ProfileResponse> createProfile(
             Authentication authentication,
-            @Valid @RequestBody CreateProfileRequest request) {
+            @Valid @RequestBody CreateProfileRequest request,
+            @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
         Long userId = extractUserId(authentication);
         log.info("POST /api/profiles - userId: {}", userId);
 
-        ProfileResponse profile = profileService.createProfile(userId, request);
+        // Spec 061 follow-up — the UI language of this request becomes the owner's stored locale.
+        ProfileResponse profile = profileService.createProfile(userId, request, acceptLanguage);
         return ResponseEntity.status(HttpStatus.CREATED).body(profile);
     }
 
@@ -110,5 +115,27 @@ public class ProfileController {
 
         ProfileResponse profile = profileService.updateSlug(profileId, slug);
         return ResponseEntity.ok(profile);
+    }
+
+    /** Spec 061 follow-up — body of {@code PUT /api/profiles/me/locale}. */
+    public record UpdateLocaleRequest(@NotBlank @Size(max = 10) String locale) {}
+
+    /** {@code locale} = the stored value, or null when the caller has no profile yet. */
+    public record UpdateLocaleResponse(String locale, boolean updated) {}
+
+    /**
+     * Spec 061 follow-up — the signed-in owner switched UI language: store it on their own
+     * profile so owner-facing output (emails, AI text without a request) follows it. Scoped
+     * to the JWT principal's userId; there is no profile id in the path.
+     */
+    @PutMapping("/me/locale")
+    @Transactional
+    public ResponseEntity<UpdateLocaleResponse> updateOwnLocale(
+            Authentication authentication,
+            @Valid @RequestBody UpdateLocaleRequest request) {
+        Long userId = extractUserId(authentication);
+        String stored = profileService.updateOwnLocale(userId, request.locale());
+        log.info("PUT /api/profiles/me/locale - userId: {} stored: {}", userId, stored);
+        return ResponseEntity.ok(new UpdateLocaleResponse(stored, stored != null));
     }
 }

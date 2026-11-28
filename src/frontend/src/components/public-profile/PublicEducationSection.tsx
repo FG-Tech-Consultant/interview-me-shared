@@ -1,4 +1,6 @@
 import React from 'react';
+import i18n from '../../i18n';
+import { intlLocale } from '../../constants/locales';
 import {
   Box,
   Typography,
@@ -11,9 +13,10 @@ interface PublicEducationSectionProps {
   education: PublicEducationResponse[];
 }
 
+// Month/year in the visitor's UI language (was hardcoded en-US).
 const formatDate = (date: string): string => {
   const d = new Date(date);
-  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(intlLocale(i18n.language), { month: 'short', year: 'numeric' });
 };
 
 export const PublicEducationSection: React.FC<PublicEducationSectionProps> = ({ education }) => {

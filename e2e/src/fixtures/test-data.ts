@@ -209,3 +209,15 @@ export const TEST_JOB_PAYLOAD = {
   niceToHaveSkills: ['Kafka', 'AWS'],
 };
 
+
+/** UI copy per locale, mirrored from src/frontend/src/locales/{en,pt-BR,es}/public-profile.json + legal.json. */
+export const I18N_COPY = {
+  en: { headings: ['Skills', 'Experience', 'Education'], chatCta: 'Start Chat', termsTitle: 'Terms of Use' },
+  'pt-BR': { headings: ['Habilidades'], chatCta: 'Iniciar Chat', termsTitle: 'Termos de Uso' },
+  es: {
+    headings: ['Habilidades', 'Experiencia', 'Educación'],
+    chatCta: 'Iniciar chat',
+    termsTitle: 'Términos de Uso',
+    termsVersionLine: /Versión \d+\.\d+/,
+  },
+} as const;

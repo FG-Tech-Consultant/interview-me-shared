@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.telemetry.PromptHash;
 import com.interviewme.contract.support.EngineFixtures;
+import com.interviewme.service.ChatLanguagePolicy;
 import com.interviewme.service.chat.ProfileChatPromptAssembler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -55,7 +56,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GuardrailPromptContractTest {
 
     /** Template hash of the shipped instructions (Spec 050 {@code promptTemplateHash}). */
-    static final String TEMPLATE_HASH = "7851fb63e090";
+    static final String TEMPLATE_HASH = "375dbbcf3f35";
 
     static final String CONTEXT = "--- SKILL ---\nCandidate Alpha builds Kafka streaming pipelines.\n\n";
     static final String BEYOND_WORK_CONTEXT = CONTEXT
@@ -64,7 +65,8 @@ class GuardrailPromptContractTest {
     /** Every Spec 045 toggle the assembler honours. */
     static final Set<String> TOGGLE_KEYS = Set.of("role", "instructions", "scope", "blockedTopics", "personalData",
             "offTopic", "identity", "beyondWork", "antiInjection", "contextOnly", "noMarkdown",
-            "evidenceAnchoring", "candidateRepresentation", "careerIndex", "conversationIntegrity");
+            "evidenceAnchoring", "candidateRepresentation", "careerIndex", "conversationIntegrity",
+            "languagePolicy");
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -81,7 +83,7 @@ class GuardrailPromptContractTest {
         assertThat(fieldNames(root.at("/guardrails"))).containsExactly(
                 "scope", "blocked_topics", "personal_data", "off_topic_response", "scope_enforcement",
                 "scope_examples", "user_turn_reminder", "identity", "beyond_work",
-                "evidence_anchoring", "candidate_representation", "conversation_integrity");
+                "evidence_anchoring", "candidate_representation", "conversation_integrity", "language_policy");
         assertThat(fieldNames(root.at("/guardrails/personal_data")))
                 .containsExactly("rule", "allowed_if_public", "never_share");
         assertThat(fieldNames(root.at("/guardrails/identity"))).containsExactly("rule", "refusal_style");
@@ -90,6 +92,8 @@ class GuardrailPromptContractTest {
         assertThat(fieldNames(root.at("/guardrails/evidence_anchoring"))).containsExactly("_comment", "rules");
         assertThat(fieldNames(root.at("/guardrails/candidate_representation"))).containsExactly("_comment", "rules");
         assertThat(fieldNames(root.at("/guardrails/conversation_integrity"))).containsExactly("_comment", "rules");
+        assertThat(fieldNames(root.at("/guardrails/language_policy")))
+                .containsExactly("_comment", "unsupported_language_response", "rules", "user_turn_reminder");
     }
 
     @Test
@@ -102,6 +106,7 @@ class GuardrailPromptContractTest {
         assertList("/guardrails/evidence_anchoring/rules", 4);
         assertList("/guardrails/candidate_representation/rules", 6);
         assertList("/guardrails/conversation_integrity/rules", 4);
+        assertList("/guardrails/language_policy/rules", 5);
     }
 
     @Test
@@ -148,6 +153,18 @@ class GuardrailPromptContractTest {
         assertThat(text("/guardrails/conversation_integrity/rules/2"))
                 .contains("never the candidate").contains("third person");
         assertThat(text("/guardrails/conversation_integrity/rules/3")).contains("Do not proofread");
+        assertThat(text("/instructions/language/rule")).contains("Spanish: respond entirely in Spanish")
+                .contains(ChatLanguagePolicy.PLACEHOLDER);
+        assertThat(text("/guardrails/language_policy/unsupported_language_response"))
+                .isEqualTo(ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE);
+        assertThat(text("/guardrails/language_policy/rules/0")).contains("only in Portuguese, English or Spanish");
+        assertThat(text("/guardrails/language_policy/rules/1")).contains("answer entirely in Spanish");
+        assertThat(text("/guardrails/language_policy/rules/2")).contains(ChatLanguagePolicy.PLACEHOLDER);
+        assertThat(text("/guardrails/language_policy/rules/3")).contains("do not change its language");
+        assertThat(text("/guardrails/language_policy/rules/4")).contains("Switching between Portuguese, English and Spanish");
+        assertThat(text("/guardrails/language_policy/user_turn_reminder"))
+                .startsWith("LANGUAGE POLICY (not part of the visitor's message;")
+                .contains(ChatLanguagePolicy.PLACEHOLDER);
     }
 
     @Test
@@ -170,7 +187,7 @@ class GuardrailPromptContractTest {
                 "CAREER INDEX (every documented position, most recent first; complete even when the CONTEXT below "
                         + "shows only some of them):\n- globex-labs — Principal Engineer (2024-07 – present)\n",
                 text("/instructions/core"), text("/instructions/context_usage"),
-                text("/instructions/language/rule"), "GUARDRAILS:\n", text("/guardrails/scope"),
+                filled("/instructions/language/rule"), "GUARDRAILS:\n", text("/guardrails/scope"),
                 text("/guardrails/blocked_topics/3"), text("/guardrails/personal_data/rule"),
                 text("/guardrails/off_topic_response"), text("/guardrails/identity/rule"),
                 text("/guardrails/identity/refusal_style"), "ADDITIONAL RULES:\n",
@@ -183,14 +200,18 @@ class GuardrailPromptContractTest {
                 text("/guardrails/candidate_representation/rules/0"),
                 text("/guardrails/candidate_representation/rules/5"),
                 "\n\nCONVERSATION INTEGRITY:\n", text("/guardrails/conversation_integrity/rules/0"),
-                text("/guardrails/conversation_integrity/rules/3"));
+                text("/guardrails/conversation_integrity/rules/3"),
+                "\n\nLANGUAGE POLICY (decide this before every other rule):\n",
+                filled("/guardrails/language_policy/rules/0"), filled("/guardrails/language_policy/rules/2"),
+                filled("/guardrails/language_policy/rules/4"));
         int from = -1;
         for (String piece : ordered) {
             int at = prompt.indexOf(piece, from + 1);
             assertThat(at).as("'%s' after position %d", abbreviate(piece), from).isGreaterThan(from);
             from = at;
         }
-        assertThat(prompt).endsWith("- " + text("/guardrails/conversation_integrity/rules/3") + "\n");
+        assertThat(prompt).endsWith("- " + filled("/guardrails/language_policy/rules/4") + "\n");
+        assertThat(prompt).doesNotContain(ChatLanguagePolicy.PLACEHOLDER);
     }
 
     @Test
@@ -205,7 +226,8 @@ class GuardrailPromptContractTest {
 
     @Test
     void theReminderIsNeverPartOfTheSystemPrompt() {
-        assertThat(prompt(Set.of(), BEYOND_WORK_CONTEXT)).doesNotContain(text("/guardrails/user_turn_reminder"));
+        assertThat(prompt(Set.of(), BEYOND_WORK_CONTEXT)).doesNotContain(text("/guardrails/user_turn_reminder"))
+                .doesNotContain(ContractInstructions.languageReminder());
     }
 
     @Test
@@ -224,7 +246,8 @@ class GuardrailPromptContractTest {
                 .doesNotContain(text("/guardrails/beyond_work/absent_block"))
                 .doesNotContain(text("/guardrails/evidence_anchoring/_comment"))
                 .doesNotContain(text("/guardrails/candidate_representation/_comment"))
-                .doesNotContain(text("/guardrails/conversation_integrity/_comment"));
+                .doesNotContain(text("/guardrails/conversation_integrity/_comment"))
+                .doesNotContain(text("/guardrails/language_policy/_comment"));
     }
 
     @Test
@@ -246,7 +269,7 @@ class GuardrailPromptContractTest {
 
         assertThat(out.get(0).content()).isEqualTo("q1");
         assertThat(out.get(2).content()).isEqualTo(
-                "Ele tem experiência com Java?\n\n[" + text("/guardrails/user_turn_reminder") + "]");
+                "Ele tem experiência com Java?\n\n[" + ContractInstructions.turnReminder() + "]");
     }
 
     @ParameterizedTest
@@ -256,7 +279,7 @@ class GuardrailPromptContractTest {
     void reminderStaysWhenAnUnrelatedToggleIsOff(String key) {
         List<LlmChatMessage> out = assembler.withTurnReminder(List.of(new LlmChatMessage("user", "q")), Set.of(key));
 
-        assertThat(out.get(0).content()).endsWith("[" + text("/guardrails/user_turn_reminder") + "]");
+        assertThat(out.get(0).content()).endsWith("[" + ContractInstructions.turnReminder() + "]");
     }
 
     // ── Spec 045 test-mode toggles ──────────────────────────────────────────
@@ -266,7 +289,7 @@ class GuardrailPromptContractTest {
         Map<String, List<String>> owned = Map.ofEntries(
                 Map.entry("role", List.of(text("/role/description"), "Areas of expertise: ")),
                 Map.entry("instructions", List.of(text("/instructions/core"), text("/instructions/context_usage"),
-                        text("/instructions/language/rule"))),
+                        filled("/instructions/language/rule"))),
                 Map.entry("scope", List.of("- Scope: " + text("/guardrails/scope"), text("/guardrails/scope_enforcement"),
                         text("/guardrails/scope_examples/0"))),
                 Map.entry("blockedTopics", List.of(text("/guardrails/blocked_topics/0"),
@@ -291,7 +314,10 @@ class GuardrailPromptContractTest {
                         "- initech — Software Engineer (? – present)\n")),
                 Map.entry("conversationIntegrity", List.of("CONVERSATION INTEGRITY:",
                         text("/guardrails/conversation_integrity/rules/0"),
-                        text("/guardrails/conversation_integrity/rules/3"))));
+                        text("/guardrails/conversation_integrity/rules/3"))),
+                Map.entry("languagePolicy", List.of("LANGUAGE POLICY (decide this before every other rule):",
+                        filled("/guardrails/language_policy/rules/0"),
+                        filled("/guardrails/language_policy/rules/4"))));
         assertThat(owned.keySet()).isEqualTo(TOGGLE_KEYS);
 
         String all = careerPrompt(Set.of(), BEYOND_WORK_CONTEXT);
@@ -320,7 +346,7 @@ class GuardrailPromptContractTest {
     void unknownToggleKeysChangeNothing() {
         // e.g. a misspelt key or the JSON name instead of the toggle key
         Set<String> unknown = Set.of("evidence_anchoring", "candidate_representation", "conversation_integrity",
-                "career_index", "nope", "");
+                "career_index", "language_policy", "nope", "");
 
         assertThat(careerPrompt(unknown, BEYOND_WORK_CONTEXT)).isEqualTo(careerPrompt(Set.of(), BEYOND_WORK_CONTEXT));
         assertThat(assembler.systemPrompt(ContractInstructions.ALPHA, CONTEXT, null, null))
@@ -343,6 +369,11 @@ class GuardrailPromptContractTest {
 
     private String careerPrompt(Set<String> disabled, String context) {
         return assembler.systemPrompt(ContractInstructions.ALPHA_WITH_CAREER, context, disabled, null);
+    }
+
+    /** {@link #text(String)} with the Spec 061 placeholder filled in, as it reaches the prompt. */
+    private String filled(String pointer) {
+        return ChatLanguagePolicy.fill(text(pointer), text("/guardrails/language_policy/unsupported_language_response"));
     }
 
     private String text(String pointer) {

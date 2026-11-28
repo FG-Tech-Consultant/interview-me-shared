@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Pins the block order (ROLE → CANDIDATE PROFILE → CAREER INDEX → INSTRUCTIONS →
  * GUARDRAILS → ADDITIONAL RULES → CONTEXT → FINAL SCOPE CHECK → EVIDENCE ANCHORING →
- * CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY → experimental block), every Spec 045
+ * CANDIDATE REPRESENTATION → CONVERSATION INTEGRITY → LANGUAGE POLICY → experimental block), every Spec 045
  * toggle key, the Spec 054 career index (present only with public positions), the Spec 051 beyond-work rule, the fallback rules, and that retrieved
  * context is copied verbatim even when it contains template syntax ({@code { } {{x}} <x>}).
  * Also pins the sandwich reminder (last user turn only, outgoing copy only) and the
@@ -53,7 +53,7 @@ class SystemPromptGoldenTest {
     @ParameterizedTest
     @ValueSource(strings = {"role", "instructions", "scope", "blockedTopics", "personalData", "offTopic",
             "identity", "antiInjection", "contextOnly", "noMarkdown", "evidenceAnchoring", "candidateRepresentation",
-            "conversationIntegrity"})
+            "conversationIntegrity", "languagePolicy"})
     void eachToggleOff(String key) {
         assertGolden("toggle-off-" + key,
                 assembler.systemPrompt(ContractInstructions.ALPHA, CONTEXT, Set.of(key), null));
@@ -128,7 +128,7 @@ class SystemPromptGoldenTest {
                 new LlmChatMessage("user", "q1"), new LlmChatMessage("assistant", "a1"),
                 new LlmChatMessage("user", "q2"), new LlmChatMessage("assistant", "a2"),
                 new LlmChatMessage("user", "q3"));
-        String reminder = ContractInstructions.at("/guardrails/user_turn_reminder");
+        String reminder = ContractInstructions.turnReminder();
 
         List<LlmChatMessage> out = assembler.withTurnReminder(history, Set.of());
 
@@ -154,7 +154,18 @@ class SystemPromptGoldenTest {
     void reminderFollowsTheScopeToggles(String key) {
         List<LlmChatMessage> history = List.of(new LlmChatMessage("user", "q1"));
 
-        assertThat(assembler.withTurnReminder(history, Set.of(key))).isEqualTo(history);
+        // Spec 061 — the scope line goes, the language line (its own key) stays
+        assertThat(assembler.withTurnReminder(history, Set.of(key))).containsExactly(
+                new LlmChatMessage("user", "q1\n\n[" + ContractInstructions.languageReminder() + "]"));
+        assertThat(assembler.withTurnReminder(history, Set.of(key, "languagePolicy"))).isEqualTo(history);
+    }
+
+    @Test
+    void reminderLanguageLineFollowsTheLanguagePolicyToggle() {
+        List<LlmChatMessage> history = List.of(new LlmChatMessage("user", "q1"));
+
+        assertThat(assembler.withTurnReminder(history, Set.of("languagePolicy"))).containsExactly(
+                new LlmChatMessage("user", "q1\n\n[" + ContractInstructions.at("/guardrails/user_turn_reminder") + "]"));
     }
 
     @Test

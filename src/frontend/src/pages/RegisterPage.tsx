@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../constants/locales';
 import {
   Container,
   Box,
@@ -143,7 +144,7 @@ export default function RegisterPage() {
       cpf: stripCpfFormatting(cpf),
       turnstileToken: turnstileToken || undefined,
       termsAccepted,
-      locale: i18n.language,
+      locale: normalizeLocale(i18n.language),
     });
   };
 

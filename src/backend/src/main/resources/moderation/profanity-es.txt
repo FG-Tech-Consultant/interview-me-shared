@@ -1,0 +1,38 @@
+# Spec 061 — Spanish profanity for public name-like fields (whole word + Levenshtein-1, see ProfanityChecker).
+# Kept short on purpose: every entry was checked against Levenshtein-1 neighbours that are common
+# EN/PT/ES words or names. Left out for that reason: joder (coder), follar (dollar), polla (polly),
+# verga (vega), coño (como), pinche (pinch), zorra (zorro), pajero (Mitsubishi Pajero), concha (a name),
+# puton (Pluton), huevon (huevos).
+# Words shared with the pt-BR list (puta, puto, mamada...) already come from profanity-pt-BR.txt.
+boludo
+boluda
+cabron
+cabrona
+cabrones
+carajo
+chingada
+chingado
+chingar
+chupapollas
+cojones
+culero
+culera
+culiao
+gilipollas
+hijodeputa
+hijoputa
+hijueputa
+jodido
+jodida
+malparido
+malparida
+mamaguevo
+maricon
+maricona
+mierda
+ojete
+pelotudo
+pelotuda
+pendejo
+pendeja
+pendejos

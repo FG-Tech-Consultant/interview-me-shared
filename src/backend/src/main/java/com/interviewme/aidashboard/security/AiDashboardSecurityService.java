@@ -51,7 +51,7 @@ public class AiDashboardSecurityService {
         SecurityDashboardResponse.JevAb jevAb = repository.jevAb(tenantFilter, from, jevPricePerMTok);
 
         List<String> estimates = new ArrayList<>();
-        estimates.add("Injection signals are regex heuristics (EN + PT-BR) over visitor messages: a hit is a "
+        estimates.add("Injection signals are regex heuristics (EN + PT-BR + ES) over visitor messages: a hit is a "
             + "signal, not a confirmed attack; legitimate questions can match and paraphrased attacks can miss.");
         estimates.add("Test-mode turns count rag_audit rows with an explicit strategy; debug-only test turns "
             + "without a strategy are not in that number, but their disabled guardrails are.");

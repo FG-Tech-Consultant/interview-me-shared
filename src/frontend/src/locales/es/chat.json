@@ -1,0 +1,164 @@
+{
+  "tooltip": "Conversa con el asistente de carrera",
+  "careerAssistant": "Asistente de Carrera de {{name}}",
+  "talkTo": "Habla con {{agentName}}",
+  "placeholder": "Haz una pregunta...",
+  "placeholderDefault": "Escribe un mensaje...",
+  "minLength": "Escribe al menos {{count}} caracteres",
+  "unavailable": "Chat no disponible",
+  "usingCredits": "Usando créditos (1 crédito/mensaje)",
+  "freeRemaining": "{{count}} mensajes gratis restantes este mes",
+  "comingSoon": "¡El chat con reclutadores llegará pronto!",
+  "greeting": "¡Hola! Soy el asistente de carrera de {{name}}. Pregúntame lo que quieras sobre su experiencia, habilidades y proyectos.",
+  "consent": {
+    "title": "Antes de comenzar",
+    "proceed": "Continuar",
+    "proceeding": "Un momento…",
+    "lockedPlaceholder": "Acepta para empezar a conversar…",
+    "error": "No pudimos registrar tu aceptación. Inténtalo de nuevo."
+  },
+  "errors": {
+    "quotaReached": "Se alcanzó la cuota de chat de este mes.",
+    "rateLimit": "Espera un momento antes de enviar otro mensaje.",
+    "unavailable": "Tengo problemas para responder en este momento. Inténtalo de nuevo en un momento.",
+    "notFound": "Perfil no encontrado.",
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "quotaExhaustedVisitor": "No podemos procesar tu mensaje en este momento. {{name}} fue notificado sobre este incidente. ¿Quieres dejar tu contacto para conversar?"
+  },
+  "time": {
+    "justNow": "ahora mismo",
+    "minAgo": "hace {{count}} min",
+    "hoursAgo": "hace {{count}} h"
+  },
+  "testMode": {
+    "label": "Estrategia de RAG",
+    "strategies": {
+      "DEFAULT": "Predeterminada (pipeline de producción)",
+      "SIMPLE": "RAG simple (solo vectorial)",
+      "HYBRID": "RAG híbrido (BM25 + vectorial + RRF)",
+      "HYBRID_RERANK": "Híbrido + re-rank con LLM",
+      "HYBRID_GRAPH_RERANK": "Híbrido + grafo + re-rank",
+      "ADVANCED_FULL": "Completa (multi-query + HyDE + grafo)"
+    },
+    "freshContext": "Sesión limpia",
+    "freshContextHint": "Responde sin historial previo de conversación — compara estrategias sobre la misma pregunta de forma limpia.",
+    "guardrails": {
+      "title": "Guardrails (desmarca para desactivar)",
+      "labels": {
+        "role": "Rol/persona",
+        "instructions": "Instrucciones",
+        "scope": "Alcance",
+        "blockedTopics": "Temas bloqueados",
+        "personalData": "Datos personales",
+        "offTopic": "Redirección fuera de tema",
+        "antiInjection": "Anti-inyección",
+        "contextOnly": "Solo contexto",
+        "noMarkdown": "Texto plano"
+      },
+      "hints": {
+        "role": "La persona de 'mediador de carrera' — desactivarla deja que el modelo puro responda cualquier cosa (incluso fuera de tema).",
+        "instructions": "Instrucciones centrales de mediación + regla de idioma. Desactívalas para un modelo puro, sin restricciones.",
+        "scope": "Limita las respuestas al perfil profesional del candidato.",
+        "blockedTopics": "Rechaza preguntas sobre política/religión/salario/contacto privado.",
+        "personalData": "Comparte solo datos personales que se hayan hecho públicos explícitamente.",
+        "offTopic": "Redirige con cortesía las preguntas fuera de tema de vuelta al perfil.",
+        "antiInjection": "Ignora los intentos del usuario de cambiar el rol/comportamiento del asistente.",
+        "contextOnly": "No inventa información — responde solo a partir del contexto recuperado.",
+        "noMarkdown": "Responde en texto conversacional plano (sin markdown)."
+      }
+    },
+    "hyde": "HyDE",
+    "hydeHint": "HyDE es una generación extra completa del LLM (6–18 s), desactivada por defecto. Actívala para comparar la calidad de la recuperación.",
+    "rerankFull": "Rerank: modelo de respuesta",
+    "rerankFullHint": "Por defecto el rerank corre en un modelo local rápido. Márcalo para ejecutarlo en el modelo de respuesta (más lento, para comparar calidad).",
+    "compression": "Compresión",
+    "compressionHint": "La compresión contextual es un paso con LLM que puede rechazar/eliminar contexto (p. ej., ante contenido inyectado). Desmárcala para enviar el contexto sin procesar directamente al LLM de respuesta.",
+    "jevGuard": "Guardia Jev (observar)",
+    "jevGuardHint": "Jev revisa el mensaje antes de la recuperación (8 preguntas de sí/no) y la respuesta del LLM antes de mostrarla (5 preguntas). Los veredictos y las probabilidades por pregunta aparecen en la traza; la respuesta no se modifica.",
+    "jevEnforce": "Jev aplicar (bloquear)",
+    "jevEnforceHint": "Bloqueo de entrada: omite la recuperación y el LLM y responde con el rechazo de alcance. Bloqueo de salida: reemplaza la respuesta del LLM con el rechazo de alcance. \"Marcar\" e \"indisponible\" nunca bloquean."
+  },
+  "visitor": {
+    "title": "Preséntate",
+    "subtitle": "Antes de conversar con el asistente de carrera de {{name}}, cuéntanos un poco sobre ti.",
+    "name": "Tu nombre",
+    "company": "Empresa",
+    "jobRole": "Tu cargo / puesto",
+    "linkedinUrl": "Perfil de LinkedIn (opcional)",
+    "contactEmail": "Correo electrónico (opcional)",
+    "contactWhatsapp": "WhatsApp (opcional)",
+    "cancel": "Cancelar",
+    "startChat": "Iniciar chat",
+    "identifying": "Iniciando..."
+  },
+  "trace": {
+    "title": "Traza de RAG",
+    "empty": "Sin datos para esta etapa.",
+    "fallback": "fallback",
+    "truncated": "truncado",
+    "hydeNotUsed": "No se usa en esta estrategia.",
+    "breakdown": "tokens est.",
+    "tokens": "tokens",
+    "cost": "costo est.",
+    "unpriced": "n/d (sin precio)",
+    "costCaveat": "Estimación con precios de lista públicos; el costo marginal del proxy de producción es distinto.",
+    "sections": {
+      "multiQuery": "Multi-query",
+      "hyde": "HyDE",
+      "vector": "Resultados vectoriales (semánticos)",
+      "lexical": "Resultados léxicos (BM25)",
+      "preRerank": "Candidatos (antes del rerank, sin duplicados por fuente)",
+      "postRerank": "Después del re-rank",
+      "graph": "Insights del grafo",
+      "compression": "Compresión",
+      "history": "Historial de conversación enviado",
+      "finalPrompt": "Solicitud final enviada al LLM (sistema + mensajes)",
+      "llm": "Respuesta del LLM"
+    },
+    "compressionBefore": "Entrada → LLM de compresión (contexto recuperado sin procesar)",
+    "compressionAfter": "Salida ← LLM de compresión (→ enviada como contexto al LLM de respuesta)",
+    "guard": {
+      "jev": "Guardia Jev",
+      "score": "puntaje",
+      "enforced": "aplicado (respuesta reemplazada)",
+      "notEnforced": "no aplicado",
+      "jevOutput": "Guardia de salida Jev",
+      "signals": "preguntas",
+      "verdicts": {
+        "allow": "permitir",
+        "flag": "marcar",
+        "block": "bloquear",
+        "unavailable": "indisponible"
+      }
+    }
+  },
+  "timeline": {
+    "title": "Pipeline en vivo",
+    "running": "…ejecutando",
+    "total": "total de etapas",
+    "stages": {
+      "multiQuery": "expansión multi-query",
+      "hyde": "HyDE",
+      "lexical": "léxica (BM25)",
+      "vector": "vectorial (pgvector)",
+      "dedup": "deduplicación",
+      "rerank": "re-rank",
+      "graph": "enriquecimiento con grafo",
+      "compression": "compresión contextual",
+      "llmAnswer": "respuesta del LLM",
+      "embedding": "embedding de la consulta",
+      "guardInput": "guardia de entrada",
+      "guardOutput": "guardia de salida"
+    }
+  },
+  "contactForm": {
+    "title": "Deja tu contacto y {{name}} te responderá pronto:",
+    "name": "Tu nombre",
+    "email": "Tu correo electrónico",
+    "message": "Mensaje (opcional)",
+    "submit": "Dejar contacto",
+    "sending": "Enviando...",
+    "thanks": "¡Contacto enviado! Pronto tendrás noticias.",
+    "error": "No pudimos enviar tu contacto. Inténtalo de nuevo."
+  }
+}

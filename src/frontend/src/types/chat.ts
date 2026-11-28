@@ -35,6 +35,7 @@ export const GUARDRAIL_KEYS = [
   'candidateRepresentation',
   'careerIndex',
   'conversationIntegrity',
+  'languagePolicy',
 ] as const;
 export type GuardrailKey = (typeof GUARDRAIL_KEYS)[number];
 

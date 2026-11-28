@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../constants/locales';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Container,
@@ -38,6 +39,7 @@ import { byokApi, ByokProvider, MaskedByokConfig } from '../api/byokApi';
 import GrantedClientsSection from '../components/settings/GrantedClientsSection';
 import LinkedIdentitiesSection from '../components/settings/LinkedIdentitiesSection';
 import { profileApi } from '../api/profile';
+import { syncOwnerLocale } from '../api/ownerLocale';
 import { checkProfanity } from '../utils/profanityChecker';
 
 type ByokMode = 'platform' | 'own';
@@ -249,6 +251,7 @@ export const SettingsPage = () => {
 
   const handleLanguageChange = (lang: string) => {
     i18n.changeLanguage(lang);
+    syncOwnerLocale(lang);
   };
 
   const handleAiSave = () => {
@@ -452,12 +455,13 @@ export const SettingsPage = () => {
           <FormControl sx={{ minWidth: 200 }}>
             <InputLabel>{t('preferences.language')}</InputLabel>
             <Select
-              value={i18n.language}
+              value={normalizeLocale(i18n.language)}
               label={t('preferences.language')}
               onChange={(e) => handleLanguageChange(e.target.value)}
             >
               <MenuItem value="en">{tCommon('language.en')}</MenuItem>
               <MenuItem value="pt-BR">{tCommon('language.ptBR')}</MenuItem>
+              <MenuItem value="es">{tCommon('language.es')}</MenuItem>
             </Select>
           </FormControl>
         </Paper>

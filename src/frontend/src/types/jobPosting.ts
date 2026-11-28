@@ -162,7 +162,7 @@ export interface AiJobDescriptionRequest {
   // Explicit output language picked by the recruiter in the wizard.
   // Overrides backend LocaleResolverService default (which falls back to 'en'
   // when company.locale is null — Fernando 2026-05-08 fix).
-  outputLocale?: 'pt-BR' | 'en';
+  outputLocale?: 'pt-BR' | 'en' | 'es';
 }
 
 export interface AiJobDescriptionResponse {

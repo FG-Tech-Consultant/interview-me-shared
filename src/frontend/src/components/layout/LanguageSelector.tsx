@@ -9,17 +9,22 @@ import {
   Box,
 } from '@mui/material';
 import LanguageIcon from '@mui/icons-material/Language';
+import { normalizeLocale, type UiLocale } from '../../constants/locales';
+import { syncOwnerLocale } from '../../api/ownerLocale';
 
-const LANGUAGES = [
-  { code: 'en', label: 'English', short: 'EN' },
-  { code: 'pt-BR', label: 'Portugues (Brasil)', short: 'PT' },
+// Labels are endonyms (each language in its own name), kept in common.language.*.
+const LANGUAGES: { code: UiLocale; labelKey: string; short: string }[] = [
+  { code: 'en', labelKey: 'language.en', short: 'EN' },
+  { code: 'pt-BR', labelKey: 'language.ptBR', short: 'PT' },
+  { code: 'es', labelKey: 'language.es', short: 'ES' },
 ];
 
 export default function LanguageSelector() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation('common');
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
-  const currentLang = LANGUAGES.find((l) => l.code === i18n.language) || LANGUAGES[0];
+  const activeCode = normalizeLocale(i18n.language);
+  const currentLang = LANGUAGES.find((l) => l.code === activeCode) || LANGUAGES[0];
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -31,6 +36,7 @@ export default function LanguageSelector() {
 
   const handleSelect = (code: string) => {
     i18n.changeLanguage(code);
+    syncOwnerLocale(code);
     handleClose();
   };
 
@@ -58,12 +64,13 @@ export default function LanguageSelector() {
           <MenuItem
             key={lang.code}
             onClick={() => handleSelect(lang.code)}
-            selected={lang.code === i18n.language}
+            selected={lang.code === activeCode}
+            data-testid={`language-option-${lang.code}`}
           >
             <ListItemText>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2" fontWeight={lang.code === i18n.language ? 700 : 400}>
-                  {lang.label}
+                <Typography variant="body2" fontWeight={lang.code === activeCode ? 700 : 400}>
+                  {t(lang.labelKey)}
                 </Typography>
               </Box>
             </ListItemText>

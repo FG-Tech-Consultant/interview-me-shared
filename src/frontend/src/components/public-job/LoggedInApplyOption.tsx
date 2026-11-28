@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { attachUiLocale } from '../../api/uiLocale';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, Typography, CircularProgress, Alert } from '@mui/material';
@@ -38,6 +39,7 @@ const softAuthClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(softAuthClient);
 
 type AuthState = 'unknown' | 'anonymous' | 'authed-candidate' | 'authed-other';
 

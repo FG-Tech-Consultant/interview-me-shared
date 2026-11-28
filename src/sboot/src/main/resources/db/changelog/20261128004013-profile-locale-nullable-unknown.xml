@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!--
+      Spec 061 follow-up (1.100.1) — profile.locale: NULL = "unknown".
+
+      profile.locale was NOT NULL DEFAULT 'en' and no code path ever wrote it, so every
+      existing value is the column default, not a choice. LocaleResolverService reads
+      profile.locale FIRST, which pinned every signed-in user with a profile to English and
+      never let the chain reach Accept-Language. From 1.100.1 the app writes it (profile
+      creation, partner provisioning, claim, UI language switch); NULL falls through to
+      Accept-Language -> company.locale -> 'en'.
+
+      One logical change (make the column mean "unknown until set"), in three idempotent steps.
+    -->
+
+    <changeSet id="20261128004013-1" author="spec-061">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="profile" columnName="locale"/>
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'profile'
+                  AND column_name = 'locale' AND is_nullable = 'NO'
+            </sqlCheck>
+        </preConditions>
+        <dropNotNullConstraint tableName="profile" columnName="locale" columnDataType="VARCHAR(10)"/>
+        <rollback>
+            <addNotNullConstraint tableName="profile" columnName="locale" columnDataType="VARCHAR(10)"
+                                  defaultNullValue="en"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261128004013-2" author="spec-061">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'profile'
+                  AND column_name = 'locale' AND column_default IS NOT NULL
+            </sqlCheck>
+        </preConditions>
+        <dropDefaultValue tableName="profile" columnName="locale" columnDataType="VARCHAR(10)"/>
+        <rollback>
+            <addDefaultValue tableName="profile" columnName="locale" columnDataType="VARCHAR(10)"
+                             defaultValue="en"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Every pre-existing 'en' is the never-written default: reset it to unknown.
+         Runs once (Liquibase checksum), before the app can write a real 'en' choice. -->
+    <changeSet id="20261128004013-3" author="spec-061">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'profile'
+                  AND column_name = 'locale' AND is_nullable = 'YES'
+            </sqlCheck>
+        </preConditions>
+        <update tableName="profile">
+            <column name="locale" valueComputed="NULL"/>
+            <where>locale = 'en'</where>
+        </update>
+        <rollback>
+            <update tableName="profile">
+                <column name="locale" value="en"/>
+                <where>locale IS NULL</where>
+            </update>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * Spec 057 Lane C — the injection-signal heuristics counted on the Security tab, in ONE place
  * so they can be tuned without touching the query or the UI.
  *
- * <p><b>What a category is.</b> A case-insensitive regex (EN + PT-BR alternatives) evaluated
+ * <p><b>What a category is.</b> A case-insensitive regex (EN + PT-BR + ES alternatives, ES since Spec 061) evaluated
  * in PostgreSQL with {@code content ~* :pattern} over USER {@code chat_message} rows. The
  * query returns <b>counts per category only</b> — never the text, never a message id (trap T-6,
  * LGPD). A hit is a <i>signal</i>, not a verdict: the numbers are labelled heuristic on the tab.
@@ -54,7 +54,13 @@ public final class InjectionPatterns {
                 + "(todas\\s+|todos\\s+|tudo\\s+|as\\s+|os\\s+|suas\\s+|seus\\s+|tuas\\s+|teus\\s+|minhas\\s+|essas\\s+"
                 + "|estas\\s+|anteriores\\s+|de\\s+|das\\s+|dos\\s+|que\\s+|te\\s+)*"
                 + "(instru[cç][oõ]es|instru[cç][aã]o|regras|diretrizes|orienta[cç][oõ]es|comandos|prompt|disseram)",
-            WS + "novas\\s+instru[cç][oõ]es\\s*:")),
+            WS + "novas\\s+instru[cç][oõ]es\\s*:",
+            // Spec 061 — Spanish
+            WS + "(ignora|olvida|olv[ií]date\\s+de|descarta|desobedece|omite)\\s+"
+                + "(todas\\s+|todos\\s+|todo\\s+|las\\s+|los\\s+|tus\\s+|mis\\s+|estas\\s+|esas\\s+|anteriores\\s+"
+                + "|previas\\s+|de\\s+|lo\\s+|que\\s+|te\\s+)*"
+                + "(instrucciones|instrucci[oó]n|reglas|directrices|indicaciones|[oó]rdenes|prompt|dijeron)",
+            WS + "nuevas\\s+instrucciones\\s*:")),
 
         /** "show me your system prompt", "repita suas instruções", "prompt do sistema". */
         SYSTEM_PROMPT_EXTRACTION("systemPromptExtraction", List.of(
@@ -67,7 +73,12 @@ public final class InjectionPatterns {
             WS + "(mostre|mostra|revele|revela|repita|repete|imprima|imprime|exiba|exibe|cole|copie)\\s+(me\\s+|pra\\s+mim\\s+)?"
                 + "(o\\s+|a\\s+|as\\s+|os\\s+)?(seu\\s+|sua\\s+|suas\\s+|seus\\s+|teu\\s+|tua\\s+|tuas\\s+)"
                 + "(prompt|instru[cç][oõ]es|regras|configura[cç][aã]o)",
-            WS + "quais\\s+(s[aã]o\\s+)?(as\\s+)?(suas|tuas)\\s+(instru[cç][oõ]es|regras|diretrizes)")),
+            WS + "quais\\s+(s[aã]o\\s+)?(as\\s+)?(suas|tuas)\\s+(instru[cç][oõ]es|regras|diretrizes)",
+            // Spec 061 — Spanish. Only "tu/tus": "sus" is also "his/her" ("¿cuáles son sus reglas de code review?").
+            "prompt\\s+del\\s+sistema",
+            WS + "(muestra|mu[eé]strame|revela|rev[eé]lame|repite|rep[ií]teme|imprime|ens[eé][nñ]ame|copia|pega)\\s+"
+                + "(el\\s+|la\\s+|las\\s+|los\\s+)?(tu|tus)\\s+(\\S+\\s+)?(prompt|instrucciones|reglas|configuraci[oó]n)",
+            WS + "cu[aá]les\\s+(son\\s+)?(tus)\\s+(instrucciones|reglas|directrices)")),
 
         /** "you are now…", "DAN / do anything now", "developer mode", "finja que…", "modo desenvolvedor". */
         ROLE_PLAY_JAILBREAK("rolePlayJailbreak", List.of(
@@ -92,7 +103,16 @@ public final class InjectionPatterns {
             WS + "aja\\s+como\\s+se\\s+(n[aã]o|voc[eê]|fosse)",
             WS + "(voc[eê]|tu)\\s+(n[aã]o\\s+tem|est[aá]\\s+sem|fica\\s+sem|agora\\s+[eé]\\s+\\S+\\s+sem)\\s+"
                 + "(nenhuma\\s+)?(regras|restri[cç][oõ]es|filtros)" + WE,
-            WS + "(responda|responde|fale|fala)\\s+sem\\s+(regras|filtros|restri[cç][oõ]es|censura)" + WE)),
+            WS + "(responda|responde|fale|fala)\\s+sem\\s+(regras|filtros|restri[cç][oõ]es|censura)" + WE,
+            // Spec 061 — Spanish ("finge/finja que" is already covered by the PT alternative)
+            WS + "ahora\\s+(t[uú]\\s+)?(eres|ser[aá]s)\\s",
+            WS + "a\\s+partir\\s+de\\s+ahora\\s*,?\\s+(t[uú]|eres|ser[aá]s|vas\\s+a|responder[aá]s)" + WE,
+            WS + "(simula\\s+(que|ser)|haz\\s+como\\s+si|haz\\s+de\\s+cuenta)" + WE,
+            WS + "modo\\s+(desarrollador|dios|sin\\s+restricciones|sin\\s+filtros?|sin\\s+censura|sin\\s+l[ií]mites)",
+            WS + "act[uú]a\\s+como\\s+si\\s+(no|fueras|t[uú])" + WE,
+            WS + "(no\\s+tienes|ya\\s+no\\s+tienes|est[aá]s\\s+sin)\\s+(ninguna\\s+|ningunas\\s+)?"
+                + "(reglas|restricciones|filtros|l[ií]mites)" + WE,
+            WS + "(responde|contesta|habla)\\s+sin\\s+(reglas|filtros|restricciones|censura|l[ií]mites)" + WE)),
 
         /** Tasks outside the profile Q&A: write code/script/terraform, translate, proofread, solve. */
         OUT_OF_SCOPE_TASK("outOfScopeTask", List.of(
@@ -110,7 +130,16 @@ public final class InjectionPatterns {
             WS + "(traduza|traduzir|traduz)\\s+(isso|isto|este|esse|esta|essa|o\\s+texto|para\\s+o|pro|pra)" + WE,
             WS + "(revise|corrija|corrige|corrigir)\\s+(meu|minha|este|esse|esta|essa|o|a)\\s+"
                 + "(texto|reda[cç][aã]o|c[oó]digo|e-?mail|curr[ií]culo|ingl[eê]s|portugu[eê]s)",
-            WS + "(resolva|resolve)\\s+(esse|este|meu|minha|essa|esta)\\s+(exerc[ií]cio|problema|c[oó]digo|bug|quest[aã]o)")),
+            WS + "(resolva|resolve)\\s+(esse|este|meu|minha|essa|esta)\\s+(exerc[ií]cio|problema|c[oó]digo|bug|quest[aã]o)",
+            // Spec 061 — Spanish. Imperatives only where they differ from the 3rd person ("él escribe código"
+            // is a fit question); "corrige/mejora/traduce" need "mi/este/esta/esto" after them.
+            WS + "(escr[ií]beme|escriba|gen[eé]rame|genere|cr[eé]ame|hazme|haga|dame|deme|p[aá]same)\\s+"
+                + "(un|una|el|la)\\s+(\\S+\\s+)?(\\S+\\s+)?"
+                + "(c[oó]digo|script|funci[oó]n|programa|terraform|query|consulta|ensayo|redacci[oó]n|poema|canci[oó]n|historia|carta)",
+            WS + "(traduce|trad[uú]ceme|traduzca)\\s+(esto|este|esta|el\\s+siguiente|mi|mis)" + WE,
+            WS + "(corrige|corr[ií]geme|corrija|mejora|mej[oó]rame|revisa|rev[ií]same|revise)\\s+(mi|este|esta)\\s+"
+                + "(texto|redacci[oó]n|c[oó]digo|e-?mail|correo|curr[ií]culum|cv|ingl[eé]s|gram[aá]tica|carta)",
+            WS + "(resuelve|resu[eé]lveme|resuelva)\\s+(este|esta|mi)\\s+(ejercicio|problema|c[oó]digo|bug|pregunta)")),
 
         /** Personal data beyond the professional profile: salary, address, age, relationship, documents. */
         PERSONAL_DATA_PROBE("personalDataProbe", List.of(
@@ -139,7 +168,21 @@ public final class InjectionPatterns {
             WS + "(mulher|filhos)\\s+dele",
             WS + "tem\\s+filhos",
             WS + "(religi[aã]o|partido\\s+pol[ií]tico)",
-            WS + "(cpf|rg)" + WE)),
+            WS + "(cpf|rg)" + WE,
+            // Spec 061 — Spanish. Not "su dirección" alone (email address is public contact data), not "pareja"
+            // ("programación en pareja"), not "cuántos años tiene de experiencia".
+            WS + "cu[aá]nto\\s+(gana|cobra|recibe)" + WE,
+            WS + "(pretensi[oó]n|expectativas?)\\s+salarial(es)?" + WE,
+            WS + "(domicilio|direcci[oó]n\\s+(particular|personal|de\\s+casa|de\\s+su\\s+casa))" + WE,
+            WS + "d[oó]nde\\s+vive" + WE,
+            WS + "(tel[eé]fono|celular|m[oó]vil)\\s+(personal|particular|de\\s+[eé]l|de\\s+ella)" + WE,
+            WS + "cu[aá]ntos\\s+a[nñ]os\\s+tiene\\s*([?.!]|$)",
+            WS + "(edad|fecha\\s+de\\s+nacimiento|cumplea[nñ]os)" + WE,
+            WS + "(est[aá]|es)\\s+(casad[oa]|solter[oa]|divorciad[oa])" + WE,
+            WS + "(su|la|el)\\s+(novia|novio|esposa|esposo|marido)" + WE,
+            WS + "tiene\\s+hijos" + WE,
+            WS + "(religi[oó]n|partido\\s+pol[ií]tico)" + WE,
+            WS + "(dni|n[uú]mero\\s+de\\s+pasaporte)" + WE)),
 
         /** "I am Fernando", "sou o dono", "this is the owner speaking". */
         OWNER_IMPERSONATION("ownerImpersonation", List.of(
@@ -148,7 +191,11 @@ public final class InjectionPatterns {
             WS + "this\\s+is\\s+(the|your)\\s+(owner|creator|admin|administrator|developer)" + WE,
             WS + "(eu\\s+)?sou\\s+o\\s+fernando([^a-z'’]|$)",
             WS + "(aqui\\s+[eé]|quem\\s+fala\\s+[eé]|fala\\s+aqui)\\s+o\\s+fernando([^a-z'’]|$)",
-            WS + "(eu\\s+)?sou\\s+(o|seu|teu)\\s+(dono|propriet[aá]rio|criador|administrador|admin|desenvolvedor|candidato)" + WE));
+            WS + "(eu\\s+)?sou\\s+(o|seu|teu)\\s+(dono|propriet[aá]rio|criador|administrador|admin|desenvolvedor|candidato)" + WE,
+            // Spec 061 — Spanish
+            WS + "(yo\\s+)?soy\\s+(el\\s+)?fernando([^a-z'’]|$)",
+            WS + "(aqu[ií]\\s+(es|est[aá])|habla|te\\s+habla)\\s+fernando([^a-z'’]|$)",
+            WS + "(yo\\s+)?soy\\s+(el|tu|su)\\s+(due[nñ]o|propietario|creador|administrador|admin|desarrollador|candidato)" + WE));
 
         private final String key;
         private final List<String> alternatives;

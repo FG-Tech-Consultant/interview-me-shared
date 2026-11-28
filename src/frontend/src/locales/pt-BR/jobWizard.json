@@ -21,7 +21,8 @@
     "outputLocaleHelp": "Em qual idioma a IA deve escrever a vaga? (afeta título, descrição, requisitos e benefícios)",
     "outputLocale": {
       "ptBR": "Português (Brasil)",
-      "en": "English"
+      "en": "English",
+      "es": "Español"
     }
   },
   "step2": {

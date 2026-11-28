@@ -50,14 +50,39 @@ public class EmailNotificationService {
         String visitorsUrl = notificationProperties.getBaseUrl() + "/visitors";
         String firstName = profile.getFullName().split(" ")[0];
 
-        boolean isPtBr = "pt-BR".equalsIgnoreCase(locale) || "pt".equalsIgnoreCase(locale);
+        // Spec 061 follow-up — this e-mail goes to the OWNER: their profile locale decides; the
+        // visitor's locale is only a last-resort hint while the owner's preference is unknown.
+        String lang = emailLanguage(profile.getLocale() != null ? profile.getLocale() : locale);
 
-        String subject = isPtBr
-                ? "Alguem entrevistou seu perfil no Interview Me!"
-                : "Someone interviewed your profile on Interview Me!";
+        String subject = switch (lang) {
+            case "pt-BR" -> "Alguem entrevistou seu perfil no Interview Me!";
+            case "es" -> "Alguien entrevisto tu perfil en Interview Me!";
+            default -> "Someone interviewed your profile on Interview Me!";
+        };
 
         String body;
-        if (isPtBr) {
+        if ("es".equals(lang)) {
+            body = """
+                    Hola %s,
+
+                    Tuviste un visitante en tu perfil de Interview Me!
+
+                    Visitante: %s
+                    Empresa: %s
+                    Cargo: %s
+
+                    Hizo preguntas sobre tu experiencia a traves del chat de tu perfil publico.
+
+                    Ver tus visitantes: %s
+
+                    --
+                    Interview Me - Live Resume & Career Copilot
+                    """.formatted(firstName,
+                    visitorName != null ? visitorName : "Anonimo",
+                    visitorCompany != null ? visitorCompany : "No informado",
+                    visitorJobRole != null ? visitorJobRole : "No informado",
+                    visitorsUrl);
+        } else if ("pt-BR".equals(lang)) {
             body = """
                     Oi %s,
 
@@ -122,13 +147,41 @@ public class EmailNotificationService {
         }
 
         String baseUrl = notificationProperties.getBaseUrl();
-        boolean isPtBr = "pt-BR".equalsIgnoreCase(locale) || "pt".equalsIgnoreCase(locale);
+        String lang = emailLanguage(locale);
 
-        String subject = isPtBr
-                ? "Bem-vindo ao Interview Me!"
-                : "Welcome to Interview Me!";
+        String subject = switch (lang) {
+            case "pt-BR" -> "Bem-vindo ao Interview Me!";
+            case "es" -> "Bienvenido a Interview Me!";
+            default -> "Welcome to Interview Me!";
+        };
 
-        String body = isPtBr
+        String body = "es".equals(lang)
+                ? """
+                Hola %s,
+
+                Bienvenido a Interview Me! Nos alegra tenerte aqui.
+
+                Proximos pasos para configurar tu perfil:
+
+                1. Completa tu perfil: Agrega tu nombre, titulo profesional, resumen y experiencias.
+                   Tambien puedes importar datos de LinkedIn para agilizar el proceso.
+
+                2. Tu perfil publico: Despues de completar tu perfil, tendras una pagina publica
+                   donde reclutadores y empresas pueden conocer tu experiencia.
+                   Tu URL sera: %s/p/tu-slug
+
+                3. Asistente de Carrera con IA: Tu perfil publico tendra un chat con IA integrado.
+                   Los reclutadores pueden hacer preguntas sobre tu experiencia, habilidades y proyectos,
+                   y el asistente responde con base en tu perfil.
+
+                Accede a tu cuenta: %s/dashboard
+
+                Si tienes alguna duda, estamos aqui para ayudarte!
+
+                --
+                Interview Me - Live Resume & Career Copilot
+                """.formatted(tenantName, baseUrl, baseUrl)
+                : "pt-BR".equals(lang)
                 ? """
                 Oi %s,
 
@@ -191,6 +244,15 @@ public class EmailNotificationService {
         } catch (Exception e) {
             log.error("Failed to send welcome email to={}: {}", recipientEmail, e.getMessage());
         }
+    }
+
+    /**
+     * Spec 061 — which template a locale picks: {@code pt-BR}, {@code es} or {@code en} (fallback,
+     * also for unsupported locales). Bodies are ASCII-only on purpose (same as the pt-BR ones).
+     */
+    static String emailLanguage(String locale) {
+        String normalized = LocaleResolverService.normalize(locale);
+        return normalized == null ? "en" : normalized;
     }
 
     public void sendTestEmail(String to) {
