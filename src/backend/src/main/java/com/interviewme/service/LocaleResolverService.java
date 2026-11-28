@@ -12,7 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Resolution order (first non-blank wins):
  * <ol>
- *   <li>{@code profile.locale} of the authenticated user (their i18n preference)</li>
+ *   <li>{@code profile.locale} of {@code userId} (their stored preference; {@code null} = unknown,
+ *       Spec 061 follow-up). Pass the OWNER's userId only for owner-facing output (emails to the
+ *       owner, AI text the owner generates); visitor-facing paths pass the visitor's own userId
+ *       or {@code null}, so the visitor's {@code Accept-Language} decides what they see.</li>
  *   <li>{@code Accept-Language} request header (the visitor's browser/UI language —
  *       critical for anonymous public-job visitors who never set a profile locale)</li>
  *   <li>{@code company.locale} of the user's tenant (when no profile / no header,
@@ -37,6 +40,12 @@ public class LocaleResolverService {
 
     /** Hard fallback when neither user, header, nor tenant declares a locale. */
     public static final String DEFAULT_LOCALE = "en";
+
+    /**
+     * Spec 061 — the locales the platform speaks (UI, emails, AI output). Same set as the
+     * frontend i18n config. Anything else is normalized to {@code null} by {@link #normalize}.
+     */
+    public static final java.util.List<String> SUPPORTED_LOCALES = java.util.List.of("en", "pt-BR", "es");
 
     private final ProfileRepository profileRepository;
     private final CompanyRepository companyRepository;
@@ -86,14 +95,15 @@ public class LocaleResolverService {
      * Parse the leftmost (highest-q) tag from an {@code Accept-Language}
      * header and normalize it to one of our supported locales.
      *
-     * <p>Supported set is the same as the frontend i18n config: {@code en} +
-     * {@code pt-BR}. Other tags fall through to {@code null} so the resolver
-     * can move on to {@code company.locale} or the hard fallback.
+     * <p>Supported set is the same as the frontend i18n config: {@code en},
+     * {@code pt-BR} and {@code es} (Spec 061). Other tags fall through to
+     * {@code null} so the resolver can move on to {@code company.locale} or
+     * the hard fallback.
      *
-     * @return {@code "pt-BR"} or {@code "en"} or {@code null} when the header
-     *         is blank/unparseable/unsupported
+     * @return {@code "pt-BR"}, {@code "en"}, {@code "es"} or {@code null} when
+     *         the header is blank/unparseable/unsupported
      */
-    static String parseAcceptLanguage(String header) {
+    public static String parseAcceptLanguage(String header) {
         if (header == null || header.isBlank()) return null;
         // Take leftmost tag — browsers send the user's preferred language
         // first; q-weights are an optimization that rarely changes the head.
@@ -102,9 +112,20 @@ public class LocaleResolverService {
         // Strip ;q=... if present.
         int semi = first.indexOf(';');
         if (semi >= 0) first = first.substring(0, semi).trim();
-        String lower = first.toLowerCase();
+        return normalize(first);
+    }
+
+    /**
+     * Spec 061 — map a BCP-47-ish tag to one of {@link #SUPPORTED_LOCALES}:
+     * {@code pt*} → {@code pt-BR}, {@code en*} → {@code en}, {@code es*} → {@code es}
+     * ({@code es-ES}, {@code es-419}, {@code es_MX}…). Returns {@code null} for anything else.
+     */
+    public static String normalize(String tag) {
+        if (tag == null || tag.isBlank()) return null;
+        String lower = tag.trim().toLowerCase(java.util.Locale.ROOT);
         if (lower.startsWith("pt")) return "pt-BR";
         if (lower.startsWith("en")) return "en";
+        if (lower.startsWith("es")) return "es";
         return null;
     }
 
@@ -115,8 +136,9 @@ public class LocaleResolverService {
      */
     public static String humanLanguageName(String locale) {
         if (locale == null) return "English";
-        String l = locale.toLowerCase();
+        String l = locale.toLowerCase(java.util.Locale.ROOT);
         if (l.startsWith("pt")) return "Portuguese (Brazil)";
+        if (l.startsWith("es")) return "Spanish";
         return "English";
     }
 }

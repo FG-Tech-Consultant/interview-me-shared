@@ -1,0 +1,107 @@
+{
+  "list": {
+    "title": "Responsables de contratación",
+    "subtitle": "Gestiona perfiles públicos de las personas que lideran tus contrataciones. Vincúlalos a tus vacantes para humanizar la experiencia de postulación.",
+    "addCta": "Agregar responsable de contratación",
+    "empty": "Aún no hay responsables de contratación — agrega el primero para humanizar tus vacantes.",
+    "columns": {
+      "name": "Nombre",
+      "role": "Cargo",
+      "acceptsDm": "Acepta mensajes directos",
+      "actions": "Acciones"
+    },
+    "actions": {
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "viewPublic": "Ver perfil público"
+    }
+  },
+  "form": {
+    "title": {
+      "create": "Agregar responsable de contratación",
+      "edit": "Editar responsable de contratación"
+    },
+    "fields": {
+      "name": "Nombre",
+      "namePlaceholder": "María García",
+      "slug": "Slug de la URL",
+      "slugHelper": "Se genera automáticamente a partir del nombre. Letras minúsculas, números y guiones.",
+      "photoUrl": "URL de la foto (solo https)",
+      "photoUrlHelper": "Pega una URL pública https://. Las fotos de perfil de LinkedIn funcionan bien.",
+      "bioMd": "Biografía (Markdown)",
+      "bioMdHelper": "Uno o dos párrafos cortos. Se permite formato Markdown (enlaces, negrita, listas). Se rechazan HTML y enlaces javascript:.",
+      "role": "Cargo",
+      "rolePlaceholder": "Engineering Manager — Plataforma",
+      "yearsInCompany": "Años en la empresa",
+      "techStack": "Enfoque técnico",
+      "techStackHelper": "Etiquetas que se muestran como chips en el perfil público. Hasta 20.",
+      "links": {
+        "section": "Enlaces públicos",
+        "linkedin": "URL de LinkedIn",
+        "github": "URL de GitHub",
+        "twitter": "URL de Twitter",
+        "mastodon": "URL de Mastodon",
+        "website": "URL del sitio web"
+      },
+      "acceptsDirectMessages": "Aceptar mensajes directos",
+      "acceptsDirectMessagesHelper": "Permite que los candidatos con alto puntaje de encaje te envíen mensajes directos. Desactivado por defecto — la mensajería llega en la Wave 33."
+    },
+    "validation": {
+      "slugUnique": "Este slug ya lo usa otro responsable de contratación. Prueba con otro.",
+      "bioHtml": "No se permiten etiquetas HTML en la biografía. Usa formato Markdown.",
+      "urlHttps": "Las URL deben comenzar con https://"
+    },
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "saved": "Responsable de contratación guardado.",
+    "deleteConfirm": "¿Eliminar este responsable de contratación? Las vacantes vinculadas seguirán funcionando — solo desaparecerá su tarjeta.",
+    "deleted": "Responsable de contratación eliminado."
+  },
+  "card": {
+    "heading": "Responsable de contratación",
+    "readMore": "Ver perfil"
+  },
+  "jobForm": {
+    "fieldLabel": "Responsable de contratación",
+    "fieldHelper": "Opcional. Elige un perfil para mostrar en la página pública de la vacante.",
+    "noneOption": "Sin responsable de contratación",
+    "addNew": "+ Agregar responsable de contratación",
+    "addTyped": "+ Agregar: \"{{name}}\"",
+    "emptyHint": "Aún no hay responsables de contratación.",
+    "emptyAddNow": "+ Agregar ahora"
+  },
+  "quickAdd": {
+    "dialogTitle": "Agregar un responsable de contratación",
+    "fieldName": "Nombre",
+    "fieldNameHelper": "Obligatorio. Se muestra en la página pública de la vacante.",
+    "fieldRole": "Cargo",
+    "fieldRoleHelper": "Opcional.",
+    "fieldRolePlaceholder": "Engineering Manager",
+    "fieldEmail": "Correo de contacto",
+    "fieldEmailHelper": "Opcional. Se usa para contacto interno.",
+    "save": "Agregar",
+    "saving": "Agregando...",
+    "cancel": "Cancelar",
+    "saved": "Responsable de contratación agregado.",
+    "errorGeneric": "No se pudo agregar el responsable de contratación. Inténtalo de nuevo.",
+    "validation": {
+      "nameRequired": "El nombre es obligatorio."
+    }
+  },
+  "publicPage": {
+    "openJobs": "Actualmente contratando para",
+    "openJobsEmpty": "Este responsable de contratación no tiene vacantes abiertas en este momento.",
+    "yearsAtCompany": "{{count}} años en la empresa",
+    "yearsAtCompany_one": "{{count}} año en la empresa",
+    "directMessage": {
+      "cta": "Conversar con {{name}}",
+      "modalTitle": "Mensajes directos — próximamente",
+      "modalBody": "Los mensajes directos llegan en la Wave 33. Avisaremos a {{name}} cuando estén disponibles.",
+      "close": "Cerrar"
+    },
+    "notFound": {
+      "title": "Responsable de contratación no encontrado",
+      "body": "Este perfil de responsable de contratación no existe o fue eliminado."
+    }
+  }
+}

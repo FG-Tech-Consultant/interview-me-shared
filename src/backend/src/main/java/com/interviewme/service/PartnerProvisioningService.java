@@ -110,7 +110,9 @@ public class PartnerProvisioningService {
             CreateProfileRequest profileReq = new CreateProfileRequest(
                 req.fullName(), req.headline(), req.summary(), req.location(),
                 req.languages(), req.professionalLinks(), null, "private");
-            profileService.createProfile(user.getId(), profileReq);
+            // Spec 061 follow-up — the partner's locale hint is the professional's first known
+            // language (normalized; unsupported -> null). The claim overrides it with the UI language.
+            profileService.createProfile(user.getId(), profileReq, req.locale());
             Profile profile = profileRepository.findByUserIdAndDeletedAtIsNull(user.getId())
                 .orElseThrow(() -> new EntityNotFoundException("profile not created"));
 

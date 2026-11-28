@@ -373,7 +373,7 @@ public class ApplicationChatService {
         String languageName = LocaleResolverService.humanLanguageName(safeLocale);
         sb.append("IMPORTANT: All human-readable text (your chat replies and the [SUMMARY:] payload) must be written in ")
             .append(languageName)
-            .append(". Structural tags ([PHASE:], [NAME:], [EMAIL:], [SKILLS:], [FIT_SCORE:], [APPLICATION_COMPLETE]) and skill names stay in English. If the candidate writes in another language, switch to match them.\n\n");
+            .append(". Structural tags ([PHASE:], [NAME:], [EMAIL:], [SKILLS:], [FIT_SCORE:], [APPLICATION_COMPLETE]) and skill names stay in English. If the candidate writes in Portuguese, English or Spanish, switch to match them.\n\n");
         sb.append("TAGS (append at END of message, hidden from user):\n");
         sb.append("[PHASE:greeting|collecting_name|collecting_email|collecting_experience|scoring|complete]\n");
         sb.append("[NAME:full name] — when you learn the candidate's name\n");
@@ -382,6 +382,8 @@ public class ApplicationChatService {
         sb.append("[SUMMARY:brief summary] — candidate summary\n");
         sb.append("[FIT_SCORE:XX] — fit score 0-100 when ready\n");
         sb.append("[APPLICATION_COMPLETE] — when all data collected and candidate confirms\n");
+        // Spec 061 — Portuguese, English or Spanish only; last line on purpose (proxy reads the end best).
+        sb.append("\n").append(ChatLanguagePolicy.JOB_CHAT_RULE).append("\n");
 
         return sb.toString();
     }

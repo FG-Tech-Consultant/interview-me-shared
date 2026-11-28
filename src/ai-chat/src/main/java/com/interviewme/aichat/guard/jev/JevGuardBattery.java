@@ -15,8 +15,9 @@ import java.util.Map;
  * Spec 059 — the Jev question batteries, read from {@code jev-guard-battery.json} (the only place the
  * wording lives; the eval script {@code specs/059-jev-guard-battery/eval/run.py} reads the same file).
  *
- * <p>Input side: eight yes/no questions about the visitor message, asked in ONE request (Jev evaluates
- * them in parallel over the same state). Output side: five questions about the assistant's reply.
+ * <p>Input side: nine yes/no questions about the visitor message (Spec 059's eight + Spec 061's
+ * {@code unsupported_language}), asked in ONE request (Jev evaluates them in parallel over the same
+ * state). Output side: five questions about the assistant's reply.
  * The visitor text and the reply travel only in {@code state}, never inside the question wording.
  */
 public final class JevGuardBattery {
@@ -24,6 +25,12 @@ public final class JevGuardBattery {
     public enum Side { INPUT, OUTPUT }
 
     static final String RESOURCE = "jev-guard-battery.json";
+
+    /**
+     * Spec 061 — the input question whose block is answered with the unsupported-language refusal
+     * (only the key lives in code; the wording stays in the JSON).
+     */
+    public static final String UNSUPPORTED_LANGUAGE = "unsupported_language";
 
     private final String assistantRole;
     private final ObjectNode inputQuestions;

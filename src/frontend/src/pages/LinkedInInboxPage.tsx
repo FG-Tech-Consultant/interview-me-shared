@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { intlLocale } from '../constants/locales';
 import {
   Box,
   Typography,
@@ -38,6 +40,7 @@ import type { DraftResponse, DraftCategory, DraftStatus } from '../types/linkedi
 import { TONE_OPTIONS, CATEGORY_COLORS, STATUS_COLORS } from '../types/linkedinDraft';
 
 export function LinkedInInboxPage() {
+  const { t, i18n } = useTranslation('linkedin');
   const [message, setMessage] = useState('');
   const [tone, setTone] = useState('professional');
   const [page, setPage] = useState(0);
@@ -57,7 +60,7 @@ export function LinkedInInboxPage() {
         onSuccess: (draft) => {
           setSelectedDraft(draft);
           setMessage('');
-          setSnackbar('Draft generated successfully');
+          setSnackbar(t('inbox.snackbar.generated'));
         },
       }
     );
@@ -65,14 +68,14 @@ export function LinkedInInboxPage() {
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
-    setSnackbar('Copied to clipboard');
+    setSnackbar(t('inbox.snackbar.copied'));
   };
 
   const handleDelete = (id: number) => {
     deleteDraft.mutate(id, {
       onSuccess: () => {
         if (selectedDraft?.id === id) setSelectedDraft(null);
-        setSnackbar('Draft deleted');
+        setSnackbar(t('inbox.snackbar.deleted'));
       },
     });
   };
@@ -83,7 +86,7 @@ export function LinkedInInboxPage() {
       {
         onSuccess: (updated) => {
           if (selectedDraft?.id === id) setSelectedDraft(updated);
-          setSnackbar(`Draft marked as ${status.toLowerCase()}`);
+          setSnackbar(t(status === 'SENT' ? 'inbox.snackbar.markedSent' : 'inbox.snackbar.markedArchived'));
         },
       }
     );
@@ -91,18 +94,18 @@ export function LinkedInInboxPage() {
 
   const getCategoryChip = (category: DraftCategory) => (
     <Chip
-      label={category}
+      label={t(`inbox.categories.${category}`, { defaultValue: category })}
       size="small"
       sx={{ bgcolor: CATEGORY_COLORS[category], color: '#fff', fontWeight: 600 }}
     />
   );
 
   const getStatusChip = (status: DraftStatus) => (
-    <Chip label={status} size="small" color={STATUS_COLORS[status]} variant="outlined" />
+    <Chip label={t(`inbox.statuses.${status}`, { defaultValue: status })} size="small" color={STATUS_COLORS[status]} variant="outlined" />
   );
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(intlLocale(i18n.language), {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -113,22 +116,22 @@ export function LinkedInInboxPage() {
   return (
     <Box sx={{ p: 3, maxWidth: 1200, mx: 'auto' }}>
       <Typography variant="h4" gutterBottom>
-        LinkedIn Inbox Assistant
+        {t('inbox.title')}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Paste a LinkedIn message to get a categorized draft reply. Free tier: 10 drafts/month.
+        {t('inbox.subtitle')}
       </Typography>
 
       {/* Compose Section */}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Typography variant="h6" gutterBottom>
-          Generate Reply
+          {t('inbox.generateTitle')}
         </Typography>
         <TextField
           fullWidth
           multiline
           rows={5}
-          placeholder="Paste a LinkedIn message here..."
+          placeholder={t('inbox.messagePlaceholder')}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           sx={{ mb: 2 }}
@@ -136,11 +139,11 @@ export function LinkedInInboxPage() {
         />
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
           <FormControl size="small" sx={{ minWidth: 160 }}>
-            <InputLabel>Tone</InputLabel>
-            <Select value={tone} label="Tone" onChange={(e) => setTone(e.target.value)}>
+            <InputLabel>{t('inbox.tone')}</InputLabel>
+            <Select value={tone} label={t('inbox.tone')} onChange={(e) => setTone(e.target.value)}>
               {TONE_OPTIONS.map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`inbox.tones.${opt.value}`, { defaultValue: opt.label })}
                 </MenuItem>
               ))}
             </Select>
@@ -151,12 +154,12 @@ export function LinkedInInboxPage() {
             disabled={!message.trim() || createDraft.isPending}
             startIcon={createDraft.isPending ? <CircularProgress size={16} /> : undefined}
           >
-            {createDraft.isPending ? 'Generating...' : 'Generate Reply'}
+            {createDraft.isPending ? t('inbox.generating') : t('inbox.generate')}
           </Button>
         </Box>
         {createDraft.isError && (
           <Alert severity="error" sx={{ mt: 2 }}>
-            {(createDraft.error as any)?.response?.data?.message || 'Failed to generate draft. Please try again.'}
+            {(createDraft.error as any)?.response?.data?.message || t('inbox.generateError')}
           </Alert>
         )}
       </Paper>
@@ -166,17 +169,17 @@ export function LinkedInInboxPage() {
         <Paper sx={{ p: 3, mb: 3 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-              <Typography variant="h6">Generated Draft</Typography>
+              <Typography variant="h6">{t('inbox.generatedDraft')}</Typography>
               {getCategoryChip(selectedDraft.category)}
               {getStatusChip(selectedDraft.status)}
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Copy reply">
+              <Tooltip title={t('inbox.copyReply')}>
                 <IconButton onClick={() => handleCopy(selectedDraft.suggestedReply)} color="primary">
                   <ContentCopyIcon />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Mark as sent">
+              <Tooltip title={t('inbox.markSent')}>
                 <IconButton
                   onClick={() => handleStatusUpdate(selectedDraft.id, 'SENT')}
                   color="success"
@@ -185,7 +188,7 @@ export function LinkedInInboxPage() {
                   <SendIcon />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Archive">
+              <Tooltip title={t('inbox.archive')}>
                 <IconButton
                   onClick={() => handleStatusUpdate(selectedDraft.id, 'ARCHIVED')}
                   color="info"
@@ -197,14 +200,14 @@ export function LinkedInInboxPage() {
             </Box>
           </Box>
           <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Original Message:
+            {t('inbox.originalMessage')}
           </Typography>
           <Typography variant="body2" sx={{ mb: 2, whiteSpace: 'pre-wrap', bgcolor: 'grey.50', p: 1.5, borderRadius: 1 }}>
             {selectedDraft.originalMessage}
           </Typography>
           <Divider sx={{ my: 2 }} />
           <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Suggested Reply ({selectedDraft.tone}):
+            {t('inbox.suggestedReply', { tone: t(`inbox.tones.${selectedDraft.tone}`, { defaultValue: selectedDraft.tone }) })}
           </Typography>
           <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', bgcolor: 'primary.50', p: 1.5, borderRadius: 1, border: '1px solid', borderColor: 'primary.200' }}>
             {selectedDraft.suggestedReply}
@@ -215,7 +218,7 @@ export function LinkedInInboxPage() {
       {/* Draft History */}
       <Paper sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
-          Draft History
+          {t('inbox.historyTitle')}
         </Typography>
         {loadingDrafts ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
@@ -227,11 +230,11 @@ export function LinkedInInboxPage() {
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell>Date</TableCell>
-                    <TableCell>Category</TableCell>
-                    <TableCell>Message Preview</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell align="right">Actions</TableCell>
+                    <TableCell>{t('inbox.columns.date')}</TableCell>
+                    <TableCell>{t('inbox.columns.category')}</TableCell>
+                    <TableCell>{t('inbox.columns.preview')}</TableCell>
+                    <TableCell>{t('inbox.columns.status')}</TableCell>
+                    <TableCell align="right">{t('inbox.columns.actions')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -252,7 +255,7 @@ export function LinkedInInboxPage() {
                       </TableCell>
                       <TableCell>{getStatusChip(draft.status)}</TableCell>
                       <TableCell align="right">
-                        <Tooltip title="Copy reply">
+                        <Tooltip title={t('inbox.copyReply')}>
                           <IconButton
                             size="small"
                             onClick={(e) => {
@@ -263,7 +266,7 @@ export function LinkedInInboxPage() {
                             <ContentCopyIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Delete">
+                        <Tooltip title={t('inbox.delete')}>
                           <IconButton
                             size="small"
                             onClick={(e) => {
@@ -292,7 +295,7 @@ export function LinkedInInboxPage() {
           </>
         ) : (
           <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
-            No drafts yet. Paste a LinkedIn message above to get started.
+            {t('inbox.empty')}
           </Typography>
         )}
       </Paper>

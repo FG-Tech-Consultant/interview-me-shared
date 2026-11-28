@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../../constants/locales';
 import { ChatPanel } from './ChatPanel';
 import { VisitorIdentificationDialog, type VisitorFormData } from './VisitorIdentificationDialog';
 import { useChat } from '../../hooks/useChat';
@@ -111,7 +112,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
     setIdentifyLoading(true);
     setIdentifyError(null);
     try {
-      const response = await visitorApi.identify(slug, { ...data, locale: i18n.language });
+      const response = await visitorApi.identify(slug, { ...data, locale: normalizeLocale(i18n.language) });
       setVisitorToken(response.visitorToken);
       try {
         sessionStorage.setItem(VISITOR_TOKEN_KEY(slug), response.visitorToken);

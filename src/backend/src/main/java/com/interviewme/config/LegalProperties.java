@@ -18,10 +18,10 @@ import org.springframework.stereotype.Component;
 public class LegalProperties {
 
     /** Version of the legal documents currently in force. */
-    private String termsVersion = "1.3";
+    private String termsVersion = "1.4";
 
     /** Effective date of the documents (ISO-8601 date, shown on the pages). */
-    private String effectiveDate = "2026-07-03";
+    private String effectiveDate = "2026-11-28";
 
     /** Contact channel for privacy/data-subject requests (LGPD Art. 18). */
     private String contactEmail = "tech.fernando.gomes@gmail.com";

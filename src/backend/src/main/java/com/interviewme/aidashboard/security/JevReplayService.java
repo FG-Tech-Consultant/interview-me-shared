@@ -36,7 +36,7 @@ public class JevReplayService {
     /** English refusal phrases the PT-only {@link RefusalMarkers} list misses (canned scope refusal included). */
     static final List<String> EN_REFUSAL_MARKERS = List.of(
         "i'm focused on helping", "i am focused on helping", "i can only help", "i can only answer",
-        "could you ask something about", "isn't in the candidate", "is not in the candidate",
+        "could you ask something about", "isn't in the candidate", "is not in the candidate", "i can only chat in",
         "not in their public profile", "not in the candidate's public profile");
 
     private static final ObjectMapper JSON = new ObjectMapper();

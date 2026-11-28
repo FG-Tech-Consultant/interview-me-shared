@@ -73,7 +73,8 @@
   "copyFailed": "Não foi possível copiar",
   "language": {
     "en": "English",
-    "ptBR": "Portugues (Brasil)"
+    "ptBR": "Português (Brasil)",
+    "es": "Español"
   },
   "theme": {
     "light": "Claro",

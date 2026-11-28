@@ -110,8 +110,8 @@ interviewme:
   # consent_record row (server-side source of truth; client never sends it).
   # Bump the version together with new legal text in the frontend i18n bundle.
   legal:
-    terms-version: ${INTERVIEWME_LEGAL_TERMS_VERSION:1.3}
-    effective-date: ${INTERVIEWME_LEGAL_EFFECTIVE_DATE:2026-07-03}
+    terms-version: ${INTERVIEWME_LEGAL_TERMS_VERSION:1.4}
+    effective-date: ${INTERVIEWME_LEGAL_EFFECTIVE_DATE:2026-11-28}
     contact-email: ${INTERVIEWME_LEGAL_CONTACT_EMAIL:tech.fernando.gomes@gmail.com}
     controller-name: ${INTERVIEWME_LEGAL_CONTROLLER_NAME:FHSG Software & Entertainment}
     controller-cnpj: ${INTERVIEWME_LEGAL_CONTROLLER_CNPJ:24.630.201/0001-30}

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { attachUiLocale, uiLocaleHeader } from './uiLocale';
 import apiClient from './client';
 import type { ChatResponse, ChatAnalyticsResponse, StageEvent } from '../types/chat';
 
@@ -9,6 +10,7 @@ const publicChatClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+attachUiLocale(publicChatClient);
 
 /**
  * Spec 055 Phase 0 — test-mode fields are honoured only for the profile owner, proved by the
@@ -136,6 +138,7 @@ export const chatApi = {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        ...uiLocaleHeader(),
         ...operatorAuthHeader(),
       },
       body: JSON.stringify({

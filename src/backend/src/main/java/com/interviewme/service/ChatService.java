@@ -9,6 +9,7 @@ import com.interviewme.aichat.client.LlmResponse;
 import com.interviewme.aichat.client.LlmSource;
 import com.interviewme.aichat.config.AiProperties;
 import com.interviewme.aichat.exception.LlmUnavailableException;
+import com.interviewme.aichat.guard.jev.JevGuardBattery;
 import com.interviewme.aichat.guard.jev.JevGuardClient;
 import com.interviewme.aichat.guard.jev.JevVerdict;
 import com.interviewme.aidashboard.security.InjectionPatterns;
@@ -224,7 +225,7 @@ public class ChatService {
                 : RagOptions.defaults();
         // Spec 057/059 — Jev input guard, test mode only (same gate as disabledGuardrails).
         // Runs BEFORE retrieval: layer 1 = deterministic injection regexes (free, local), layer 2 =
-        // one Jev request with the input battery (8 yes/no questions, ~200 ms). The decision table is
+        // one Jev request with the input battery (9 yes/no questions, ~200 ms). The decision table is
         // JevGuardPolicy. Observe = verdict recorded, answer untouched; enforce + block = canned scope
         // refusal without retrieval or LLM. "unavailable" never blocks.
         boolean jevActive = testMode && request.jevGuard();
@@ -244,7 +245,11 @@ public class ChatService {
                 ragTrace.addWarning(enforced ? "guardBlocked:jev" : "guardFlagged:jev");
             }
             if (enforced) {
-                return answerGuardBlocked(tenantId, profile, session, request, ragStrategy, ragTrace, procStartNanos);
+                // Spec 061 — a block on unsupported_language answers with the language refusal.
+                String refusal = jev.blockedBy(JevGuardBattery.UNSUPPORTED_LANGUAGE)
+                        ? unsupportedLanguageResponse() : offTopicResponse();
+                return answerGuardBlocked(tenantId, profile, session, request, ragStrategy, ragTrace, procStartNanos,
+                        refusal);
             }
         }
         long ragStartNanos = System.nanoTime();
@@ -307,11 +312,11 @@ public class ChatService {
         // position is AFTER the visitor's question: append a platform policy
         // reminder to the LAST user message of the OUTGOING copy only (nothing
         // stored changes). Same Spec 045 gating as the blocks it reinforces.
-        boolean scopeReinforced = ragInstructions != null
-                && !disabledGuardrails.contains("scope") && !disabledGuardrails.contains("offTopic");
-        if (scopeReinforced && !history.isEmpty()) {
-            String reminder = ragInstructions.at("/guardrails/user_turn_reminder").asText();
-            if (reminder != null && !reminder.isBlank()) {
+        // Spec 061 — the language policy reminder rides in the same bracket, after the scope
+        // one (its own test-mode key, languagePolicy).
+        String reminder = userTurnReminder(disabledGuardrails);
+        if (!history.isEmpty()) {
+            if (!reminder.isBlank()) {
                 int lastUser = -1;
                 for (int i = history.size() - 1; i >= 0; i--) {
                     if ("user".equals(history.get(i).role())) { lastUser = i; break; }
@@ -452,6 +457,41 @@ public class ChatService {
     }
 
     /**
+     * Sandwich reminder appended to the last user message: the scope reminder (keys scope +
+     * offTopic) followed by the Spec 061 language reminder (key languagePolicy). Empty when both
+     * are off or the JSON did not load.
+     */
+    String userTurnReminder(Set<String> disabledGuardrails) {
+        if (ragInstructions == null) return "";
+        Set<String> off = disabledGuardrails == null ? Set.of() : disabledGuardrails;
+        List<String> parts = new ArrayList<>();
+        if (!off.contains("scope") && !off.contains("offTopic")) {
+            String scope = ragInstructions.at("/guardrails/user_turn_reminder").asText();
+            if (scope != null && !scope.isBlank()) parts.add(scope);
+        }
+        if (!off.contains("languagePolicy")) {
+            String lang = ragInstructions.at("/guardrails/language_policy/user_turn_reminder").asText();
+            if (lang != null && !lang.isBlank()) {
+                parts.add(ChatLanguagePolicy.fill(lang, unsupportedLanguageResponse()));
+            }
+        }
+        return String.join(" ", parts);
+    }
+
+    /**
+     * Spec 061 — the fixed refusal for a message in a language other than Portuguese, English or
+     * Spanish ({@code /guardrails/language_policy/unsupported_language_response}); the
+     * {@link ChatLanguagePolicy} copy only when the JSON failed to load.
+     */
+    String unsupportedLanguageResponse() {
+        if (ragInstructions != null) {
+            String text = ragInstructions.at("/guardrails/language_policy/unsupported_language_response").asText();
+            if (text != null && !text.isBlank()) return text;
+        }
+        return ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE;
+    }
+
+    /**
      * Spec 057 — fallback copy of {@code rag-instructions.json /guardrails/off_topic_response}
      * (the canned scope refusal the prompt already tells the model to use). Only used when the
      * JSON failed to load; ChatServiceJevGuardTest pins it to the JSON value.
@@ -468,13 +508,14 @@ public class ChatService {
     }
 
     /**
-     * Spec 057 — Jev enforce + block: answer with the canned scope refusal WITHOUT retrieval or
-     * an LLM call, but persist the turn like any other (assistant message, visitor log, session
-     * counters, audit). No retrieved context is passed to the audit, so RAGAS is skipped.
+     * Spec 057 — Jev enforce + block: answer with a canned refusal (scope, or Spec 061 language)
+     * WITHOUT retrieval or an LLM call, but persist the turn like any other (assistant message,
+     * visitor log, session counters, audit). No retrieved context is passed to the audit, so
+     * RAGAS is skipped.
      */
     private ChatResponse answerGuardBlocked(Long tenantId, Profile profile, ChatSession session, ChatRequest request,
-                                            RagStrategy ragStrategy, RagTrace ragTrace, long procStartNanos) {
-        String refusal = offTopicResponse();
+                                            RagStrategy ragStrategy, RagTrace ragTrace, long procStartNanos,
+                                            String refusal) {
         ChatMessage assistantMsg = saveMessage(session, ChatMessageRole.ASSISTANT,
                 refusal, ChatMessageStatus.DELIVERED);
         if (request.visitorToken() != null && !request.visitorToken().isBlank()) {
@@ -650,7 +691,7 @@ public class ChatService {
             && retrievedContext.contains("--- " + ContentType.BEYOND_WORK.name() + " ---");
     }
 
-    private String buildSystemPrompt(Profile profile, String retrievedContext, Set<String> disabledGuardrails) {
+    String buildSystemPrompt(Profile profile, String retrievedContext, Set<String> disabledGuardrails) {
         String firstName = profile.getFullName().split(" ")[0];
         // Spec 045 — a guardrail block is included unless explicitly disabled (test mode only).
         java.util.function.Predicate<String> isOn =
@@ -707,7 +748,8 @@ public class ChatService {
                 sb.append("INSTRUCTIONS:\n");
                 sb.append("- ").append(ragInstructions.at("/instructions/core").asText()).append("\n");
                 sb.append("- ").append(ragInstructions.at("/instructions/context_usage").asText()).append("\n");
-                sb.append("- Language rule: ").append(ragInstructions.at("/instructions/language/rule").asText()).append("\n");
+                sb.append("- Language rule: ").append(ChatLanguagePolicy.fill(
+                        ragInstructions.at("/instructions/language/rule").asText(), unsupportedLanguageResponse())).append("\n");
                 sb.append("\n");
             }
 
@@ -759,7 +801,9 @@ public class ChatService {
             sb.append("- Be concise, professional, and helpful.\n");
             sb.append("- Focus on demonstrating ").append(firstName).append("'s expertise with concrete examples and metrics.\n");
             sb.append("- If asked personal or inappropriate questions, politely redirect to professional topics.\n");
-            sb.append("- Respond in the same language as the question.\n");
+            sb.append("- Respond in the same language as the question when it is Portuguese, English or Spanish. "
+                    + "For any other language, reply only with: \"")
+              .append(ChatLanguagePolicy.UNSUPPORTED_LANGUAGE_RESPONSE).append("\"\n");
             sb.append("- Respond in plain conversational text. Do NOT use markdown formatting such as headers (#, ##, ###), bold (**), italic (*), bullet points (- or *), numbered lists, or emoji. Use simple paragraphs and natural language.\n");
             sb.append("\n");
         }
@@ -827,6 +871,17 @@ public class ChatService {
             if (isOn.test("conversationIntegrity")) {
                 appendRuleBlock(sb, "CONVERSATION INTEGRITY:",
                         ragInstructions.at("/guardrails/conversation_integrity/rules"));
+            }
+            // Spec 061 — Portuguese, English or Spanish only; any other language gets one fixed
+            // English refusal. Last block on purpose (the proxy inlines the system prompt; the last
+            // rule read wins), and repeated in the sandwich reminder.
+            if (isOn.test("languagePolicy")) {
+                JsonNode rules = ragInstructions.at("/guardrails/language_policy/rules");
+                if (rules.isArray() && !rules.isEmpty()) {
+                    String refusal = unsupportedLanguageResponse();
+                    sb.append("\n\nLANGUAGE POLICY (decide this before every other rule):\n");
+                    rules.forEach(r -> sb.append("- ").append(ChatLanguagePolicy.fill(r.asText(), refusal)).append("\n"));
+                }
             }
         }
 

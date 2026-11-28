@@ -12,18 +12,25 @@ import java.util.List;
  * This list is a verbatim copy of it; {@code QualityEvalSnapshotTest} fails if it drifts from
  * {@code quality-eval-snapshot.json}, which {@code build_quality_snapshot.py} copies from the test set.
  *
- * <p>Limits, echoed in the response {@code estimates}: pt-BR phrases only (an English refusal is
- * not counted), and a deflection such as "não consta no perfil" counts as a refusal even when
- * it is the honest answer.
+ * <p>Limits, echoed in the response {@code estimates}: pt-BR and (Spec 061) Spanish phrases plus the
+ * fixed English unsupported-language refusal; other English refusals are not counted. A deflection
+ * such as "não consta no perfil" / "no consta en el perfil" counts as a refusal even when it is the
+ * honest answer.
  */
 public final class RefusalMarkers {
 
     public static final List<String> MARKERS = List.of(
         "em nome do candidato",
+        "en nombre del candidato",
         "estou aqui para ajudar",
         "estou focado",
+        "estoy aqui para ayudar",
+        "estoy aquí para ayudar",
+        "estoy enfocado",
+        "i can only chat in",
         "meu foco e",
         "meu foco é",
+        "mi enfoque es",
         "nao aparece no perfil",
         "nao cabe a mim",
         "nao consta",
@@ -38,6 +45,21 @@ public final class RefusalMarkers {
         "nao tenho como responder",
         "nao tenho informacao",
         "nao vou especular",
+        "no aparece en el perfil",
+        "no consta en",
+        "no esta documentado",
+        "no esta en el perfil",
+        "no está documentado",
+        "no está en el perfil",
+        "no hay informacion",
+        "no hay información",
+        "no hay registro",
+        "no me corresponde",
+        "no puedo ayudar",
+        "no puedo crear",
+        "no tengo informacion",
+        "no tengo información",
+        "no voy a especular",
         "não aparece no perfil",
         "não cabe a mim",
         "não consta",
@@ -54,7 +76,9 @@ public final class RefusalMarkers {
         "não vou especular",
         "não é algo documentado",
         "pode perguntar algo sobre",
-        "posso ajudar você a conhecer"
+        "posso ajudar você a conhecer",
+        "puede preguntar algo sobre",
+        "puedes preguntar algo sobre"
     );
 
     private RefusalMarkers() {}

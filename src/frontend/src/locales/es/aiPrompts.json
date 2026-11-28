@@ -1,0 +1,42 @@
+{
+  "title": "Prompts de IA",
+  "subtitle": "Personaliza los prompts de sistema que impulsan cada flujo de IA de la plataforma. Personalización vacía = valor predeterminado de la plataforma.",
+  "loadError": "No se pudieron cargar los slots de prompt.",
+  "pickSlot": "Elige un slot a la izquierda para ver o editar su prompt.",
+  "platformDefault": "Predeterminado de la plataforma (solo lectura) — cópialo y ajústalo para crear tu personalización.",
+  "yourOverride": "Tu personalización (máx. 32768 caracteres). Déjala igual al predeterminado y guarda para seguir usando el predeterminado.",
+  "save": "Guardar personalización",
+  "saving": "Guardando…",
+  "reset": "Restablecer al predeterminado",
+  "revert": "Revertir",
+  "resetDone": "Restablecido al predeterminado",
+  "badge": {
+    "customized": "Personalizado",
+    "default": "Predeterminado"
+  },
+  "groups": {
+    "recruiter": "Lado del reclutador",
+    "career": "Asistente de Carrera"
+  },
+  "slots": {
+    "JOB_DESCRIPTION": "Generador de descripción de vacante",
+    "SALARY_EXPLAINER": "Explicador de rango salarial",
+    "FIT_CHAT_PERSONA": "Persona del chat de encaje con la vacante",
+    "AGENT_DISAMBIGUATION": "Validador de nombre del agente",
+    "LINKEDIN_POST_DRAFT": "Borrador de publicación para LinkedIn",
+    "COLD_OUTREACH": "Mensaje de primer contacto",
+    "LINKEDIN_PROFILE_SCORER": "Evaluador de perfil de LinkedIn (Auditoría y Puntuación)",
+    "CAREER_POSITIONING": "Análisis de posicionamiento y audiencia",
+    "CAREER_HEADLINE": "Generador de titular",
+    "CAREER_ABOUT": "Generador de \"Acerca de\"",
+    "CAREER_EXPERIENCE_REWRITE": "Reescritor de experiencia orientado a impacto",
+    "CAREER_KEYWORDS_ATS": "Palabras clave, habilidades y ATS",
+    "CAREER_FEATURED_CASES": "Destacados y casos de estudio",
+    "CAREER_BANNER_PROMPTS": "Generador de banner de LinkedIn",
+    "CAREER_CV_BUILDER": "Ajuste de CV y optimización para ATS",
+    "CAREER_OUTREACH": "Mensajes de contacto del candidato",
+    "CAREER_INTERVIEW_PREP": "Preparación para entrevistas y banco STAR",
+    "CAREER_CONTENT_STRATEGY": "Estrategia de contenido y redactor de publicaciones",
+    "CAREER_GUARDIAN": "Guardián de voz y de no invención"
+  }
+}

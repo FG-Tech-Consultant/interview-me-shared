@@ -19,7 +19,11 @@ import CloseIcon from '@mui/icons-material/Close';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale, type UiLocale } from '../../constants/locales';
 import apiClient from '../../api/client';
+
+// Sent as `language` to POST .../linkedin-post-draft (backend enum: en | pt-BR | es | bilingual).
+type DraftLanguage = UiLocale | 'bilingual';
 
 interface Props {
   open: boolean;
@@ -49,12 +53,11 @@ const LinkedInPostDraftDialog: React.FC<Props> = ({
   const { t, i18n } = useTranslation('linkedinDraft');
   // Default the AI draft language to the user's UI locale so PT-BR recruiters
   // don't have to re-toggle every time. Bilingual stays opt-in.
-  const initialLanguage: 'en' | 'pt-BR' | 'bilingual' =
-    i18n.language === 'pt-BR' ? 'pt-BR' : 'en';
+  const initialLanguage: DraftLanguage = normalizeLocale(i18n.language);
   const [contactEmail, setContactEmail] = useState(defaultContactEmail);
   const [tone, setTone] = useState<'professional' | 'casual' | 'direct'>('professional');
   const [lengthTarget, setLengthTarget] = useState<'80' | '150' | '250'>('150');
-  const [language, setLanguage] = useState<'en' | 'pt-BR' | 'bilingual'>(initialLanguage);
+  const [language, setLanguage] = useState<DraftLanguage>(initialLanguage);
   const [draft, setDraft] = useState('');
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +66,7 @@ const LinkedInPostDraftDialog: React.FC<Props> = ({
   useEffect(() => {
     if (open) {
       setContactEmail(defaultContactEmail);
-      setLanguage(i18n.language === 'pt-BR' ? 'pt-BR' : 'en');
+      setLanguage(normalizeLocale(i18n.language));
       setDraft('');
       setError(null);
       setCopied(false);
@@ -217,6 +220,7 @@ const LinkedInPostDraftDialog: React.FC<Props> = ({
             >
               <ToggleButton value="en">EN</ToggleButton>
               <ToggleButton value="pt-BR">PT-BR</ToggleButton>
+              <ToggleButton value="es">ES</ToggleButton>
               <ToggleButton value="bilingual">EN + PT-BR</ToggleButton>
             </ToggleButtonGroup>
           </Box>

@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../constants/locales';
 import { Container, Box, Typography, Skeleton } from '@mui/material';
 import WorkIcon from '@mui/icons-material/Work';
 import SchoolIcon from '@mui/icons-material/School';
@@ -33,8 +34,7 @@ const PublicProfilePage: React.FC = () => {
   useEffect(() => {
     const langParam = searchParams.get('lang');
     if (langParam) {
-      const langMap: Record<string, string> = { pt: 'pt-BR', en: 'en', 'pt-br': 'pt-BR', 'pt-BR': 'pt-BR' };
-      const resolved = langMap[langParam] || langParam;
+      const resolved = normalizeLocale(langParam);
       if (i18n.language !== resolved) {
         i18n.changeLanguage(resolved);
       }

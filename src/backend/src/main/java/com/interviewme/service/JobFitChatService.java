@@ -283,7 +283,7 @@ public class JobFitChatService {
         sb.append("- If the fit is good, encourage them to apply.\n");
         sb.append("- IMPORTANT: All human-readable text — your chat replies AND the [RECOMMENDATION:...] payload — must be written in ")
             .append(languageName)
-            .append(". JSON keys, structural markers ([FIT_SCORE:], [MATCHED:], [GAPS:], [RECOMMENDATION:]) and skill names stay in English. If the candidate writes in another language, switch to match them.\n");
+            .append(". JSON keys, structural markers ([FIT_SCORE:], [MATCHED:], [GAPS:], [RECOMMENDATION:]) and skill names stay in English. If the candidate writes in Portuguese, English or Spanish, switch to match them.\n");
         sb.append("- Be concise and conversational.\n\n");
 
         if (immediateScore) {
@@ -298,6 +298,10 @@ public class JobFitChatService {
         sb.append("[RECOMMENDATION:short recommendation text in ").append(languageName).append("]\n");
         if (!immediateScore) {
             sb.append("Do NOT include these tags in your first response.\n");
+            // Spec 061 — Portuguese, English or Spanish only; last line on purpose (the proxy
+            // inlines the system prompt, the end is read best). Not in immediate-score mode: there
+            // the "message" is the candidate's own profile, which may be written in any language.
+            sb.append("\n").append(ChatLanguagePolicy.JOB_CHAT_RULE).append("\n");
         }
 
         return sb.toString();

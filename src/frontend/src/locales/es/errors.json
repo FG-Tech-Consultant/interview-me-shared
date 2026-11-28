@@ -1,0 +1,35 @@
+{
+  "validation": {
+    "profile": {
+      "full_name": {
+        "required": "El nombre completo es obligatorio",
+        "max_length": "El nombre completo no debe superar los {{max}} caracteres"
+      },
+      "headline": {
+        "required": "El titular es obligatorio",
+        "max_length": "El titular no debe superar los {{max}} caracteres"
+      },
+      "summary": {
+        "max_length": "El resumen no debe superar los {{max}} caracteres"
+      }
+    }
+  },
+  "error": {
+    "profile": {
+      "not_found": "Perfil no encontrado"
+    },
+    "generic": "Ocurrió un error inesperado",
+    "network": "No se pudo conectar con el servidor",
+    "captchaInvalid": "Falló la verificación anti-bot. Completa la verificación e inténtalo de nuevo."
+  },
+  "boundary": {
+    "title": "Algo salió mal",
+    "message": "Ocurrió un error inesperado al mostrar esta página. Tus datos están a salvo — recargar suele resolverlo.",
+    "reload": "Recargar página"
+  },
+  "errors": {
+    "cpfRequired": "El CPF es obligatorio",
+    "cpfInvalid": "CPF inválido — revisa los dígitos",
+    "cpfAlreadyRegistered": "Este CPF ya está registrado en otra cuenta"
+  }
+}

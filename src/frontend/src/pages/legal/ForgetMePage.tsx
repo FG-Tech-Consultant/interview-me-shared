@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../../constants/locales';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -68,9 +69,9 @@ export default function ForgetMePage() {
     mutationFn: async () => {
       const feedback = { contactEmail: contactEmail.trim(), reason: reason.trim() };
       if (isLoggedIn && currentUser?.email) {
-        return forgetMeAuthed(tokens, confirmEmail.trim(), i18n.language, feedback);
+        return forgetMeAuthed(tokens, confirmEmail.trim(), normalizeLocale(i18n.language), feedback);
       }
-      return forgetMeAnon(tokens, i18n.language, feedback);
+      return forgetMeAnon(tokens, normalizeLocale(i18n.language), feedback);
     },
     onSuccess: (response) => {
       setResult(response);

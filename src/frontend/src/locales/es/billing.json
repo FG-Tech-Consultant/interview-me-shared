@@ -1,0 +1,36 @@
+{
+  "title": "Facturación",
+  "currentBalance": "Saldo actual",
+  "creditsAmount": "{{amount}} créditos",
+  "freeTierQuotas": "Cuotas del plan gratuito",
+  "transactionHistory": "Historial de transacciones",
+  "failedToLoad": "No se pudo cargar la información de facturación.",
+  "filterType": "Tipo",
+  "filterAll": "Todos",
+  "filterEarn": "Ganancia",
+  "filterSpend": "Gasto",
+  "filterRefund": "Reembolso",
+  "filterPurchase": "Compra",
+  "noTransactions": "Aún no hay transacciones",
+  "tableHeaders": {
+    "date": "Fecha",
+    "type": "Tipo",
+    "description": "Descripción",
+    "amount": "Monto"
+  },
+  "quota": {
+    "chatMessages": "Mensajes de chat",
+    "linkedinDrafts": "Borradores de LinkedIn",
+    "linkedinSuggestions": "Sugerencias de LinkedIn",
+    "remaining": "{{count}} restantes",
+    "quotaReached": "Cuota alcanzada"
+  },
+  "creditConfirm": {
+    "title": "Confirmar gasto de créditos",
+    "feature": "Funcionalidad",
+    "cost": "Costo",
+    "currentBalanceLabel": "Saldo actual",
+    "balanceAfter": "Saldo posterior",
+    "insufficientBalance": "Saldo insuficiente. Necesitas {{amount}} créditos más."
+  }
+}

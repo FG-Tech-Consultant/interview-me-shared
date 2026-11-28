@@ -193,5 +193,9 @@
       "sent": "Sent! The hiring team got your contact and chat context.",
       "error": "Couldn't send. Please retry."
     }
+  },
+  "legacyRedirect": {
+    "notFoundTitle": "Job not found",
+    "notFoundBody": "This URL may have expired (30-day redirect window for renamed slugs)."
   }
 }

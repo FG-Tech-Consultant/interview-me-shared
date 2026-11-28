@@ -15,6 +15,7 @@ import {
   Checkbox,
 } from '@mui/material';
 import axios from 'axios';
+import { attachUiLocale } from '../../api/uiLocale';
 import type { JobFitScore } from '../../types/publicJob';
 import ConsentChecklist from '../common/ConsentChecklist';
 import { acceptJobFitConsent } from '../../api/legalApi';
@@ -24,6 +25,7 @@ const publicClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(publicClient);
 
 interface Props {
   open: boolean;

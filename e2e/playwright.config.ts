@@ -50,7 +50,7 @@ export default defineConfig({
     // Self-contained flow tests (handle their own auth)
     {
       name: 'flow',
-      testMatch: /\b(full-flow|public-slug|duplicate-slug|settings-delete|profile-associations|skills-crud|projects-crud|public-chat|public-profile-i18n|persona-fernando|persona-romulo|linkedin-import|linkedin-analyzer|languages|visitor-tracking|admin-dashboard|ai-settings|visitor-chat|admin-route-gate|admin-leads|oauth2-audit|profile-editor|settings-byok|usage-endpoints|locale-switch|job-apply-logged-in)\.spec\.ts/,
+      testMatch: /\b(full-flow|public-slug|duplicate-slug|settings-delete|profile-associations|skills-crud|projects-crud|public-chat|public-profile-i18n|public-profile-i18n-es|persona-fernando|persona-romulo|linkedin-import|linkedin-analyzer|languages|visitor-tracking|admin-dashboard|ai-settings|visitor-chat|admin-route-gate|admin-leads|oauth2-audit|profile-editor|settings-byok|usage-endpoints|locale-switch|job-apply-logged-in)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     // OAuth2 / Public API tests (Wave 21) — self-contained, register their own tenants
@@ -87,7 +87,7 @@ export default defineConfig({
     // Authenticated tests - depend on setup
     {
       name: 'chromium',
-      testIgnore: /\b(smoke|auth|public-profile|legal|full-flow|public-slug|duplicate-slug|settings-delete|profile-associations|skills-crud|projects-crud|public-chat|public-profile-i18n|persona-fernando|persona-romulo|linkedin-import|linkedin-analyzer|languages|visitor-tracking|admin-dashboard|ai-settings|rag-chat-quality|chat-guardrail-behavior|job-fit-test-dialog|visitor-chat|admin-route-gate|admin-leads|oauth2-audit|profile-editor|settings-byok|usage-endpoints|locale-switch|llm-failure-modes|llm-resilience-contract-[a-z0-9-]+|spec048-quota-incident|job-apply-logged-in)\.spec\.ts|oauth[\\/]/,
+      testIgnore: /\b(smoke|auth|public-profile|legal|full-flow|public-slug|duplicate-slug|settings-delete|profile-associations|skills-crud|projects-crud|public-chat|public-profile-i18n|public-profile-i18n-es|persona-fernando|persona-romulo|linkedin-import|linkedin-analyzer|languages|visitor-tracking|admin-dashboard|ai-settings|rag-chat-quality|chat-guardrail-behavior|job-fit-test-dialog|visitor-chat|admin-route-gate|admin-leads|oauth2-audit|profile-editor|settings-byok|usage-endpoints|locale-switch|llm-failure-modes|llm-resilience-contract-[a-z0-9-]+|spec048-quota-incident|job-apply-logged-in)\.spec\.ts|oauth[\\/]/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'src/fixtures/.auth/user.json',

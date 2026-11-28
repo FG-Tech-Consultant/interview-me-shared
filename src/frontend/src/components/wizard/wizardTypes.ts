@@ -1,10 +1,12 @@
 // Wave 31 — accumulated state across the 5-step job-creation wizard.
 
+import { normalizeLocale, type UiLocale } from '../../constants/locales';
+
 export interface WizardState {
   // Step 1
   title: string;
   seedContext: string;
-  outputLocale: 'pt-BR' | 'en';
+  outputLocale: UiLocale;
   // Step 2
   roleFamily: string;
   seniority: string;
@@ -31,7 +33,7 @@ export interface WizardState {
 export const INITIAL_WIZARD_STATE: WizardState = {
   title: '',
   seedContext: '',
-  outputLocale: (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('pt')) ? 'pt-BR' : 'en',
+  outputLocale: normalizeLocale(typeof navigator !== 'undefined' ? navigator.language : undefined),
   roleFamily: '',
   seniority: '',
   locationDisplay: '',

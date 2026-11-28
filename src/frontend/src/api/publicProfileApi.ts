@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { attachUiLocale } from './uiLocale';
 import apiClient from './client';
 import type { PublicProfileResponse, SlugCheckResponse } from '../types/publicProfile';
 import type { Profile } from '../types/profile';
@@ -10,6 +11,7 @@ const publicClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+attachUiLocale(publicClient);
 
 export const publicProfileApi = {
   // Get public profile by slug (NO auth required)

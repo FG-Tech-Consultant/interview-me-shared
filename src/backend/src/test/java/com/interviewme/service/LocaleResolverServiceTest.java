@@ -209,6 +209,76 @@ class LocaleResolverServiceTest {
         assertThat(LocaleResolverService.humanLanguageName("en-US")).isEqualTo("English");
         assertThat(LocaleResolverService.humanLanguageName(null)).isEqualTo("English");
         assertThat(LocaleResolverService.humanLanguageName("fr-FR")).isEqualTo("English");
+        assertThat(LocaleResolverService.humanLanguageName("es")).isEqualTo("Spanish");
+        assertThat(LocaleResolverService.humanLanguageName("es-419")).isEqualTo("Spanish");
+    }
+
+    // ── Spec 061 — Spanish is the third supported locale ─────────────────
+
+    @Test
+    void resolve_acceptLanguageSpanish_normalizesToEs() {
+        assertThat(resolver.resolve(7L, null, "es-ES,es;q=0.9,en;q=0.8")).isEqualTo("es");
+        assertThat(resolver.resolve(7L, null, "es-419")).isEqualTo("es");
+        assertThat(resolver.resolve(7L, null, "es")).isEqualTo("es");
+    }
+
+    @Test
+    void normalize_mapsTheThreeSupportedFamiliesOnly() {
+        assertThat(LocaleResolverService.normalize("pt")).isEqualTo("pt-BR");
+        assertThat(LocaleResolverService.normalize("pt-PT")).isEqualTo("pt-BR");
+        assertThat(LocaleResolverService.normalize("EN-gb")).isEqualTo("en");
+        assertThat(LocaleResolverService.normalize("es_MX")).isEqualTo("es");
+        assertThat(LocaleResolverService.normalize("fr-FR")).isNull();
+        assertThat(LocaleResolverService.normalize("de")).isNull();
+        assertThat(LocaleResolverService.normalize(" ")).isNull();
+        assertThat(LocaleResolverService.normalize(null)).isNull();
+    }
+
+    @Test
+    void supportedLocales_areEnPtBrEs() {
+        assertThat(LocaleResolverService.SUPPORTED_LOCALES).containsExactly("en", "pt-BR", "es");
+    }
+
+    // ── Spec 061 follow-up (1.100.1): profile.locale null = unknown ─────────────
+
+    @Test
+    void newProfile_hasUnknownLocale_notEnglish() {
+        assertThat(new Profile().getLocale()).isNull();
+    }
+
+    @Test
+    void resolve_unknownProfileLocale_fallsThroughToAcceptLanguage() {
+        Profile profile = new Profile(); // locale never set (was the 'en' default that pinned everyone)
+        when(profileRepository.findByUserIdAndDeletedAtIsNull(42L)).thenReturn(Optional.of(profile));
+
+        assertThat(resolver.resolve(7L, 42L, "pt-BR,pt;q=0.9,en;q=0.8")).isEqualTo("pt-BR");
+        assertThat(resolver.resolve(7L, 42L, "es-MX")).isEqualTo("es");
+        verify(companyRepository, never()).findByTenantId(7L);
+    }
+
+    @Test
+    void resolve_storedProfileLocale_winsForOwnerFacingOutput() {
+        Profile profile = new Profile();
+        profile.setLocale("es");
+        when(profileRepository.findByUserIdAndDeletedAtIsNull(42L)).thenReturn(Optional.of(profile));
+
+        assertThat(resolver.resolve(7L, 42L, "en-US")).isEqualTo("es");
+    }
+
+    @Test
+    void resolve_visitorPath_withoutUserId_neverReadsAProfile() {
+        // Visitor-facing callers (public job-fit chat, application chat) pass userId = null:
+        // the visitor's own Accept-Language decides, the job owner's profile is never consulted.
+        assertThat(resolver.resolve(7L, null, "es")).isEqualTo("es");
+        verify(profileRepository, never()).findByUserIdAndDeletedAtIsNull(any());
+    }
+
+    @Test
+    void parseAcceptLanguage_acceptsBareTagsAndFullHeaders() {
+        assertThat(LocaleResolverService.parseAcceptLanguage("pt-BR")).isEqualTo("pt-BR");
+        assertThat(LocaleResolverService.parseAcceptLanguage("es-419,es;q=0.9")).isEqualTo("es");
+        assertThat(LocaleResolverService.parseAcceptLanguage("fr-FR,fr;q=0.9")).isNull();
+        assertThat(LocaleResolverService.parseAcceptLanguage(null)).isNull();
     }
 
     private static <T> T any() {

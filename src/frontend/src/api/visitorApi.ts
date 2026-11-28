@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { attachUiLocale } from './uiLocale';
 import apiClient from './client';
 import type { VisitorFormData } from '../components/chat/VisitorIdentificationDialog';
 
@@ -7,6 +8,7 @@ const publicClient = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 });
+attachUiLocale(publicClient);
 
 export interface VisitorIdentifyResponse {
   visitorId: number;

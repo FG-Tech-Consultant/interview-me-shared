@@ -41,12 +41,12 @@ export class LegalPage {
   }
 
   /** Sets the locale BEFORE first visiting a legal page (origin needed for localStorage). */
-  async switchLanguageInit(code: 'en' | 'pt-BR'): Promise<void> {
+  async switchLanguageInit(code: 'en' | 'pt-BR' | 'es'): Promise<void> {
     await this.page.goto('./');
     await this.page.evaluate((lng) => localStorage.setItem('i18nextLng', lng), code);
   }
 
-  async switchLanguage(code: 'en' | 'pt-BR'): Promise<void> {
+  async switchLanguage(code: 'en' | 'pt-BR' | 'es'): Promise<void> {
     await this.page.evaluate((lng) => localStorage.setItem('i18nextLng', lng), code);
     await this.page.reload();
     await this.page.waitForLoadState('domcontentloaded');

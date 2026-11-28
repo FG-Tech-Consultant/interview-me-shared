@@ -21,7 +21,8 @@
     "outputLocaleHelp": "Which language should the AI write the posting in? (affects title, description, requirements, benefits)",
     "outputLocale": {
       "ptBR": "Portuguese (Brazil)",
-      "en": "English"
+      "en": "English",
+      "es": "Spanish"
     }
   },
   "step2": {

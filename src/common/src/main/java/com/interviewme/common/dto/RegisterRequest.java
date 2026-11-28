@@ -47,7 +47,7 @@ public record RegisterRequest(
     @AssertTrue(message = "validation.registration.termsAccepted.required")
     Boolean termsAccepted,
 
-    /** Spec 039 — client locale hint ("en" | "pt-BR") recorded on the consent audit row. */
+    /** Spec 039 — client locale hint ("en" | "pt-BR" | "es", Spec 061) recorded on the consent audit row. */
     String locale
 ) {
     /** Backwards-compat 3-arg ctor (legacy tests, pre-CPF/Turnstile). Implies acceptance. */

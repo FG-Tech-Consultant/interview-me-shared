@@ -1,0 +1,105 @@
+{
+  "header": "Crear vacante",
+  "stepper": {
+    "0": "Base",
+    "1": "Rol",
+    "2": "Ubicación",
+    "3": "Salario",
+    "4": "Revisión"
+  },
+  "step1": {
+    "title": "Cuéntanos sobre la vacante",
+    "helper": "Pega tu anuncio anterior, enumera beneficios o describe lo que buscas. La IA pulirá lo que le entregues.",
+    "titleLabel": "Título de la vacante",
+    "titlePlaceholder": "ej.: Ingeniero Backend Senior",
+    "seedLabel": "Contexto (opcional)",
+    "placeholder": "Pega un anuncio anterior, describe lo que buscas, enumera beneficios — lo que sea.",
+    "charCount": "{{count}} / {{max}}",
+    "warnAtLimit": "Cerca del límite",
+    "atLimit": "Límite alcanzado",
+    "outputLocaleLabel": "Idioma de la descripción generada por la IA",
+    "outputLocaleHelp": "¿En qué idioma debe escribir la IA la vacante? (afecta título, descripción, requisitos y beneficios)",
+    "outputLocale": {
+      "ptBR": "Portugués (Brasil)",
+      "en": "Inglés",
+      "es": "Español"
+    }
+  },
+  "step2": {
+    "title": "Familia de rol + seniority",
+    "roleFamilyLabel": "Familia de rol",
+    "seniorityLabel": "Seniority",
+    "roleFamily": {
+      "Backend": "Backend",
+      "Frontend": "Frontend",
+      "Full-stack": "Full-stack",
+      "DevOps": "DevOps",
+      "Data": "Datos",
+      "ML": "ML / IA",
+      "PM": "Product Manager",
+      "Design": "Diseño",
+      "QA": "QA / Pruebas",
+      "Mobile": "Mobile",
+      "Other": "Otro"
+    },
+    "seniority": {
+      "Junior": "Junior",
+      "Mid": "Semi senior",
+      "Senior": "Senior",
+      "Lead": "Líder",
+      "Principal": "Principal",
+      "Staff": "Staff",
+      "Architect": "Arquitecto"
+    }
+  },
+  "step3": {
+    "title": "Ubicación + modalidad",
+    "locationLabel": "Ubicación",
+    "workModelLabel": "Modalidad de trabajo",
+    "workModel": {
+      "Remote": "Remoto",
+      "Hybrid": "Híbrido",
+      "On-site": "Presencial"
+    },
+    "relocationLabel": "Abierto a reubicación"
+  },
+  "step4": {
+    "title": "Rango salarial",
+    "missingPrereqs": "Define la familia de rol, el seniority, la ubicación y la modalidad en los pasos anteriores para ver una sugerencia.",
+    "loading": "Sugiriendo un rango…",
+    "currencyLabel": "Moneda",
+    "minLabel": "Mín. / mes",
+    "maxLabel": "Máx. / mes",
+    "publishLabel": "Mostrar públicamente en la vacante",
+    "whyThisRange": "¿Por qué este rango?",
+    "fromCache": "Sugerencia desde caché",
+    "fromLLM": "Sugerencia de la IA",
+    "fallbackAlert": "Sugerencia no disponible — ingrésalo manualmente."
+  },
+  "step5": {
+    "title": "Revisar y publicar",
+    "generating": "Generando descripción…",
+    "descriptionLabel": "Descripción",
+    "requirementsLabel": "Requisitos",
+    "benefitsLabel": "Beneficios"
+  },
+  "actions": {
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "next": "Siguiente",
+    "skip": "Omitir",
+    "skipAll": "Omitir todo y generar",
+    "publish": "Publicar",
+    "publishing": "Publicando…"
+  },
+  "errors": {
+    "contextTooLong": "El contexto supera el límite de 2000 caracteres.",
+    "aiFailed": "Falló la generación con IA. Puedes completar la descripción manualmente.",
+    "publishFailed": "No se pudo publicar la vacante.",
+    "titleDescriptionRequired": "El título y la descripción son obligatorios."
+  },
+  "success": {
+    "created": "Vacante publicada correctamente.",
+    "viewJob": "Ver vacante"
+  }
+}

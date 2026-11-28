@@ -84,6 +84,17 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse createProfile(Long userId, CreateProfileRequest request) {
+        return createProfile(userId, request, null);
+    }
+
+    /**
+     * Spec 061 follow-up — create the profile and store the owner's language from
+     * {@code localeHint} (the UI language of the create request, or the partner's provisioning
+     * hint; a raw {@code Accept-Language} value is fine). Unsupported/blank hints leave
+     * {@code locale} null ("unknown") so the resolver falls through to Accept-Language.
+     */
+    @Transactional
+    public ProfileResponse createProfile(Long userId, CreateProfileRequest request, String localeHint) {
         Long tenantId = TenantContext.getCurrentTenantId();
         log.info("Creating profile for userId: {}, tenantId: {}", userId, tenantId);
 
@@ -95,6 +106,7 @@ public class ProfileService {
         Profile profile = ProfileMapper.toEntity(request);
         profile.setUserId(userId);
         profile.setTenantId(tenantId);
+        profile.setLocale(LocaleResolverService.parseAcceptLanguage(localeHint));
 
         // Auto-generate unique slug from full name (global check bypasses tenant filter)
         String slug = SlugGenerator.generateUniqueSlug(
@@ -181,6 +193,38 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public boolean profileExists(Long userId) {
         return profileRepository.existsByUserIdAndDeletedAtIsNull(userId);
+    }
+
+    /**
+     * Spec 061 follow-up — store the language preference of {@code userId}'s OWN profile
+     * (the signed-in owner switched UI language, or claimed a provisioned account). The
+     * profile is looked up by the caller's userId (from the JWT principal / the claimed user
+     * row), never by an id from the request, so it can only touch the caller's own row.
+     *
+     * @param rawLocale {@code en | pt-BR | es} or any tag {@link LocaleResolverService#normalize}
+     *                  maps to one of them
+     * @return the stored locale, or {@code null} when the user has no profile yet (nothing to
+     *         update — the profile picks up the UI language when it is created)
+     * @throws ValidationException when the tag is not a supported locale
+     */
+    @Transactional
+    public String updateOwnLocale(Long userId, String rawLocale) {
+        String locale = LocaleResolverService.normalize(rawLocale);
+        if (locale == null) {
+            throw new ValidationException("locale", "Unsupported locale; expected one of "
+                + LocaleResolverService.SUPPORTED_LOCALES);
+        }
+        return profileRepository.findByUserIdAndDeletedAtIsNull(userId)
+            .map(profile -> {
+                if (!locale.equals(profile.getLocale())) {
+                    profile.setLocale(locale);
+                    profileRepository.save(profile);
+                    log.info("profile_locale_updated user_id={} profile_id={} locale={}",
+                        userId, profile.getId(), locale);
+                }
+                return locale;
+            })
+            .orElse(null);
     }
 
     @Transactional

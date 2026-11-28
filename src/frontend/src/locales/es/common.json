@@ -1,0 +1,85 @@
+{
+  "appName": "Live Resume",
+  "nav": {
+    "dashboard": "Panel",
+    "profile": "Perfil",
+    "skills": "Habilidades",
+    "exports": "Exportaciones",
+    "linkedinAnalyzer": "Analizador de perfil",
+    "linkedinInbox": "Bandeja de LinkedIn",
+    "linkedinImport": "Importar de LinkedIn",
+    "billing": "Facturación",
+    "visitors": "Visitantes",
+    "admin": "Administración",
+    "indexing": "Indexación",
+    "settings": "Configuración",
+    "logout": "Cerrar sesión",
+    "notifications": "Notificaciones",
+    "companyDashboard": "Panel",
+    "companyLeads": "Leads",
+    "companyJobs": "Vacantes",
+    "hiringManagers": "Responsables de contratación",
+    "aiPrompts": "Prompts de IA",
+    "companyProfile": "Empresa",
+    "apiClients": "Clientes de API",
+    "telemetry": "Telemetría de LLM",
+    "aiDashboard": "Panel de IA"
+  },
+  "buttons": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "add": "Agregar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "back": "Volver",
+    "next": "Siguiente",
+    "update": "Actualizar",
+    "remove": "Quitar",
+    "dismiss": "Descartar",
+    "clear": "Limpiar",
+    "download": "Descargar",
+    "preview": "Vista previa"
+  },
+  "status": {
+    "loading": "Cargando...",
+    "saving": "Guardando...",
+    "error": "Ocurrió un error",
+    "success": "Guardado correctamente",
+    "noData": "No hay datos disponibles"
+  },
+  "confirm": {
+    "deleteJob": "¿Seguro que quieres eliminar esta experiencia laboral?",
+    "deleteEducation": "¿Seguro que quieres eliminar este registro de educación?",
+    "deleteProject": "¿Seguro? Esto también eliminará todas las historias de este proyecto.",
+    "deleteStory": "¿Seguro que quieres eliminar esta historia?"
+  },
+  "errors": {
+    "failedToSave": "No se pudo guardar",
+    "unknownError": "Error desconocido",
+    "errorLoading": "Error al cargar"
+  },
+  "visibility": {
+    "public": "Público",
+    "private": "Privado"
+  },
+  "present": "Actualidad",
+  "na": "N/D",
+  "credits": "créditos",
+  "copied": "¡Copiado!",
+  "saved": "Guardado correctamente",
+  "savingFailed": "No se pudieron guardar los cambios",
+  "copyFailed": "No se pudo copiar",
+  "language": {
+    "en": "English",
+    "ptBR": "Português (Brasil)",
+    "es": "Español"
+  },
+  "theme": {
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema",
+    "toggleAriaLabel": "Tema: {{mode}} (haz clic para cambiar)"
+  }
+}

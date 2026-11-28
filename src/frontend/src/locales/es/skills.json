@@ -1,0 +1,58 @@
+{
+  "title": "Habilidades",
+  "addSkill": "Agregar habilidad",
+  "addFirstSkill": "Agrega tu primera habilidad",
+  "noSkills": "Aún no agregaste habilidades",
+  "noSkillsDescription": "Agrega tu primera habilidad para mostrar tu experiencia.",
+  "createProfileFirst": "Crea un perfil primero para administrar tus habilidades.",
+  "failedToLoad": "No se pudieron cargar las habilidades.",
+  "addedSuccess": "Habilidad agregada correctamente",
+  "updatedSuccess": "Habilidad actualizada correctamente",
+  "removedSuccess": "Habilidad eliminada del perfil",
+  "removeDialog": {
+    "title": "Eliminar habilidad",
+    "message": "¿Eliminar '{{name}}' de tu perfil? Dejará de aparecer en todas las exportaciones y en el chat con reclutadores."
+  },
+  "form": {
+    "addTitle": "Agregar habilidad",
+    "editTitle": "Editar habilidad",
+    "skill": "Habilidad",
+    "yearsOfExperience": "Años de experiencia",
+    "proficiency": "Dominio",
+    "lastUsed": "Último uso",
+    "confidenceLevel": "Nivel de confianza",
+    "confidenceLow": "Bajo",
+    "confidenceMedium": "Medio",
+    "confidenceHigh": "Alto",
+    "tags": "Etiquetas",
+    "tagsPlaceholder": "Elige de la lista curada o presiona Enter para una etiqueta personalizada",
+    "tagsCount": "{{count}}/20 etiquetas",
+    "tagsHelper": "Las sugerencias provienen de la taxonomía curada de habilidades de la plataforma.",
+    "onlyMySkills": "Solo mis habilidades",
+    "onlyMySkillsHelper": "Limita las sugerencias a las habilidades que ya están en tu perfil.",
+    "visibilityPublic": "Pública (visible para reclutadores)",
+    "visibilityPrivate": "Privada (solo tú puedes verla)",
+    "saveChanges": "Guardar cambios",
+    "pleaseSelectSkill": "Selecciona una habilidad"
+  },
+  "filters": {
+    "search": "Buscar",
+    "category": "Categoría",
+    "allCategories": "Todas las categorías",
+    "visibility": "Visibilidad",
+    "all": "Todas",
+    "proficiency": "Dominio",
+    "clearFilters": "Limpiar filtros",
+    "showing": "Mostrando {{filtered}} de {{total}} habilidades"
+  },
+  "card": {
+    "yearsExp": "{{years}} años de exp.",
+    "lastUsed": "Último uso: {{date}}"
+  },
+  "selector": {
+    "label": "Buscar habilidad",
+    "placeholder": "Escribe para buscar habilidades...",
+    "minChars": "Escribe al menos 2 caracteres",
+    "noResults": "No se encontraron habilidades"
+  }
+}

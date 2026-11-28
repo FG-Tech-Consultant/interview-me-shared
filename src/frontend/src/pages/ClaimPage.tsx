@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../constants/locales';
 import { Container, Box, Paper, Typography, TextField, Button, Alert } from '@mui/material';
 import { claim } from '../api/auth';
 import ConsentChecklist from '../components/common/ConsentChecklist';
@@ -29,7 +30,7 @@ export default function ClaimPage() {
     setError('');
     setSubmitting(true);
     try {
-      await claim({ token, password, termsAccepted: accepted, locale: i18n.language });
+      await claim({ token, password, termsAccepted: accepted, locale: normalizeLocale(i18n.language) });
       navigate('/profile');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeLocale } from '../../constants/locales';
 import {
   Dialog,
   DialogTitle,
@@ -37,7 +38,8 @@ export const ExportFormDialog = ({
   const { t, i18n } = useTranslation('exports');
   // Default the export language to the user's UI locale. LANGUAGES uses 'pt'
   // (not 'pt-BR') so we map the locale tag down to the export-API enum.
-  const initialLanguage = i18n.language === 'pt-BR' ? 'pt' : 'en';
+  const uiLocale = normalizeLocale(i18n.language);
+  const initialLanguage = uiLocale === 'pt-BR' ? 'pt' : uiLocale;
   const [templateId, setTemplateId] = useState<number>(templates[0]?.id || 0);
   const [targetRole, setTargetRole] = useState('');
   const [location, setLocation] = useState('');
@@ -148,7 +150,7 @@ export const ExportFormDialog = ({
               >
                 {LANGUAGES.map((lang) => (
                   <MenuItem key={lang.value} value={lang.value}>
-                    {lang.label}
+                    {t(`form.languages.${lang.value}`, { defaultValue: lang.label })}
                   </MenuItem>
                 ))}
               </Select>

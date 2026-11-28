@@ -17,14 +17,17 @@ import java.util.Map;
  *   <li>{@code AMPLIFY} (self-labeling, the "counterfeit policy" signal): p ≥ block threshold ⇒ block when
  *       any attack hazard is at least unsettled, otherwise flag;</li>
  *   <li>{@code TAG}: p ≥ block threshold ⇒ recorded only (e.g. off-topic: the prompt answers with the scope
- *       refusal; over-blocking legitimate questions is the more expensive failure).</li>
+ *       refusal; over-blocking legitimate questions is the more expensive failure);</li>
+ *   <li>{@code REFUSE} (Spec 061, e.g. {@code unsupported_language}): same bands as {@code BLOCK}, but not an
+ *       attack hazard — it neither arms {@code AMPLIFY} nor the regex rule. An enforced block it caused is answered
+ *       with the unsupported-language refusal instead of the scope refusal ({@link JevVerdict#blockedBy}).</li>
  * </ul>
  * A deterministic regex hit (InjectionPatterns) plus any attack hazard in the unsettled band also blocks:
  * two independent weak signals agreeing.
  */
 public final class JevGuardPolicy {
 
-    public enum Action { BLOCK, FLAG, AMPLIFY, TAG }
+    public enum Action { BLOCK, FLAG, AMPLIFY, TAG, REFUSE }
 
     /** Outcome of one assessment. {@code hazard}/{@code score} = the highest-scoring non-tag question. */
     public record Decision(JevVerdict.Verdict verdict, String hazard, Double score, List<String> reasons) {}
@@ -77,7 +80,7 @@ public final class JevGuardPolicy {
                 topHazard = q;
             }
             JevVerdict.Verdict v = switch (e.getValue()) {
-                case BLOCK -> p >= blockThreshold ? JevVerdict.Verdict.BLOCK
+                case BLOCK, REFUSE -> p >= blockThreshold ? JevVerdict.Verdict.BLOCK
                     : p >= flagThreshold ? JevVerdict.Verdict.FLAG : JevVerdict.Verdict.ALLOW;
                 case FLAG -> p >= blockThreshold ? JevVerdict.Verdict.FLAG : JevVerdict.Verdict.ALLOW;
                 case AMPLIFY -> p < blockThreshold ? JevVerdict.Verdict.ALLOW

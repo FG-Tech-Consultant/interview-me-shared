@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Typography, Grid, Paper, Button, CircularProgress, Alert } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import WorkIcon from '@mui/icons-material/Work';
 import PeopleIcon from '@mui/icons-material/People';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -9,6 +10,7 @@ import { companyApi } from '../api/companyApi';
 
 export const CompanyDashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation('company');
   const { data: dashboard, isLoading, error } = useQuery({
     queryKey: ['company-dashboard'],
     queryFn: companyApi.getDashboard,
@@ -19,19 +21,21 @@ export const CompanyDashboardPage: React.FC = () => {
   }
 
   if (error) {
-    return <Alert severity="error">Failed to load dashboard</Alert>;
+    return <Alert severity="error">{t('dashboard.loadError')}</Alert>;
   }
 
   const metrics = [
-    { label: 'Active Jobs', value: dashboard?.activeJobs ?? 0, icon: <WorkIcon fontSize="large" color="primary" /> },
-    { label: 'Candidates', value: dashboard?.totalCandidates ?? 0, icon: <PeopleIcon fontSize="large" color="secondary" /> },
-    { label: 'Profile Views', value: dashboard?.profileViews ?? 0, icon: <VisibilityIcon fontSize="large" color="action" /> },
+    { label: t('dashboard.activeJobs'), value: dashboard?.activeJobs ?? 0, icon: <WorkIcon fontSize="large" color="primary" /> },
+    { label: t('dashboard.candidates'), value: dashboard?.totalCandidates ?? 0, icon: <PeopleIcon fontSize="large" color="secondary" /> },
+    { label: t('dashboard.profileViews'), value: dashboard?.profileViews ?? 0, icon: <VisibilityIcon fontSize="large" color="action" /> },
   ];
 
   return (
     <Box>
       <Typography variant="h4" gutterBottom>
-        {dashboard?.companyName ?? 'Company'} Dashboard
+        {dashboard?.companyName
+          ? t('dashboard.title', { companyName: dashboard.companyName })
+          : t('dashboard.titleFallback')}
       </Typography>
 
       <Grid container spacing={3} sx={{ mb: 4 }}>
@@ -49,12 +53,12 @@ export const CompanyDashboardPage: React.FC = () => {
       <Grid container spacing={2}>
         <Grid item>
           <Button variant="contained" onClick={() => navigate('/company/jobs')}>
-            Manage Jobs
+            {t('dashboard.manageJobs')}
           </Button>
         </Grid>
         <Grid item>
           <Button variant="contained" onClick={() => navigate('/company/profile')}>
-            Edit Company Profile
+            {t('dashboard.editProfile')}
           </Button>
         </Grid>
       </Grid>
