@@ -10,6 +10,7 @@ import java.util.Optional;
 
 public interface VisitorRepository extends JpaRepository<Visitor, Long> {
     Optional<Visitor> findByVisitorToken(String visitorToken);
+    Optional<Visitor> findByIdAndTenantId(Long id, Long tenantId);
     Page<Visitor> findByProfileId(Long profileId, Pageable pageable);
     Page<Visitor> findByTenantId(Long tenantId, Pageable pageable);
     long countByProfileId(Long profileId);
