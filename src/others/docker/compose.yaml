@@ -99,6 +99,7 @@ services:
       - INTERVIEWME_OAUTH2_ISSUER=${INTERVIEWME_OAUTH2_ISSUER:-https://dev-apps.fhgomes.com/interviewme-app}
       - OAUTH2_JWK_MASTER_KEY_B64=${OAUTH2_JWK_MASTER_KEY_B64}
       - LLM_BYOK_MASTER_KEY_B64=${LLM_BYOK_MASTER_KEY_B64}
+      - IM_BYOK_CUSTOM_BASE_URL_ALLOWED_HOSTS=${IM_BYOK_CUSTOM_BASE_URL_ALLOWED_HOSTS:-}
       # Wave 26 (spec 018): Google OAuth2 sign-in (RP/Client).
       # Provision the OAuth2 Client ID + Secret in Google Cloud Console
       # with redirect URI https://dev-apps.fhgomes.com/interviewme-app/login/oauth2/code/google
