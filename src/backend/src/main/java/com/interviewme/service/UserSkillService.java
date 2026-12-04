@@ -12,11 +12,13 @@ import com.interviewme.model.Skill;
 import com.interviewme.model.UserSkill;
 import com.interviewme.mapper.SkillMapper;
 import com.interviewme.event.ContentChangedEventListener;
+import com.interviewme.repository.ProfileRepository;
 import com.interviewme.repository.SkillRepository;
 import com.interviewme.repository.UserSkillRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,12 +36,18 @@ public class UserSkillService {
 
     private final UserSkillRepository userSkillRepository;
     private final SkillRepository skillRepository;
+    private final ProfileRepository profileRepository;
     private final ContentChangedEventListener contentChangedEventListener;
 
     @Transactional
     public UserSkillDto addSkill(Long profileId, AddUserSkillDto dto) {
         Long tenantId = TenantContext.getCurrentTenantId();
         log.info("Adding skill {} to profile {} for tenant {}", dto.skillId(), profileId, tenantId);
+
+        // Tenant gate: profileId comes from the URL, so a foreign tenant's id must not get a row
+        if (profileRepository.findByIdAndTenantId(profileId, tenantId).isEmpty()) {
+            throw new AccessDeniedException("Profile does not belong to this tenant");
+        }
 
         // Validate skill exists and is active
         Skill skill = skillRepository.findById(dto.skillId())

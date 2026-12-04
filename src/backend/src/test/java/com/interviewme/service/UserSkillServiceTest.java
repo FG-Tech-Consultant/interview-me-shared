@@ -9,8 +9,10 @@ import com.interviewme.dto.skill.AddUserSkillDto;
 import com.interviewme.dto.skill.UpdateUserSkillDto;
 import com.interviewme.dto.skill.UserSkillDto;
 import com.interviewme.event.ContentChangedEventListener;
+import com.interviewme.model.Profile;
 import com.interviewme.model.Skill;
 import com.interviewme.model.UserSkill;
+import com.interviewme.repository.ProfileRepository;
 import com.interviewme.repository.SkillRepository;
 import com.interviewme.repository.UserSkillRepository;
 import org.junit.jupiter.api.*;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,6 +38,7 @@ class UserSkillServiceTest {
 
     @Mock private UserSkillRepository userSkillRepository;
     @Mock private SkillRepository skillRepository;
+    @Mock private ProfileRepository profileRepository;
     @Mock private ContentChangedEventListener contentChangedEventListener;
 
     @InjectMocks
@@ -82,6 +86,29 @@ class UserSkillServiceTest {
     @Nested
     @DisplayName("addSkill")
     class AddSkill {
+
+        @BeforeEach
+        void ownProfile() {
+            Profile own = new Profile();
+            own.setId(PROFILE_ID);
+            own.setTenantId(TENANT_ID);
+            lenient().when(profileRepository.findByIdAndTenantId(PROFILE_ID, TENANT_ID))
+                    .thenReturn(Optional.of(own));
+        }
+
+        @Test
+        @DisplayName("throws AccessDeniedException and writes nothing when profile belongs to another tenant")
+        void rejectsCrossTenantProfile() {
+            Long foreignProfileId = 42L;
+            when(profileRepository.findByIdAndTenantId(foreignProfileId, TENANT_ID))
+                    .thenReturn(Optional.empty());
+
+            AddUserSkillDto dto = new AddUserSkillDto(1L, 30, 5, null, "HIGH", List.of("planted"), "public");
+
+            assertThatThrownBy(() -> userSkillService.addSkill(foreignProfileId, dto))
+                    .isInstanceOf(AccessDeniedException.class);
+            verifyNoInteractions(skillRepository, userSkillRepository, contentChangedEventListener);
+        }
 
         @Test
         @DisplayName("adds skill successfully with defaults")
