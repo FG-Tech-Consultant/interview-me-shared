@@ -18,7 +18,7 @@ class ByokLlmClientFactoryTest {
         "http://host.docker.internal:3457/v1",
         "http://127.0.0.1",
         "http://169.254.169.254",
-        "http://100.70.60.89:8081",
+        "http://100.100.10.10:8081",
         "https://100.64.0.1/v1"
     })
     void customOpenAi_rejectsInternalAddresses(String url) {

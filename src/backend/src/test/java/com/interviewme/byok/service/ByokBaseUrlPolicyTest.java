@@ -33,7 +33,7 @@ class ByokBaseUrlPolicyTest {
         "https://127.0.0.1/v1",
         "http://localhost:3456/v1",
         "http://169.254.169.254/latest/meta-data",
-        "http://100.70.60.89:8081/v1",
+        "http://100.100.10.10:8081/v1",
         "https://100.64.0.1/v1",
         "https://10.0.0.5/v1",
         "https://192.168.1.10/v1",
