@@ -13,6 +13,7 @@ import com.interviewme.security.jwk.KeyEnvelopeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
@@ -158,8 +159,11 @@ public class UserLlmConfigService {
         });
     }
 
-    /** Updates {@code last_test_status / last_test_at / last_test_error} after a routed call. */
-    @Transactional
+    /**
+     * Updates {@code last_test_status / last_test_at / last_test_error} after a routed call.
+     * Own transaction so the status sticks when the caller is read-only or rolls back.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordTestResult(Long userId, boolean ok, String errorCode) {
         repo.findByUserId(userId).ifPresent(c -> {
             c.setLastTestStatus(ok ? "OK" : "FAILED");
