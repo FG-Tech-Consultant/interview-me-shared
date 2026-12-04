@@ -1,6 +1,5 @@
 package com.interviewme.service;
 
-import com.interviewme.billing.exception.InsufficientBalanceException;
 import com.interviewme.billing.model.RefType;
 import com.interviewme.billing.service.CoinWalletService;
 import com.interviewme.billing.config.BillingProperties;
@@ -12,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -163,18 +163,19 @@ public class VisitorService {
 
     @Transactional
     public VisitorResponse revealContact(Long tenantId, Long visitorId) {
+        if (tenantId == null) {
+            throw new AccessDeniedException("Visitor does not belong to this tenant");
+        }
+        Visitor visitor = visitorRepository.findByIdAndTenantId(visitorId, tenantId)
+                .orElseThrow(() -> new AccessDeniedException("Visitor does not belong to this tenant"));
+
         var existing = contactRevealRepository.findByTenantIdAndVisitorIdAndExpiresAtAfter(tenantId, visitorId, Instant.now());
         if (existing.isPresent()) {
-            Visitor visitor = visitorRepository.findById(visitorId).orElseThrow();
             return toVisitorResponse(visitor, tenantId);
         }
 
         int cost = billingProperties.getCosts().getOrDefault("CONTACT_REVEAL", 5);
-        try {
-            coinWalletService.spend(tenantId, cost, RefType.CONTACT_REVEAL, visitorId.toString(), "Reveal visitor contact");
-        } catch (InsufficientBalanceException e) {
-            throw e;
-        }
+        coinWalletService.spend(tenantId, cost, RefType.CONTACT_REVEAL, visitorId.toString(), "Reveal visitor contact");
 
         ContactReveal reveal = new ContactReveal();
         reveal.setTenantId(tenantId);
@@ -183,7 +184,6 @@ public class VisitorService {
         reveal.setExpiresAt(Instant.now().plus(12, ChronoUnit.HOURS));
         contactRevealRepository.save(reveal);
 
-        Visitor visitor = visitorRepository.findById(visitorId).orElseThrow();
         return toVisitorResponse(visitor, tenantId);
     }
 

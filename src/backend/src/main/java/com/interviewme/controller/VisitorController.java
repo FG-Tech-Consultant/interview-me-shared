@@ -9,7 +9,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -59,10 +62,13 @@ public class VisitorController {
     }
 
     @PostMapping("/{visitorId}/reveal")
-    @Transactional
+    @PreAuthorize("hasAnyRole('USER','COMPANY_ADMIN','ADMIN')")
     public ResponseEntity<VisitorResponse> revealContact(@PathVariable Long visitorId) {
         Long tenantId = TenantContext.getTenantId();
-        VisitorResponse visitor = visitorService.revealContact(tenantId, visitorId);
-        return ResponseEntity.ok(visitor);
+        try {
+            return ResponseEntity.ok(visitorService.revealContact(tenantId, visitorId));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
     }
 }
