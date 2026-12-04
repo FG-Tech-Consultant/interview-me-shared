@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,8 +35,12 @@ public class UserSkillController {
             @PathVariable Long profileId,
             @Valid @RequestBody AddUserSkillDto dto) {
         log.info("POST /api/v1/skills/user/{} - skillId: {}", profileId, dto.skillId());
-        UserSkillDto created = userSkillService.addSkill(profileId, dto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        try {
+            UserSkillDto created = userSkillService.addSkill(profileId, dto);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
     }
 
     @GetMapping("/detail/{id}")

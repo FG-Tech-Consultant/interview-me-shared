@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -86,6 +87,19 @@ class UserSkillControllerTest {
                                     new AddUserSkillDto(1L, 5, 4, LocalDate.of(2025, 1, 1), "high", List.of(), "public"))))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.skill.name").value("Java"));
+        }
+
+        @Test
+        @DisplayName("returns 403 when the profile belongs to another tenant")
+        void crossTenantProfile() throws Exception {
+            when(userSkillService.addSkill(eq(42L), any(AddUserSkillDto.class)))
+                    .thenThrow(new AccessDeniedException("Profile does not belong to this tenant"));
+
+            mockMvc.perform(post("/api/v1/skills/user/42")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(
+                                    new AddUserSkillDto(1L, 5, 4, null, "HIGH", List.of(), "public"))))
+                    .andExpect(status().isForbidden());
         }
 
         @Test
