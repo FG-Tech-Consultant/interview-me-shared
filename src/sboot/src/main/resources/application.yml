@@ -336,6 +336,9 @@ app:
     backfill-max-rows: 200000
   byok:
     monthly-token-cap: ${IM_BYOK_MONTHLY_CAP:1000000}
+    # SSRF guard: provider=custom-openai only accepts https URLs on these hosts
+    # (comma-separated, exact match). Never add internal hosts or IPs.
+    custom-base-url-allowed-hosts: ${IM_BYOK_CUSTOM_BASE_URL_ALLOWED_HOSTS:api.openai.com,api.together.xyz,api.groq.com,openrouter.ai,api.deepseek.com,api.mistral.ai,api.fireworks.ai}
   # Spec 037 — LLM Failure Test Harness. Default OFF in PROD; flipped ON in
   # application-dev.yml only. When true, FakeLlmBehaviorFilter activates and
   # X-Test-Llm-Behavior header routes the request to a synthesized response.

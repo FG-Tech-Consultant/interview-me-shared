@@ -91,6 +91,7 @@
         "INVALID_REQUEST": "Requisicao invalida. Verifique a combinacao provedor/modelo/URL.",
         "SOFT_LIMIT": "Muitas tentativas de teste na ultima hora. Tente novamente mais tarde.",
         "HARD_LIMIT": "Limite diario de testes atingido. Tente novamente amanha.",
+        "BYOK_BASE_URL_NOT_ALLOWED": "Esta URL base não é permitida. Use https em um host de provedor suportado (api.openai.com, api.together.xyz, api.groq.com, openrouter.ai, api.deepseek.com, api.mistral.ai, api.fireworks.ai).",
         "unknown": "Teste falhou por motivo desconhecido. Verifique os logs e a configuracao."
       },
       "save": "Salvar configuracao BYOK",

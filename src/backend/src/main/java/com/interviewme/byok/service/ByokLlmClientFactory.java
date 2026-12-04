@@ -7,9 +7,13 @@ import com.interviewme.aichat.client.LlmResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,18 +38,35 @@ public class ByokLlmClientFactory {
     private static final String CLAUDE_DEFAULT_BASE = "https://api.anthropic.com/v1";
     private static final String GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
+    // Redirects are never followed: an allow-listed host must not bounce the
+    // request (and the user's bearer key) to an internal address.
+    private static final ClientHttpRequestFactory NO_REDIRECT_REQUEST_FACTORY = noRedirectRequestFactory();
+
+    private final ByokBaseUrlPolicy baseUrlPolicy;
+
+    public ByokLlmClientFactory(ByokBaseUrlPolicy baseUrlPolicy) {
+        this.baseUrlPolicy = baseUrlPolicy;
+    }
+
+    private static ClientHttpRequestFactory noRedirectRequestFactory() {
+        HttpClient httpClient = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(Duration.ofSeconds(120));
+        return factory;
+    }
+
     public LlmClient build(String provider, String model, String customBaseUrl, String apiKey) {
+        if (provider == null) {
+            throw new IllegalArgumentException("BYOK provider is required");
+        }
         return switch (provider) {
             case "openai" -> new ByokOpenAiClient(OPENAI_DEFAULT_BASE, model, apiKey);
             case "claude" -> new ByokClaudeClient(CLAUDE_DEFAULT_BASE, model, apiKey);
             case "gemini" -> new ByokGeminiClient(GEMINI_DEFAULT_BASE, model, apiKey);
-            case "custom-openai" -> {
-                if (customBaseUrl == null || customBaseUrl.isBlank()) {
-                    throw new IllegalArgumentException(
-                        "customBaseUrl is required for provider=custom-openai");
-                }
-                yield new ByokOpenAiClient(customBaseUrl, model, apiKey);
-            }
+            case "custom-openai" -> new ByokOpenAiClient(baseUrlPolicy.validate(customBaseUrl), model, apiKey);
             default -> throw new IllegalArgumentException("Unknown BYOK provider: " + provider);
         };
     }
@@ -60,6 +81,7 @@ public class ByokLlmClientFactory {
             this.model = model;
             this.providerName = baseUrl.startsWith(OPENAI_DEFAULT_BASE) ? "openai" : "custom-openai";
             this.restClient = RestClient.builder()
+                .requestFactory(NO_REDIRECT_REQUEST_FACTORY)
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
                 .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -130,6 +152,7 @@ public class ByokLlmClientFactory {
         ByokClaudeClient(String baseUrl, String model, String apiKey) {
             this.model = model;
             this.restClient = RestClient.builder()
+                .requestFactory(NO_REDIRECT_REQUEST_FACTORY)
                 .baseUrl(baseUrl)
                 .defaultHeader("x-api-key", apiKey)
                 .defaultHeader("anthropic-version", "2023-06-01")
@@ -200,6 +223,7 @@ public class ByokLlmClientFactory {
             this.model = model;
             this.apiKey = apiKey;
             this.restClient = RestClient.builder()
+                .requestFactory(NO_REDIRECT_REQUEST_FACTORY)
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .build();
