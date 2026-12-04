@@ -4,6 +4,7 @@ import com.interviewme.aichat.client.LlmChatMessage;
 import com.interviewme.aichat.client.LlmClient;
 import com.interviewme.aichat.client.LlmCompletionResult;
 import com.interviewme.aichat.exception.ByokBudgetExceededException;
+import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.service.LlmRouterService;
 import com.interviewme.aichat.service.UsageQueryService;
 import lombok.RequiredArgsConstructor;
@@ -76,8 +77,16 @@ public class ByokAwareLlmRouter {
             if (byok.isPresent()) {
                 enforceByokBudget(userId);
                 DecryptedByokConfig cfg = byok.get();
-                LlmClient client = clientFactory.build(cfg.provider(), cfg.model(),
-                    cfg.customBaseUrl(), cfg.apiKey());
+                LlmClient client;
+                try {
+                    client = clientFactory.build(cfg.provider(), cfg.model(),
+                        cfg.customBaseUrl(), cfg.apiKey());
+                } catch (ByokBaseUrlNotAllowedException e) {
+                    // Configs saved before the allow-list: flag them in the UI and let
+                    // callers take their LlmUnavailableException fallback path.
+                    configService.recordTestResult(userId, false, "BYOK_BASE_URL_NOT_ALLOWED");
+                    throw new LlmUnavailableException("BYOK customBaseUrl is not allowed", e);
+                }
                 try {
                     LlmCompletionResult result = llmRouter.completeWithByokClient(
                         tenantId, userId, requestKind, client, cfg.model(), systemPrompt, history);
