@@ -190,8 +190,11 @@ export const SettingsPage = () => {
       setByokApiKey('');
       queryClient.invalidateQueries({ queryKey: ['byokConfig'] });
     },
-    onError: (err: Error) => {
-      setByokSaveError(err.message || t('ai.byok.saveError'));
+    onError: (err: Error & { response?: { data?: { code?: string } } }) => {
+      const code = err.response?.data?.code;
+      setByokSaveError(
+        code ? t(`ai.byok.testFailed.${code}`, { defaultValue: t('ai.byok.saveError') }) : err.message || t('ai.byok.saveError'),
+      );
       setBYokSaveSuccess(false);
     },
   });
@@ -219,8 +222,13 @@ export const SettingsPage = () => {
         setByokTestResult({ ok: false, message: t(key, { defaultValue: fallback }) });
       }
     },
-    onError: () => {
-      setByokTestResult({ ok: false, message: t('ai.byok.testFailed.unknown') });
+    onError: (err: { response?: { data?: { code?: string } } }) => {
+      const fallback = t('ai.byok.testFailed.unknown');
+      const code = err.response?.data?.code;
+      setByokTestResult({
+        ok: false,
+        message: code ? t(`ai.byok.testFailed.${code}`, { defaultValue: fallback }) : fallback,
+      });
     },
   });
 

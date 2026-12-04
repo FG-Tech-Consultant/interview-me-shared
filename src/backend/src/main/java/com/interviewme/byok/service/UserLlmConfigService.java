@@ -40,14 +40,22 @@ public class UserLlmConfigService {
     private final UserLlmConfigRepository repo;
     private final KeyEnvelopeService envelope;
     private final ByokLlmClientFactory clientFactory;
+    private final ByokBaseUrlPolicy baseUrlPolicy;
 
     public UserLlmConfigService(
             UserLlmConfigRepository repo,
             @Qualifier("byokKeyEnvelopeService") KeyEnvelopeService envelope,
-            ByokLlmClientFactory clientFactory) {
+            ByokLlmClientFactory clientFactory,
+            ByokBaseUrlPolicy baseUrlPolicy) {
         this.repo = repo;
         this.envelope = envelope;
         this.clientFactory = clientFactory;
+        this.baseUrlPolicy = baseUrlPolicy;
+    }
+
+    /** Throws {@link ByokBaseUrlNotAllowedException} (HTTP 400) for a disallowed custom endpoint. */
+    private String validatedBaseUrl(String provider, String customBaseUrl) {
+        return "custom-openai".equals(provider) ? baseUrlPolicy.validate(customBaseUrl) : null;
     }
 
     private static byte[] aadFor(Long userId) {
@@ -56,6 +64,7 @@ public class UserLlmConfigService {
 
     @Transactional
     public MaskedByokConfigResponse saveOrUpdate(Long userId, Long tenantId, SaveByokRequest req) {
+        String customBaseUrl = validatedBaseUrl(req.provider(), req.customBaseUrl());
         UserLlmConfig row = repo.findByUserId(userId).orElseGet(() -> {
             UserLlmConfig fresh = new UserLlmConfig();
             fresh.setUserId(userId);
@@ -73,7 +82,7 @@ public class UserLlmConfigService {
 
         row.setProvider(req.provider());
         row.setModel(req.model());
-        row.setCustomBaseUrl(req.customBaseUrl());
+        row.setCustomBaseUrl(customBaseUrl);
 
         boolean updateKey = req.apiKey() != null && !req.apiKey().isBlank();
         if (updateKey) {
@@ -165,8 +174,9 @@ public class UserLlmConfigService {
      * apiKey) tuple. Never persists the key. Failure paths return mapped error codes.
      */
     public TestConnectionResponse testConnection(String provider, String model, String customBaseUrl, String apiKey) {
+        String baseUrl = validatedBaseUrl(provider, customBaseUrl);
         try {
-            LlmClient client = clientFactory.build(provider, model, customBaseUrl, apiKey);
+            LlmClient client = clientFactory.build(provider, model, baseUrl, apiKey);
             LlmRequest probe = new LlmRequest(
                 "Reply with exactly: OK",
                 List.of(new LlmChatMessage("user", "ping")),

@@ -5,6 +5,7 @@ import com.interviewme.aichat.exception.LlmUnavailableException;
 import com.interviewme.aichat.resilience.LlmResilience;
 import com.interviewme.aichat.resilience.LlmResilienceMode;
 import com.interviewme.billing.exception.DuplicateRefundException;
+import com.interviewme.byok.service.ByokBaseUrlNotAllowedException;
 import com.interviewme.billing.exception.InsufficientBalanceException;
 import com.interviewme.billing.exception.WalletNotFoundException;
 import com.interviewme.aichat.exception.ChatQuotaExceededException;
@@ -75,6 +76,17 @@ public class GlobalExceptionHandler {
         response.put("message", "Validation failed");
         response.put("fieldErrors", fieldErrors);
 
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(ByokBaseUrlNotAllowedException.class)
+    public ResponseEntity<Map<String, Object>> handleByokBaseUrlNotAllowed(ByokBaseUrlNotAllowedException ex) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", OffsetDateTime.now().toString());
+        response.put("status", HttpStatus.BAD_REQUEST.value());
+        response.put("error", "Bad Request");
+        response.put("code", "BYOK_BASE_URL_NOT_ALLOWED");
+        response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
