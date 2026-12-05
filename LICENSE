@@ -1,151 +1,75 @@
-Interview Me — Proprietary Source-Available License
-Copyright (c) 2026 Fernando Gomes / FG-Tech-Consultant. All rights reserved.
+# PolyForm Noncommercial License 1.0.0
 
-===============================================================================
-IN ONE LINE
-===============================================================================
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
 
-You may READ this code to learn from it. You may not copy it, reuse it, run it
-as a service, or use it commercially. This is NOT open source.
+## Acceptance
 
-===============================================================================
-1. DEFINITIONS
-===============================================================================
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
 
-"Software" means this repository and all of its contents: source code,
-configuration, database migrations, specifications, documentation, prompts,
-test suites, and assets.
+## Copyright License
 
-"Licensor" means Fernando Gomes / FG-Tech-Consultant, the sole copyright owner
-of the Software.
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
 
-"You" means any individual or entity that has been granted access to the
-Software by the Licensor, whether through a repository invitation, a shared
-link, a conference or talk, a screen share, or any other means.
+## Distribution License
 
-===============================================================================
-2. GRANT — WHAT YOU MAY DO
-===============================================================================
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
 
-The Licensor grants You a personal, non-exclusive, non-transferable,
-non-sublicensable, revocable license to:
+## Notices
 
-  (a) VIEW and READ the Software;
-  (b) STUDY it for the purpose of personal learning and education;
-  (c) DISCUSS it, ask questions about it, and give the Licensor feedback;
-  (d) APPLY the general knowledge, concepts, patterns, and architectural ideas
-      You learn from it in Your own independent work — provided You write Your
-      own code and do not copy from the Software.
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
 
-Reading this repository to learn is expressly encouraged. That is why You were
-given access.
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
 
-===============================================================================
-3. RESTRICTIONS — WHAT YOU MAY NOT DO
-===============================================================================
+## Changes and New Works License
 
-Except as expressly permitted in Section 2, You may NOT:
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
 
-  (a) COPY the Software or any part of it — including copying, pasting, or
-      transcribing source files, functions, classes, configuration, prompts,
-      or migration scripts into any other project, repository, or document;
-  (b) USE the Software, in whole or in part, in any commercial context, in any
-      product or service, or in any internal or client-facing system;
-  (c) MODIFY the Software or create derivative works based on it;
-  (d) REDISTRIBUTE, publish, mirror, upload, fork outside the Licensor's own
-      GitHub organization, or otherwise make the Software available to any
-      third party who has not been granted access directly by the Licensor;
-  (e) DEPLOY, host, or operate the Software or any derivative of it, whether
-      publicly or privately, whether for a fee or for free;
-  (f) SUBLICENSE, sell, rent, lease, or transfer Your access or any rights in
-      the Software;
-  (g) SHARE Your repository access, credentials, or tokens with anyone else;
-  (h) USE the Software or any part of it as training data, fine-tuning data,
-      or as material for building or improving any machine learning model,
-      dataset, or AI system, whether by You or by any tool You operate;
-  (i) REMOVE, obscure, or alter this license, any copyright notice, or any
-      attribution contained in the Software.
+## Patent License
 
-===============================================================================
-4. NOT OPEN SOURCE
-===============================================================================
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
 
-The Software is source-available, NOT open source. It does not carry an OSI-
-approved license. The presence of dependency manifests, build files, container
-definitions, or third-party open source dependencies does not place the
-Software itself under any open source license.
+## Noncommercial Purposes
 
-Where any file, package manifest, or metadata within this repository states or
-implies a different license (for example an "MIT" or "ISC" value inherited from
-a project template or scaffolding tool), that statement is an error and has no
-legal effect. THIS FILE IS THE CONTROLLING LICENSE FOR THE ENTIRE REPOSITORY.
+Any noncommercial purpose is a permitted purpose.
 
-Third-party dependencies retain their own respective licenses. This license
-governs only the Software authored by the Licensor.
+## Personal Uses
 
-===============================================================================
-5. CONFIDENTIALITY AND OPERATIONAL DATA
-===============================================================================
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
 
-The repository may reference infrastructure hostnames, environment variable
-names, deployment topology, demo accounts, or other operational detail. You
-must not use any such information to access, probe, test, scan, or interfere
-with any system operated by the Licensor. Access to the source code is not
-authorization to access any running system.
+## Noncommercial Organizations
 
-Any credentials, keys, or tokens You encounter in this repository or its
-history must be treated as confidential and reported to the Licensor rather
-than used.
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
 
-===============================================================================
-6. TERM AND TERMINATION
-===============================================================================
+## Fair Use
 
-This license takes effect when You are granted access and continues until
-terminated. It terminates automatically and immediately if You breach any term
-of Section 3, and the Licensor may revoke it at any time, for any reason,
-without notice. On termination You must stop using the Software and destroy
-any local copies, clones, checkouts, and caches in Your possession.
+You may have "fair use" rights for the software under the law. These terms do not limit them.
 
-Sections 3(h), 4, 5, 7, and 8 survive termination.
+## No Other Rights
 
-===============================================================================
-7. NO WARRANTY
-===============================================================================
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN
-ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+## Patent Defense
 
-===============================================================================
-8. GRANTS BEYOND THIS LICENSE
-===============================================================================
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
 
-Any use not expressly granted in Section 2 requires prior written permission
-from the Licensor. Commercial licensing, evaluation, and partnership inquiries:
+## Violations
 
-  Fernando Gomes — tech.fernando.gomes@gmail.com
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
 
-===============================================================================
-RESUMO EM PORTUGUÊS (não-vinculante — o texto em inglês acima é o que vale)
-===============================================================================
+## No Liability
 
-Este projeto NÃO é open source. Você recebeu acesso de leitura para aprender.
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
 
-PODE:
-  - Ler, estudar e entender o código.
-  - Fazer perguntas e comentar sobre ele.
-  - Aplicar os conceitos e padrões que aprendeu escrevendo o SEU próprio código.
+## Definitions
 
-NÃO PODE:
-  - Copiar código (nem trechos) para outro projeto.
-  - Usar comercialmente, em produto, serviço ou trabalho de cliente.
-  - Modificar, redistribuir, republicar, hospedar ou rodar o sistema.
-  - Compartilhar seu acesso com terceiros.
-  - Usar o código como dado de treino para modelos de IA.
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
 
-Qualquer outro uso precisa de autorização por escrito:
-tech.fernando.gomes@gmail.com
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+Required Notice: Copyright (c) 2026 Fernando Gomes (https://github.com/fhgomes/interview-me-shared)
