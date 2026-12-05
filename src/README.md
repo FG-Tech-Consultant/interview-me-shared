@@ -1,8 +1,8 @@
 # Interview Me — Live Resume & AI-Mediated Marketplace
 
-> **Not open source.** This repository is proprietary and source-available. You may read and study
-> it to learn; you may not copy, modify, redistribute, deploy, or commercially use it. Full terms in
-> the root [`LICENSE`](../LICENSE). · *PT-BR: pode ler pra aprender, não pode copiar nem usar.*
+> **Open source for non-commercial use** — [PolyForm Noncommercial 1.0.0](../LICENSE). Use, study,
+> run, modify and share it for any non-commercial purpose; commercial use needs a separate license.
+> · *PT-BR: livre para fins não comerciais; uso comercial exige licença à parte.*
 
 Multi-tenant SaaS that turns a CV into a conversational profile and lets companies post AI-interviewable jobs. Both sides — candidate and recruiter — meet through public, SEO-indexable surfaces and an AI scoring path that reuses the same prompt across self-fit, anonymous-fit, and recruiter-side triage.
 
@@ -189,8 +189,8 @@ npm run test:smoke                       # fastest signal
 
 ## License
 
-**Proprietary source-available — © 2026 Fernando Gomes / FG-Tech-Consultant. All rights reserved.**
+**[PolyForm Noncommercial License 1.0.0](../LICENSE)** — © 2026 Fernando Gomes.
 
-Not open source. Read and learn: yes. Copy, modify, redistribute, deploy, or use commercially: no.
-See the root [`LICENSE`](../LICENSE) — it controls this entire repository and overrides any
-`"license"` value found in a `package.json`.
+Non-commercial use, study, modification and sharing: yes. Commercial use: needs a separate license.
+The root [`LICENSE`](../LICENSE) controls this entire repository; see the
+[root README](../README.md#license) for details.
