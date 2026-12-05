@@ -2,7 +2,7 @@
   "name": "@fhgomes/interview-me-mcp",
   "version": "0.1.0",
   "description": "MCP server for Interview Me public APIs",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "bin": {
     "interview-me-mcp": "dist/index.js"
