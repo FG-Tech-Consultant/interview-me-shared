@@ -1,20 +1,22 @@
 # Interview Me
 
-> ### ⚠️ Not open source — read-only access
+> ### Open source for non-commercial use
 >
-> This repository is **proprietary and source-available**, not open source. If you were given access
-> (e.g. after a talk), you are welcome to **read and study it to learn** — that's the point.
+> Licensed under the [PolyForm Noncommercial License 1.0.0](./LICENSE). You can **use, study, run,
+> modify and share** this code for any **non-commercial** purpose: learning, research, talks,
+> personal projects, teaching, and use by non-profits, schools and public institutions.
+> **Commercial use needs a separate license** (see [License](#license)).
 >
-> You may **not** copy code from it, use it commercially, modify it, redistribute it, deploy it, or
-> share your access. See [`LICENSE`](./LICENSE) for the full terms.
+> **PT-BR:** open source para fins **não comerciais** (PolyForm Noncommercial 1.0.0). Pode usar,
+> estudar, rodar, modificar e compartilhar para estudo, pesquisa, palestras, projetos pessoais,
+> ensino e por ONGs, escolas e instituições públicas. **Uso comercial exige licença à parte.**
 >
-> **PT-BR:** não é open source. Pode ler e aprender à vontade; não pode copiar código, usar
-> comercialmente, modificar, redistribuir nem compartilhar seu acesso. Termos completos no
-> [`LICENSE`](./LICENSE).
+> **ES:** código abierto para fines **no comerciales** (PolyForm Noncommercial 1.0.0). El uso
+> comercial requiere una licencia aparte.
 
 Multi-tenant SaaS that turns a CV into a conversational profile and lets companies post AI-interviewable jobs. Both sides — candidate and recruiter — meet through public, SEO-indexable surfaces and an AI scoring path that reuses the same prompt across self-fit, anonymous-fit, and recruiter-side triage.
 
-**PROD:** https://apps.fhgomes.com/interviewme-app/  ·  **DEV:** https://dev-apps.fhgomes.com/interviewme-app/  ·  **Current:** v1.88.1
+**PROD:** https://apps.fhgomes.com/interviewme-app/  ·  **DEV:** https://dev-apps.fhgomes.com/interviewme-app/  ·  **Current:** v1.100.4
 
 ## Monorepo
 
@@ -100,20 +102,22 @@ Forward 90 days: full Spring Authorization Server (Phase 3), OpenAPI 3.1 polish 
 
 ## License
 
-**Proprietary source-available — © 2026 Fernando Gomes / FG-Tech-Consultant. All rights reserved.**
+**[PolyForm Noncommercial License 1.0.0](./LICENSE)** — © 2026 Fernando Gomes.
 
-This is **not** open source. Access is granted for reading and learning only.
-
-| ✅ You may | ❌ You may not |
+| ✅ Allowed (non-commercial) | ❌ Needs a commercial license |
 |-----------|---------------|
-| Read and study the code | Copy code or snippets into another project |
-| Ask questions and discuss it | Use it commercially or with clients |
-| Apply the *ideas* in your own original code | Modify, fork externally, or redistribute it |
-| | Deploy or run it, publicly or privately |
-| | Share your repository access with others |
-| | Use it as training data for AI models |
+| Read, study, run and modify the code | Running it as a paid product or SaaS |
+| Fork it and share copies or changes (keep the `LICENSE` and its `Required Notice` line) | Using it inside a company's product, service or internal tooling for profit |
+| Use it in talks, courses, research and personal projects | Selling it, or work for clients built on it |
+| Use by charities, schools, public research and government bodies | Any other use with an anticipated commercial application |
 
-Any `"license"` value inside a `package.json` or similar manifest is scaffolding metadata and has
-**no legal effect** — [`LICENSE`](./LICENSE) is the controlling document for this entire repository.
+If you are unsure whether your use is commercial, ask before using it.
 
-Commercial licensing or any other use: **tech.fernando.gomes@gmail.com**
+Any `"license"` value inside a `package.json` or similar manifest only points to this license —
+[`LICENSE`](./LICENSE) is the controlling document for this entire repository.
+
+Contributions are welcome via pull request. By submitting one, you grant Fernando Gomes a perpetual, irrevocable,
+worldwide, royalty-free license to use, modify, relicense and distribute your contribution under any terms,
+including commercial licenses, and you confirm you have the right to grant it.
+
+Commercial licensing: **tech.fernando.gomes@gmail.com**
